@@ -29,6 +29,8 @@
 - 관리자 개발 노트 편집기는 마크다운 입력, 미리보기, 임시 저장, 공개, 대표 글, 검색과 삭제 지원
 - 공개 데이터는 Next.js server cache를 사용하며 관리자 변경 시 tag revalidation 수행
 - Docker standalone build, Compose와 Nginx 예시 존재
+- GitHub Actions가 PR/main에서 품질 검사를 실행하고 main 성공 이미지를 GHCR에 게시한 뒤 SSH로 production에 배포
+- production 배포는 commit SHA 이미지, health check, 단일 배포 concurrency와 이전 이미지 rollback 사용
 - 페이지별 canonical·Open Graph·Twitter metadata, JSON-LD, 동적 sitemap, robots, manifest와 공유 이미지 구현 완료
 - 본문 건너뛰기, 명확한 focus, reduced motion, 44px 조작 영역, 모바일 drawer와 정정 제보 dialog의 keyboard focus 관리 구현 완료
 
@@ -151,7 +153,21 @@ DB를 변경하는 스크립트는 단순 검사 목적으로 실행하지 않�
 - 개발 모드 강좌 카탈로그는 캐시하지 않고 DB를 직접 읽는다.
 - 관리자 저장 후 tag와 관련 path를 즉시 revalidate한다.
 - Nginx는 `/api/`와 `/admin`을 절대 공유 캐시하지 않는다.
-- Nginx 공개 HTML은 현재 1시간 proxy cache다. 관리자 저장 직후 외부 사용자에게 즉시 반영해야 한다면 Next cache revalidation만으로 충분하지 않으므로 Nginx purge 또는 HTML cache 축소가 필요하다.
+- Nginx는 `/_next/static/` hash 자산만 장기 캐시한다. 공개 HTML은 배포 간 stale asset 불일치를 막기 위해 Nginx shared cache를 사용하지 않고 Next.js가 cache와 revalidation을 소유한다.
+
+## CI/CD와 production 배포
+
+- workflow: `.github/workflows/ci-cd.yml`
+- production Compose: `deploy/compose.production.yml`
+- 서버 배포와 rollback: `deploy/deploy.sh`
+- 사람용 전체 설정 절차: `DEPLOYMENT.md`
+- PR은 `Quality` job만 실행한다. main push와 main의 수동 실행은 Quality 성공 후 GHCR 게시와 production 배포까지 진행한다.
+- 배포 이미지는 `ghcr.io/sonhohyeon-company/hohyeon_dev:<commit-sha>`이며 `latest`로 실제 배포를 고정하지 않는다.
+- 서버 경로는 `/home/sjw/hohyeon`, web container는 `hohyeon-web`, loopback port는 3000이다.
+- GitHub `production` environment에는 `DEPLOY_SSH_KEY`, 검증된 `DEPLOY_KNOWN_HOSTS`만 둔다. 기존 개인 key나 장기 GHCR PAT를 넣지 않는다.
+- workflow는 DB migration, seed, sync, 관리자 생성과 Nginx 변경을 자동 실행하지 않는다.
+- 첫 배포는 기존 `hohyeon-web`을 새 Compose 프로젝트로 전환할 수 있지만 MariaDB container와 DB volume은 건드리지 않는다.
+- Ubuntu 18.04는 일반 보안 지원이 종료됐다. Ubuntu Pro ESM 상태를 확인하고 지원되는 LTS로 순차 업그레이드하는 운영 작업을 별도로 계획한다.
 
 ## 코드 구조에서 중요한 파일
 

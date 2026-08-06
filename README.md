@@ -18,6 +18,7 @@
 - 공개 강좌의 잘못된 설명, 오타, 오래된 내용과 예제 문제를 제보하는 기능
 - 관리자 저장 직후 Next.js 데이터 캐시 무효화
 - Docker standalone 배포와 Nginx reverse proxy 구성
+- GitHub Actions 검사, GHCR 이미지 게시, SSH production 배포와 health check 실패 시 rollback
 
 ## 기술 구성
 
@@ -251,7 +252,11 @@ scripts/
   sync-lessons.ts          파일 강좌를 DB에 upsert
   sync-articles.ts         DB 글 전체를 개발 노트 365편으로 교체
 deploy/
-  nginx-hohyeon.conf       Nginx reverse proxy와 공개 캐시 예시
+  nginx-hohyeon.conf       Nginx reverse proxy와 hash 정적 자산 캐시
+  compose.production.yml   GHCR 이미지 기반 운영 Compose
+  deploy.sh                health check와 rollback을 포함한 서버 배포
+.github/workflows/
+  ci-cd.yml                main CI/CD workflow
 ```
 
 ## 데이터 흐름
@@ -358,7 +363,7 @@ curl --fail http://127.0.0.1:3000/api/health
 
 - `/api/`, `/admin`은 캐시하지 않음
 - `/_next/static/`은 content hash가 있으므로 장기 캐시
-- 공개 페이지는 1시간 proxy cache와 stale-on-error 사용
+- 공개 HTML은 Nginx에서 캐시하지 않고 Next.js cache와 revalidation 사용
 - Next.js는 호스트 loopback `127.0.0.1:3000`에서만 수신
 
 설정은 Ubuntu Nginx의 `http` 블록 안에서 include되는 것을 전제로 합니다. 적용 전 항상 전체 설정을 검사합니다.
@@ -368,14 +373,14 @@ sudo nginx -t
 sudo systemctl reload nginx
 ```
 
-운영 환경에서는 TLS 인증서를 적용하고 HTTP를 HTTPS로 이동시킨 뒤 `.env.local`의 `APP_ORIGIN=https://hohyeon.dev`를 확인합니다. 배포 후에는 `/api/health`, 홈, 강좌 실행, 개발 노트, 관리자 로그인과 저장 후 공개 반영까지 확인합니다.
+운영 환경에서는 TLS 인증서를 적용하고 HTTP를 HTTPS로 이동시킨 뒤 서버 `.env.production`의 `APP_ORIGIN=https://hohyeon.dev`를 확인합니다. GitHub Actions production 배포의 전체 준비 절차는 [DEPLOYMENT.md](DEPLOYMENT.md)를 따릅니다.
 
 ## 캐시와 변경 반영
 
 - 개발 모드의 강좌 카탈로그는 요청마다 DB에서 읽습니다.
 - 운영 공개 강좌와 개발 노트는 서버 데이터 캐시를 최대 5분 사용합니다.
 - 관리자 API가 저장에 성공하면 관련 cache tag와 공개 경로를 즉시 무효화합니다.
-- Nginx 공개 페이지 cache가 최대 1시간 남을 수 있으므로 관리자 저장 직후 즉시 반영이 필수라면 Nginx cache purge 또는 공개 HTML cache 정책을 추가로 조정해야 합니다.
+- Nginx는 build hash가 있는 `/_next/static/`만 장기 캐시하며 공개 HTML의 cache와 revalidation은 Next.js가 담당합니다.
 - `/api/`와 `/admin`에는 사용자별 데이터가 있으므로 공유 cache를 적용하면 안 됩니다.
 
 ## 알려진 운영 주의사항
