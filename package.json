@@ -1,0 +1,51 @@
+{
+  "name": "hohyeon-dev",
+  "version": "0.1.0",
+  "private": true,
+  "packageManager": "npm@11.18.0",
+  "scripts": {
+    "dev": "next dev",
+    "clean": "node scripts/clean-generated.mjs",
+    "build": "npm run clean && next build",
+    "start": "next start",
+    "lint": "eslint .",
+    "typecheck": "tsc --noEmit --noUnusedLocals --noUnusedParameters",
+    "db:setup": "node --import tsx scripts/db-setup.ts",
+    "db:migrate-runtime": "node --import tsx scripts/migrate-category-runtime.ts",
+    "lessons:repair": "node --import tsx scripts/repair-lesson-examples.ts",
+    "lessons:sync": "node --import tsx scripts/sync-lessons.ts",
+    "articles:sync": "node --import tsx scripts/sync-articles.ts",
+    "articles:tone-sync": "node --import tsx scripts/update-generated-article-tone.ts",
+    "admin:create": "node --import tsx scripts/create-admin.ts"
+  },
+  "dependencies": {
+    "@monaco-editor/react": "4.7.0",
+    "@babel/generator": "7.29.7",
+    "@babel/parser": "7.29.7",
+    "dotenv": "17.4.2",
+    "jose": "6.2.3",
+    "lucide-react": "1.24.0",
+    "marked": "14.0.0",
+    "mysql2": "3.23.0",
+    "next": "16.2.10",
+    "postcss": "8.4.31",
+    "react": "19.2.7",
+    "react-dom": "19.2.7",
+    "zod": "4.4.3"
+  },
+  "devDependencies": {
+    "@types/node": "26.1.1",
+    "@types/react": "19.2.17",
+    "@types/react-dom": "19.2.3",
+    "eslint": "9.39.5",
+    "eslint-config-next": "16.2.10",
+    "tsx": "4.23.1",
+    "typescript": "6.0.3"
+  },
+  "allowScripts": {
+    "esbuild@0.28.1": true,
+    "sharp@0.34.5": true,
+    "fsevents": false,
+    "unrs-resolver": false
+  }
+}

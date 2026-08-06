@@ -1,0 +1,11 @@
+/node_modules
+/.next
+/out
+/.pnpm-store
+/tsconfig.tsbuildinfo
+.DS_Store
+*.pem
+.env*
+!.env.example
+!.env.setup.example
+npm-debug.log*
