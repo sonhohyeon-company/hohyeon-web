@@ -31,6 +31,7 @@ wait_until_healthy() {
 
 rollback() {
   echo "새 버전이 정상 상태가 아니어서 이전 이미지로 복구합니다." >&2
+  docker inspect --format '{{json .State.Health}}' "$container_name" >&2 2>/dev/null || true
   docker logs --tail 100 "$container_name" >&2 2>/dev/null || true
   if [[ -z "$previous_image" ]]; then
     "${compose[@]}" down --remove-orphans || true

@@ -159,6 +159,8 @@ TLS가 아직 없다면 Certbot 등으로 `hohyeon.dev`와 `www.hohyeon.dev` 인
 
 첫 자동 배포는 기존 `hohyeon-web` 컨테이너가 예전 Compose 프로젝트에서 생성됐는지 확인하고, 새 이미지를 먼저 받은 뒤 컨테이너를 전환합니다. DB 컨테이너와 데이터는 건드리지 않습니다.
 
+production 컨테이너는 `HOSTNAME=0.0.0.0`으로 Next.js standalone 서버를 모든 컨테이너 인터페이스에 바인딩합니다. 이 설정을 제거하면 Docker가 자동으로 넣은 컨테이너 hostname에만 서버가 바인딩되어 `127.0.0.1:3000` health check가 실패할 수 있습니다.
+
 배포 후 서버와 외부에서 확인합니다.
 
 ```bash

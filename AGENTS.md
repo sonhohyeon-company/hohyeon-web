@@ -31,6 +31,7 @@
 - Docker standalone build, Compose와 Nginx 예시 존재
 - GitHub Actions가 PR/main에서 품질 검사를 실행하고 main 성공 이미지를 GHCR에 게시한 뒤 SSH로 production에 배포
 - production 배포는 commit SHA 이미지, health check, 단일 배포 concurrency와 이전 이미지 rollback 사용
+- production Next.js standalone 서버는 `HOSTNAME=0.0.0.0`으로 바인딩하며 health check 실패 시 Docker health 상세와 애플리케이션 로그를 출력
 - 페이지별 canonical·Open Graph·Twitter metadata, JSON-LD, 동적 sitemap, robots, manifest와 공유 이미지 구현 완료
 - 본문 건너뛰기, 명확한 focus, reduced motion, 44px 조작 영역, 모바일 drawer와 정정 제보 dialog의 keyboard focus 관리 구현 완료
 
