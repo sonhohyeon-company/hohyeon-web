@@ -70,6 +70,7 @@ export function LearningStudio({ lessons, categories }: { lessons: Lesson[]; cat
   const runtimeExecutionIdRef = useRef(0);
   const lessonMenuRef = useRef<HTMLButtonElement>(null);
   const sidebarCloseRef = useRef<HTMLButtonElement>(null);
+  const sidebarScrollRef = useRef<HTMLDivElement>(null);
   const lessonIndex = trackLessons.findIndex((item) => item.id === lesson.id);
   const runtimeType = categories.find((category) => category.name === activeTrack)?.runtimeType ?? inferLessonRuntime(activeTrack);
   const pythonRuntime = runtimeType === "python";
@@ -170,6 +171,7 @@ export function LearningStudio({ lessons, categories }: { lessons: Lesson[]; cat
   }
   function selectTrack(track: string) {
     setActiveTrack(track);
+    sidebarScrollRef.current?.scrollTo({ top: 0 });
     const first = lessons.find((item) => item.track === track);
     if (first) {
       selectLesson(first.id);
@@ -385,7 +387,7 @@ export function LearningStudio({ lessons, categories }: { lessons: Lesson[]; cat
     <div className="lesson-mobile-bar"><button ref={lessonMenuRef} className="lesson-menu-button" aria-expanded={sidebarOpen} aria-controls="lesson-sidebar" onClick={() => setSidebarOpen(true)}><Menu aria-hidden="true" size={18}/>강좌 목록</button><b>{pythonRuntime && trackLessons.length === 0 ? "Python 실습실" : lesson.title}</b></div>
     <div className="workspace">
       <aside id="lesson-sidebar" className={`sidebar ${sidebarOpen ? "open" : ""}`} aria-label={`${activeTrack} 강좌 목록`} aria-hidden={compactLayout && !sidebarOpen ? true : undefined} inert={compactLayout && !sidebarOpen ? true : undefined}>
-        <div className="sidebar-scroll">
+        <div className="sidebar-scroll" ref={sidebarScrollRef}>
           <div className="sidebar-heading"><div><small>학습 경로</small><h2>{activeTrack}</h2></div><button ref={sidebarCloseRef} className="icon-button mobile-only" onClick={() => { setSidebarOpen(false); lessonMenuRef.current?.focus(); }} aria-label="강좌 목록 닫기"><X aria-hidden="true" size={19}/></button></div>
           {trackLessons.length === 0 && <div className="track-empty"><b>{activeTrack}</b><p>{pythonRuntime ? "관리자에서 강좌를 추가하면 이곳에 학습 순서가 표시됩니다." : "강좌와 실행 환경을 추가할 예정입니다."}</p></div>}
           {groups.map((group) => <section className="lesson-group" key={group}>
