@@ -84,7 +84,7 @@ async function queryArticles(kind?: ArticleKind, includeDrafts = false) {
 const cachedPublishedArticles = unstable_cache(
   async (kind: ArticleKind) => queryArticles(kind, false),
   ["published-blog-articles-v1"],
-  { revalidate: 300, tags: ["blog-articles"] },
+  { revalidate: 3600, tags: ["blog-articles"] },
 );
 
 export function getPublishedArticles(kind: ArticleKind) {

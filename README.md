@@ -266,7 +266,7 @@ deploy/
 1. `data/*-lessons.ts`에 초기 강좌 원본이 있습니다.
 2. `npm run db:setup` 또는 `npm run lessons:sync`가 MariaDB에 반영합니다.
 3. `lib/catalog.ts`가 공개 카테고리, 섹션과 강좌를 조회합니다.
-4. 운영에서는 `unstable_cache`가 5분 캐시하고 관리자 변경 시 tag를 즉시 무효화합니다.
+4. 운영에서는 `unstable_cache`가 60분 캐시하고 관리자 변경 시 tag를 즉시 무효화합니다.
 5. `LearningStudio`가 선택한 카테고리의 runtime에 따라 편집기와 실행기를 결정합니다.
 
 관리자에서 수정한 DB 내용이 실제 공개 데이터입니다. 파일 데이터는 초기화와 대량 동기화의 원본이므로, `lessons:sync`를 다시 실행하면 같은 제목의 관리자 수정 내용이 파일 내용으로 갱신될 수 있습니다.
@@ -276,7 +276,7 @@ deploy/
 1. `data/yearly-articles.ts`가 하루 간격의 통합 개발 노트 365편을 생성합니다.
 2. `npm run articles:sync`가 DB의 기존 글을 트랜잭션 안에서 모두 삭제하고 365편을 다시 입력합니다.
 3. 관리자는 이후 마크다운 편집기에서 개별 글을 수정할 수 있습니다.
-4. 공개 목록과 상세는 `lib/articles.ts`의 5분 캐시를 사용하고 관리자 저장 시 즉시 무효화합니다.
+4. 공개 목록과 상세는 `lib/articles.ts`의 60분 캐시를 사용하고 관리자 저장 시 즉시 무효화합니다.
 
 `articles:sync`는 파괴적인 전체 교체 명령입니다. 관리자에서 직접 수정한 글을 보존해야 한다면 실행 전에 반드시 백업합니다.
 
@@ -378,7 +378,7 @@ sudo systemctl reload nginx
 ## 캐시와 변경 반영
 
 - 개발 모드의 강좌 카탈로그는 요청마다 DB에서 읽습니다.
-- 운영 공개 강좌와 개발 노트는 서버 데이터 캐시를 최대 5분 사용합니다.
+- 운영 공개 강좌와 개발 노트는 서버 데이터 캐시를 최대 60분 사용합니다. 현재 공개 route는 동적 RSC 렌더링이므로 이 설정만으로 원본 요청이 사라지지는 않습니다. 원본 부하를 줄이려면 Cloudflare가 HTML과 RSC 변형을 구분하는 cache key를 유지한 상태로 공개 응답을 edge cache해야 합니다.
 - 관리자 API가 저장에 성공하면 관련 cache tag와 공개 경로를 즉시 무효화합니다.
 - Nginx는 build hash가 있는 `/_next/static/`만 장기 캐시하며 공개 HTML의 cache와 revalidation은 Next.js가 담당합니다.
 - `/api/`와 `/admin`에는 사용자별 데이터가 있으므로 공유 cache를 적용하면 안 됩니다.

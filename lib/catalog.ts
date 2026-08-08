@@ -137,7 +137,7 @@ const cachedPublishedCatalog = unstable_cache(
     };
   },
     ["published-learning-catalog-v10"],
-  { revalidate: 300, tags: ["learning-catalog"] },
+  { revalidate: 3600, tags: ["learning-catalog"] },
 );
 
 export async function getPublishedCatalog() {

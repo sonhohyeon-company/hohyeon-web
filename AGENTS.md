@@ -153,7 +153,8 @@ DB를 변경하는 스크립트는 단순 검사 목적으로 실행하지 않�
 
 - 공개 강좌 cache tag: `learning-catalog`
 - 공개 글 cache tag: `blog-articles`
-- server cache revalidate: 300초
+- server data cache revalidate: 3600초. 관리자 저장 시 관련 tag와 path를 즉시 무효화한다.
+- 홈·배우기·개발 노트는 현재 `force-dynamic` route라 데이터 캐시가 적중해도 Next.js RSC/HTML 렌더링은 요청마다 수행한다. Cloudflare에서 공개 응답을 캐시할 때는 `_rsc` query와 `RSC` 변형을 보존하고 `/admin`, `/api`, 인증 cookie 요청을 반드시 우회한다.
 - 개발 모드 강좌 카탈로그는 캐시하지 않고 DB를 직접 읽는다.
 - 관리자 저장 후 tag와 관련 path를 즉시 revalidate한다.
 - Nginx는 `/api/`와 `/admin`을 절대 공유 캐시하지 않는다.
