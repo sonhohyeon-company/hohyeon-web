@@ -134,17 +134,13 @@ SELECT kind, COUNT(*) FROM blog_articles GROUP BY kind;
 ### Source of truth
 
 - 실행 중 공개 화면의 source of truth는 MariaDB다.
-- `data/*`는 초기 seed와 의도적인 대량 동기화 원본이다.
+- `data/*`는 최초 seed 전용 원본이다. 시드 이후 파일을 다시 DB에 반영하는 동기화 스크립트는 두지 않는다(강좌 데이터 기준).
 - 관리자가 DB에서 수정한 내용은 파일에 자동 역동기화되지 않는다.
 
 ### 명령별 위험도
 
 - `npm run db:setup`: DB/계정/schema 생성. 강좌와 글은 각 테이블이 비어 있을 때만 seed.
-- `npm run db:migrate-runtime`: 기존 카테고리의 runtime schema와 값을 변경.
-- `npm run lessons:sync`: 제목 기준으로 기존 강좌를 갱신하거나 삽입. 관리자 수정이 덮일 수 있음.
-- `npm run lessons:repair`: DB 예제 코드를 변경하므로 실행 전 확인 필요.
 - `npm run articles:sync`: **blog_articles 전체 삭제 후 365편 재입력**. 반드시 백업과 명시적 사용자 의도 확인.
-- `npm run articles:tone-sync`: 생성된 slug와 일치하는 글 개수만 확인. `--apply`를 붙이면 해당 글의 제목·요약·본문을 파일 원본으로 갱신하므로 관리자 수정 여부를 먼저 확인한다.
 - `npm run admin:create`: 같은 이메일이 있으면 password hash와 token version 갱신.
 
 DB를 변경하는 스크립트는 단순 검사 목적으로 실행하지 않는다. 연결 확인은 `/api/health` 또는 read-only query를 사용하고, 동기화는 사용자가 요청했거나 위험을 이해하고 승인한 경우만 실행한다.
@@ -165,7 +161,7 @@ DB를 변경하는 스크립트는 단순 검사 목적으로 실행하지 않�
 - workflow: `.github/workflows/ci-cd.yml`
 - production Compose: `deploy/compose.production.yml`
 - 서버 배포와 rollback: `deploy/deploy.sh`
-- 사람용 전체 설정 절차: `DEPLOYMENT.md`
+- 사람용 전체 설정 절차: `README.md`의 "GitHub Actions production 배포" 섹션 (구 `DEPLOYMENT.md` 내용을 통합함)
 - PR은 `Quality` job만 실행한다. main push와 main의 수동 실행은 Quality 성공 후 GHCR 게시와 production 배포까지 진행한다.
 - 배포 이미지는 `ghcr.io/sonhohyeon-company/hohyeon_dev:<commit-sha>`이며 `latest`로 실제 배포를 고정하지 않는다.
 - 서버 경로는 `/home/sjw/hohyeon`, web container는 `hohyeon-web`, loopback port는 3000이다.

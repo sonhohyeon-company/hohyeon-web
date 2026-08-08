@@ -11,11 +11,7 @@
     "lint": "eslint .",
     "typecheck": "tsc --noEmit --noUnusedLocals --noUnusedParameters",
     "db:setup": "node --import tsx scripts/db-setup.ts",
-    "db:migrate-runtime": "node --import tsx scripts/migrate-category-runtime.ts",
-    "lessons:repair": "node --import tsx scripts/repair-lesson-examples.ts",
-    "lessons:sync": "node --import tsx scripts/sync-lessons.ts",
     "articles:sync": "node --import tsx scripts/sync-articles.ts",
-    "articles:tone-sync": "node --import tsx scripts/update-generated-article-tone.ts",
     "admin:create": "node --import tsx scripts/create-admin.ts"
   },
   "dependencies": {
