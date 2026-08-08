@@ -28,6 +28,7 @@
 - 오류해결 365편과 개발노트 365편으로 나뉘었던 데이터는 중복을 제거하고 개발 노트 365편으로 합침
 - 관리자 개발 노트 편집기는 마크다운 입력, 미리보기, 임시 저장, 공개, 대표 글, 검색과 삭제 지원
 - 공개 데이터는 Next.js server cache를 사용하며 관리자 변경 시 tag revalidation 수행
+- `/learn`과 `/notes`는 route loading boundary를 제공해 동적 RSC 응답을 기다리는 동안 바텀 navigation과 즉시 보이는 로딩 상태를 유지
 - Docker standalone build, Compose와 Nginx 예시 존재
 - GitHub Actions가 PR/main에서 품질 검사를 실행하고 main 성공 이미지를 GHCR에 게시한 뒤 SSH로 production에 배포
 - production 배포는 commit SHA 이미지, health check, 단일 배포 concurrency와 이전 이미지 rollback 사용
@@ -62,6 +63,7 @@ SELECT kind, COUNT(*) FROM blog_articles GROUP BY kind;
 - 화면은 데스크톱과 모바일 두 단계만 사용한다. 애매한 태블릿 전용 중간 레이아웃을 다시 만들지 않는다.
 - 현재 public/mobile 전환 breakpoint는 `1199px`이다.
 - 모바일에서는 하단 고정 navigation을 사용한다.
+- 배우기 화면의 모바일 navigation도 홈·개발 노트와 동일한 `padding: 0`과 균등한 3분할 위치를 사용한다. `.learn-header`의 데스크톱 패딩이 모바일 규칙을 덮지 않게 유지한다.
 - 배우기 모바일의 `강좌 목록` bar는 언어 탭 아래 `top: 42px`에 sticky로 유지한다.
 - 강좌 drawer는 전체 dynamic viewport 높이를 쓰고, 강좌 목록만 스크롤하며 진도 카드는 좌측 하단에 고정한다.
 
@@ -125,6 +127,7 @@ SELECT kind, COUNT(*) FROM blog_articles GROUP BY kind;
 - 관리자 변경 후 `audit(..., "articles" | "learning")`을 호출해 감사 로그와 cache revalidation을 함께 수행한다.
 - root DB 계정을 애플리케이션에 사용하지 않는다. 앱 계정은 `SELECT, INSERT, UPDATE, DELETE`만 가진다.
 - secret, 비밀번호, token, 개인정보를 저장소·로그·응답에 넣지 않는다.
+- `.env`, `.env.local`, `.env.production`, `.env.setup.local`은 Git에 추적하지 않는다. 예시 파일만 commit하며 실수로 추적됐다면 값을 먼저 교체하고 Git 기록 정리를 별도로 수행한다.
 
 ## 데이터와 동기화 규칙
 
