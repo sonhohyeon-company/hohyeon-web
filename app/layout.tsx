@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { StructuredData } from "@/components/structured-data";
 import { absoluteUrl, SITE_DESCRIPTION, SITE_NAME, SITE_URL } from "@/lib/site";
 import "./globals.css";
+import Script from "next/script";
 
 export const metadata: Metadata = {
   metadataBase: new URL(SITE_URL),
@@ -68,11 +69,11 @@ export default function RootLayout({
   return (
     <html lang="ko">
       <head>
-        <script
+        <Script
           async
           src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-8518219233533302"
           crossOrigin="anonymous"
-        ></script>
+        ></Script>
       </head>
       <body>
         {children}
