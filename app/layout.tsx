@@ -6,9 +6,21 @@ import "./globals.css";
 export const metadata: Metadata = {
   metadataBase: new URL(SITE_URL),
   applicationName: SITE_NAME,
-  title: { default: `${SITE_NAME} | 직접 실행하며 배우는 개발`, template: `%s | ${SITE_NAME}` },
+  title: {
+    default: `${SITE_NAME} | 직접 실행하며 배우는 개발`,
+    template: `%s | ${SITE_NAME}`,
+  },
   description: SITE_DESCRIPTION,
-  keywords: ["개발 강좌", "코딩 실습", "웹 개발", "JavaScript", "Python", "Java", "SQL", "개발 노트"],
+  keywords: [
+    "개발 강좌",
+    "코딩 실습",
+    "웹 개발",
+    "JavaScript",
+    "Python",
+    "Java",
+    "SQL",
+    "개발 노트",
+  ],
   authors: [{ name: SITE_NAME, url: SITE_URL }],
   creator: SITE_NAME,
   publisher: SITE_NAME,
@@ -18,7 +30,13 @@ export const metadata: Metadata = {
   robots: {
     index: true,
     follow: true,
-    googleBot: { index: true, follow: true, "max-image-preview": "large", "max-snippet": -1, "max-video-preview": -1 },
+    googleBot: {
+      index: true,
+      follow: true,
+      "max-image-preview": "large",
+      "max-snippet": -1,
+      "max-video-preview": -1,
+    },
   },
   openGraph: {
     type: "website",
@@ -27,7 +45,14 @@ export const metadata: Metadata = {
     siteName: SITE_NAME,
     title: `${SITE_NAME} | 직접 실행하며 배우는 개발`,
     description: SITE_DESCRIPTION,
-    images: [{ url: absoluteUrl("/opengraph-image"), width: 1200, height: 630, alt: `${SITE_NAME} 개발 학습 사이트` }],
+    images: [
+      {
+        url: absoluteUrl("/opengraph-image"),
+        width: 1200,
+        height: 630,
+        alt: `${SITE_NAME} 개발 학습 사이트`,
+      },
+    ],
   },
   twitter: {
     card: "summary_large_image",
@@ -42,17 +67,30 @@ export default function RootLayout({
 }: Readonly<{ children: React.ReactNode }>) {
   return (
     <html lang="ko">
+      <head>
+        <script
+          async
+          src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-8518219233533302"
+          crossOrigin="anonymous"
+        ></script>
+      </head>
       <body>
         {children}
-        <StructuredData data={{
-          "@context": "https://schema.org",
-          "@type": "WebSite",
-          name: SITE_NAME,
-          url: SITE_URL,
-          description: SITE_DESCRIPTION,
-          inLanguage: "ko-KR",
-          publisher: { "@type": "Organization", name: SITE_NAME, url: SITE_URL },
-        }}/>
+        <StructuredData
+          data={{
+            "@context": "https://schema.org",
+            "@type": "WebSite",
+            name: SITE_NAME,
+            url: SITE_URL,
+            description: SITE_DESCRIPTION,
+            inLanguage: "ko-KR",
+            publisher: {
+              "@type": "Organization",
+              name: SITE_NAME,
+              url: SITE_URL,
+            },
+          }}
+        />
       </body>
     </html>
   );
