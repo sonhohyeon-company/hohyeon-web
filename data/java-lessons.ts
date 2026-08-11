@@ -178,7 +178,7 @@ public class Main {
         }
     }
 }`),
-  t("흐름 제어","향상된 for","컬렉션과 배열의 값을 직접 순회합니다.","향상된 for는 Iterable이나 배열에서 각 값을 순서대로 꺼냅니다. 인덱스가 필요하지 않을 때 더 간결하고 범위 오류를 막습니다.","for (Type item : items) { ... }","반복 변수에 새 값을 대입해도 원본 배열 항목이 교체되지는 않습니다. 객체 내부를 변경하면 공유 객체에는 영향이 있습니다.","반복 중 컬렉션 구조를 변경하면 ConcurrentModificationException이 날 수 있으므로 removeIf나 Iterator를 사용합니다.","값만 필요한데 for(int i...)를 사용해 불필요한 인덱스 접근을 만들지 마세요.","합격 점수만 출력하세요.",`public class Main {
+  t("흐름 제어","향상된 for","컬렉션과 배열의 값을 직접 순회합니다.","향상된 for는 Iterable이나 배열에서 각 값을 순서대로 꺼냅니다. 인덱스가 필요하지 않을 때 더 간결하고 범위 오류를 막습니다.","for (Type item : items) { ... }","반복 변수에 새 값을 대입해도 원본 배열 항목이 교체되지는 않습니다. 객체 내부를 변경하면 공유 객체에는 영향이 있습니다.","반복 중 컬렉션 구조를 변경하면 ConcurrentModificationException이 날 수 있으므로 removeIf나 Iterator를 사용합니다.","값만 필요한데 for(int i...)를 사용해 불필요한 인덱스 접근을 만들지 마세요.","합격 점수만 새 목록에 모아 차례로 출력하세요.",`public class Main {
     public static void main(String[] args) {
         int[] scores = {72, 91, 84};
         for (int score : scores) {
@@ -186,7 +186,7 @@ public class Main {
         }
     }
 }`),
-  t("흐름 제어","while과 do-while","상태 기반 반복과 종료 조건을 설계합니다.","while은 조건을 먼저 검사하고 do-while은 본문을 최소 한 번 실행한 뒤 검사합니다. 반복 상태가 종료 조건에 가까워지도록 갱신되어야 합니다.","while (condition) { update; }","재시도에는 횟수와 시간 제한을 두고 외부 서비스 호출 사이에는 적절한 대기와 취소 정책을 적용합니다.","종료 조건을 테스트하고 악의적 입력이 무한 작업이나 자원 고갈로 이어지지 않게 제한합니다.","continue 앞에서 상태 갱신을 건너뛰면 같은 값으로 무한 반복할 수 있습니다.","짝수만 출력하는 카운트다운으로 바꾸세요.",`public class Main {
+  t("흐름 제어","while과 do-while","상태 기반 반복과 종료 조건을 설계합니다.","while은 조건을 먼저 검사하고 do-while은 본문을 최소 한 번 실행한 뒤 검사합니다. 반복 상태가 종료 조건에 가까워지도록 갱신되어야 합니다.","while (condition) { update; } do { ... } while (condition);","재시도에는 횟수와 시간 제한을 두고 외부 서비스 호출 사이에는 적절한 대기와 취소 정책을 적용합니다.","종료 조건을 테스트하고 악의적 입력이 무한 작업이나 자원 고갈로 이어지지 않게 제한합니다.","continue 앞에서 상태 갱신을 건너뛰면 같은 값으로 무한 반복할 수 있습니다.","짝수만 출력하는 카운트다운으로 바꾸세요.",`public class Main {
     public static void main(String[] args) {
         int countdown = 5;
         while (countdown > 0) {
@@ -194,6 +194,12 @@ public class Main {
             countdown--;
         }
         System.out.println("시작!");
+
+        int attempts = 0;
+        do {
+            attempts++;
+            System.out.println("최소 한 번 실행: " + attempts + "회");
+        } while (attempts < 1);
     }
 }`),
   t("흐름 제어","break와 continue","반복을 종료하거나 현재 회차를 건너뜁니다.","break는 가장 가까운 반복문을 끝내고 continue는 현재 회차의 나머지를 건너뜁니다. 중첩 반복을 한 번에 빠져나가는 labeled break도 있지만 메서드 추출이 더 읽기 쉬운 경우가 많습니다.","break; continue;","검색 결과는 찾은 값이나 Optional을 반환하는 메서드로 만들면 플래그 변수와 중첩 제어문을 줄일 수 있습니다.","제어 흐름이 여러 곳에서 갑자기 바뀌면 읽기 어려우므로 일찍 continue하는 단순한 guard 용도로 사용합니다.","continue 뒤에 있어야 할 필수 처리를 실수로 건너뛰지 않게 하세요.","첫 번째 짝수를 찾은 뒤 반복을 끝내세요.",`public class Main {
@@ -239,8 +245,14 @@ public class Main {
         for (int value : values) sum += value;
         return (double) sum / values.length;
     }
+
+    static double average(double first, double second) {
+        return (first + second) / 2;
+    }
+
     public static void main(String[] args) {
-        System.out.println(average(80, 95, 87));
+        System.out.println("varargs 평균: " + average(80, 95, 87));
+        System.out.println("double 오버로드 평균: " + average(2.5, 4.0));
     }
 }`),
   t("메서드와 객체","클래스와 인스턴스","상태와 동작을 하나의 객체로 묶습니다.","클래스는 필드와 메서드로 객체의 상태와 행동을 정의합니다. new는 인스턴스를 만들고 각 인스턴스는 자신의 필드 값을 가집니다.","ClassName value = new ClassName();","인스턴스 메서드는 this로 현재 객체에 접근합니다. 필드를 public으로 열기보다 유효한 상태 변경 메서드를 제공합니다.","객체는 데이터 묶음이 아니라 지켜야 할 규칙과 동작이 있을 때 특히 가치가 있습니다.","클래스 이름과 객체 변수 이름을 같은 대소문자로 쓰지 말고 역할을 구분하세요.","완료 강의를 증가시키는 메서드를 추가하세요.",`public class Main {
@@ -318,18 +330,31 @@ public class Main {
         System.out.println(content.describe());
     }
 }`),
-  t("메서드와 객체","인터페이스와 구성","작은 역할 계약을 구현하고 객체를 조합합니다.","interface는 구현 객체가 제공해야 할 메서드 계약을 정의합니다. 클래스는 여러 인터페이스를 구현할 수 있고 서비스가 구체 클래스 대신 인터페이스에 의존하면 구현을 교체하기 쉽습니다.","class Service implements Contract","default 메서드는 인터페이스 진화를 돕지만 상태를 가질 수 없습니다. 인터페이스는 호출자에게 필요한 작은 역할 중심으로 만듭니다.","생성자 주입으로 의존성을 전달하면 실제 저장소와 테스트용 메모리 저장소를 쉽게 바꿀 수 있습니다.","구현 메서드는 인터페이스 메서드보다 접근 범위를 좁힐 수 없으므로 public이어야 합니다.","알림 인터페이스의 두 번째 구현을 추가하세요.",`public class Main {
+  t("메서드와 객체","인터페이스와 구성","바뀔 가능성이 있는 역할의 경계를 정하고 구현을 갈아 끼웁니다.","인터페이스는 서로 다른 코드가 구현 세부를 몰라도 함께 일하게 만드는 약속입니다. 예를 들어 강좌 완료 서비스는 알림이 콘솔인지 이메일인지 알 필요 없이 send만 호출합니다. 운영에서는 이메일 구현을, 로컬에서는 콘솔 구현을, 테스트에서는 기록만 남기는 가짜 구현을 넣을 수 있으므로 서비스 코드를 고치지 않고 실행 환경과 요구에 맞게 선택할 수 있습니다.","interface Notifier { void send(String message); }","인터페이스 타입으로 필드를 선언하고 생성자에서 구현 객체를 받으면 호출하는 쪽과 구현하는 쪽의 변경 이유가 나뉩니다. 결제 수단, 파일 저장소, 외부 API처럼 구현이 둘 이상이거나 테스트에서 대체해야 하는 경계에 특히 잘 맞습니다. 한 클래스 안에서만 쓰고 대체할 이유도 없는 작은 로직까지 무조건 인터페이스로 만들면 파일과 이름만 늘어나므로 먼저 실제 변화 지점이 있는지 확인하세요.","계약은 구현 클래스가 가진 모든 메서드가 아니라 호출자에게 필요한 최소 동작만 담습니다. 반환값, 예외와 부수 효과까지 계약으로 문서화하고, 새 구현에는 같은 계약 테스트를 적용합니다. default 메서드는 기존 구현을 깨지 않고 동작을 보태는 데 쓸 수 있지만 인터페이스가 여러 책임을 떠안는 신호는 아닌지 함께 살펴봅니다.","구현 메서드는 interface 메서드보다 접근 범위를 좁힐 수 없어 public이어야 합니다. 인터페이스 이름을 구현 클래스 이름에서 기계적으로 따기보다 Notifier처럼 역할과 의도가 드러나게 지으세요.","EmailNotifier를 추가해 같은 CourseService에 전달하고, 테스트에서는 RecordingNotifier의 lastMessage를 검사하세요.",`public class Main {
     interface Notifier { void send(String message); }
+
     static class ConsoleNotifier implements Notifier {
         public void send(String message) { System.out.println("알림: " + message); }
     }
+
+    static class RecordingNotifier implements Notifier {
+        private String lastMessage;
+        public void send(String message) { lastMessage = message; }
+        String getLastMessage() { return lastMessage; }
+    }
+
     static class CourseService {
         private final Notifier notifier;
         CourseService(Notifier notifier) { this.notifier = notifier; }
         void complete() { notifier.send("강좌를 완료했습니다."); }
     }
+
     public static void main(String[] args) {
         new CourseService(new ConsoleNotifier()).complete();
+
+        RecordingNotifier fake = new RecordingNotifier();
+        new CourseService(fake).complete();
+        System.out.println("테스트 기록: " + fake.getLastMessage());
     }
 }`),
   t("메서드와 객체","불변 값 객체와 enum","Java 8에서 불변 객체와 제한된 상태를 모델링합니다.","enum은 가능한 상태를 컴파일 단계에서 제한합니다. 불변 값 객체는 필드를 private final로 두고 생성자에서 검증하며 값을 바꾸는 setter를 제공하지 않습니다.","final class Course { private final String title; }","값 객체가 컬렉션처럼 변경 가능한 객체를 받는다면 방어적 복사도 필요합니다. final은 참조 교체를 막을 뿐 참조 대상 내부 변경까지 막지는 않습니다.","문자열 상태보다 enum을 사용하면 오타와 허용되지 않은 상태를 줄일 수 있습니다.","getter로 변경 가능한 내부 객체를 그대로 반환하면 불변성이 깨질 수 있습니다.","durationMinutes final 필드를 추가하고 생성자에서 양수인지 검증하세요.",`public class Main {
@@ -468,11 +493,12 @@ public class Main {
             .filter(student -> student.getScore() >= 80)
             .map(Student::getName)
             .collect(Collectors.toList());
-        double average = students.stream().mapToInt(Student::getScore).average().orElse(0);
-        System.out.println(passed + " / " + average);
+        int total = students.stream().map(Student::getScore).reduce(0, Integer::sum);
+        double average = students.isEmpty() ? 0 : (double) total / students.size();
+        System.out.println(passed + " / 합계 " + total + " / 평균 " + average);
     }
 }`),
-  t("컬렉션과 오류","람다와 메서드 참조","동작을 값처럼 전달합니다.","람다는 함수형 인터페이스의 단일 추상 메서드 구현을 간결하게 만듭니다. Predicate, Function, Consumer, Supplier가 대표적이며 Type::method 메서드 참조도 사용할 수 있습니다.","value -> expression; Type::method","람다가 바깥 지역 변수를 캡처하려면 해당 변수는 final 또는 effectively final이어야 합니다.","복잡한 람다는 이름 있는 메서드로 추출해 stack trace, 테스트와 재사용성을 개선합니다.","람다 안에서 공유 변경 상태를 수정하면 병렬 처리와 재시도에서 결과가 불안정해집니다.","문자열 길이 기준 정렬을 메서드 참조와 람다로 작성하세요.",`import java.util.Arrays;
+  t("컬렉션과 오류","람다와 메서드 참조","짧은 동작을 값처럼 전달해 정렬·필터·콜백에 사용합니다.","람다는 함수형 인터페이스의 단일 추상 메서드 구현을 간결하게 만듭니다. Predicate, Function, Consumer, Supplier가 대표적이며 Type::method 메서드 참조도 사용할 수 있습니다.","value -> expression; Type::method","람다가 바깥 지역 변수를 캡처하려면 해당 변수는 final 또는 effectively final이어야 합니다.","복잡한 람다는 이름 있는 메서드로 추출해 stack trace, 테스트와 재사용성을 개선합니다.","람다 안에서 공유 변경 상태를 수정하면 병렬 처리와 재시도에서 결과가 불안정해집니다.","문자열 길이 기준 정렬을 메서드 참조와 람다로 작성하세요.",`import java.util.Arrays;
 import java.util.List;
 import java.util.function.Predicate;
 
@@ -484,15 +510,27 @@ public class Main {
     }
 }`),
 
-  t("실무 Java","날짜와 시간 API","시점, 지역 날짜, 기간과 시간대를 구분합니다.","LocalDate는 날짜, Instant는 UTC 시점, ZonedDateTime은 시간대가 있는 날짜·시간, Duration과 Period는 기간을 표현합니다. java.time 타입은 대부분 불변입니다.","Instant.now(); LocalDate.parse(text)","DateTimeFormatter로 명시적인 형식을 사용하고 시스템 기본 시간대에 암묵적으로 의존하지 않습니다.","DB에는 보통 UTC 시점을 저장하고 사용자 경계에서 지역 시간대로 변환하며 DST 전환을 테스트합니다.","LocalDateTime에는 시간대가 없어 전 세계의 한 시점을 단독으로 표현하지 못합니다.","마감일까지 남은 날짜를 계산하세요.",`import java.time.LocalDate;
+  t("실무 Java","날짜와 시간 API","시점, 지역 날짜, 기간과 시간대를 구분합니다.","LocalDate는 날짜, Instant는 UTC 시점, ZonedDateTime은 시간대가 있는 날짜·시간, Duration과 Period는 기간을 표현합니다. java.time 타입은 대부분 불변입니다.","Instant.parse(text); instant.atZone(zone)","DateTimeFormatter로 명시적인 형식을 사용하고 시스템 기본 시간대에 암묵적으로 의존하지 않습니다.","DB에는 보통 UTC 시점을 저장하고 사용자 경계에서 지역 시간대로 변환하며 DST 전환을 테스트합니다.","LocalDateTime에는 시간대가 없어 전 세계의 한 시점을 단독으로 표현하지 못합니다.","마감일까지 남은 날짜를 계산하세요.",`import java.time.Duration;
+import java.time.Instant;
+import java.time.LocalDate;
 import java.time.Period;
+import java.time.ZoneId;
+import java.time.ZonedDateTime;
 
 public class Main {
     public static void main(String[] args) {
         LocalDate start = LocalDate.of(2026, 8, 5);
         LocalDate deadline = start.plusDays(14);
-        System.out.println(deadline);
-        System.out.println(Period.between(start, deadline).getDays() + "일");
+        Period calendarPeriod = Period.between(start, deadline);
+
+        Instant openedAt = Instant.parse("2026-08-05T00:00:00Z");
+        Instant closedAt = openedAt.plus(Duration.ofMinutes(90));
+        ZonedDateTime seoulTime = openedAt.atZone(ZoneId.of("Asia/Seoul"));
+
+        System.out.println("마감일: " + deadline);
+        System.out.println("달력 기준: " + calendarPeriod.getDays() + "일");
+        System.out.println("서울 시각: " + seoulTime);
+        System.out.println("경과 시간: " + Duration.between(openedAt, closedAt).toMinutes() + "분");
     }
 }`),
   t("실무 Java","BigDecimal 금액 계산","십진 정확성과 반올림 규칙을 명시합니다.","BigDecimal은 금융 계산처럼 정확한 십진수가 필요할 때 사용합니다. 문자열 생성자를 사용하고 divide에서는 나누어떨어지지 않을 경우 scale과 RoundingMode를 지정합니다.","new BigDecimal(\"19.90\")","equals는 값과 scale을 함께 비교하고 compareTo는 수치 크기를 비교합니다. 연산 결과를 반환하므로 변수에 다시 저장해야 합니다.","통화별 최소 단위, 세금 계산 순서와 반올림 시점을 도메인 정책으로 고정합니다.","new BigDecimal(0.1)은 이미 부정확한 double 값을 가져옵니다.","15% 할인과 소수 둘째 자리 반올림을 적용하세요.",`import java.math.BigDecimal;
@@ -506,29 +544,50 @@ public class Main {
         System.out.println(total.setScale(2, RoundingMode.HALF_UP));
     }
 }`),
-  t("실무 Java","파일과 try-with-resources","파일 경로, 인코딩과 자원 정리를 안전하게 처리합니다.","Path와 Files는 경로 조합과 파일 읽기·쓰기를 제공합니다. AutoCloseable 자원은 try-with-resources에 선언하면 성공과 실패 모두에서 자동으로 닫힙니다. 웹 실습 파일은 브라우저 내부의 임시 공간에 저장됩니다.","try (BufferedReader reader = ...) { ... }","UTF-8 인코딩과 파일 크기 제한을 명시하고 IOException을 처리하거나 상위에 전파합니다.","업로드 파일명으로 직접 서버 경로를 만들지 말고 허용 디렉터리 확인, 무작위 저장 이름과 형식 검증을 적용합니다.","현재 작업 디렉터리가 항상 프로젝트 루트라고 가정하지 마세요.","두 번째 줄을 추가하고 줄별로 읽으세요.",`import java.nio.charset.StandardCharsets;
+  t("실무 Java","파일과 try-with-resources","UTF-8 텍스트 파일을 쓰고 읽으면서 자원이 자동으로 닫히는 흐름을 익힙니다.","Path는 파일의 위치를 나타내고 Files는 파일을 열거나 삭제하는 메서드를 제공합니다. 반면 BufferedWriter와 BufferedReader는 운영체제의 파일 자원과 버퍼를 사용하므로 작업이 끝나면 닫아야 합니다. 두 객체를 try-with-resources 괄호 안에서 만들면 정상 종료뿐 아니라 읽기·쓰기 중 예외가 발생해도 자동으로 닫힙니다. 웹 실습에서 만든 파일은 브라우저 실행 환경의 임시 공간에만 저장됩니다.","try (BufferedReader reader = Files.newBufferedReader(...)) { ... }","첫 번째 try 블록을 벗어날 때 writer가 닫히면서 남은 내용이 파일에 반영됩니다. 그다음 reader가 readLine으로 한 줄씩 읽고 두 번째 블록을 벗어날 때 닫힙니다. Path와 Files 자체는 닫는 자원이 아니며 마지막 finally는 임시 파일을 삭제합니다.","작은 파일은 Files.readAllLines으로 간단히 읽을 수 있지만 전체 내용을 메모리에 올립니다. 크기를 예측하기 어려운 파일은 BufferedReader로 한 줄씩 처리하고, 업로드 파일은 허용 디렉터리·크기·형식을 검증한 뒤 무작위 저장 이름을 사용합니다.","닫기 작업을 정상 흐름의 마지막 줄에만 두면 중간에 IOException이 발생했을 때 실행되지 않습니다. 파일을 닫기 전에 삭제하거나 Path를 try-with-resources에 넣으려고 하지 마세요.","세 번째 학습 기록을 writer로 추가하고, reader가 읽은 줄 수를 마지막에 출력하세요.",`import java.io.BufferedReader;
+import java.io.BufferedWriter;
+import java.io.IOException;
+import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
-import java.util.Arrays;
 
 public class Main {
-    public static void main(String[] args) throws Exception {
+    public static void main(String[] args) throws IOException {
         Path file = Files.createTempFile("java-study-", ".txt");
-        Files.write(file, Arrays.asList("1일차: 변수", "2일차: 컬렉션"), StandardCharsets.UTF_8);
-        for (String line : Files.readAllLines(file, StandardCharsets.UTF_8)) {
-            System.out.println(line);
+        try {
+            try (BufferedWriter writer = Files.newBufferedWriter(file, StandardCharsets.UTF_8)) {
+                writer.write("1일차: 변수");
+                writer.newLine();
+                writer.write("2일차: 컬렉션");
+            }
+
+            try (BufferedReader reader = Files.newBufferedReader(file, StandardCharsets.UTF_8)) {
+                String line;
+                while ((line = reader.readLine()) != null) {
+                    System.out.println(line);
+                }
+            }
+        } finally {
+            Files.deleteIfExists(file);
         }
     }
 }`),
   t("실무 Java","정규 표현식","문자열 패턴을 제한적으로 검사하고 추출합니다.","Pattern은 정규식을 컴파일하고 Matcher는 특정 입력에서 검색합니다. matches는 전체 일치, find는 부분 검색을 반복합니다. Java 문자열 안에서는 역슬래시를 한 번 더 이스케이프합니다.","Pattern.compile(\"^[a-z][a-z0-9_]+$\")","반복 사용하는 패턴은 static final로 한 번 컴파일합니다. 복잡한 형식은 여러 검증 단계나 전용 파서를 사용합니다.","사용자 제공 정규식과 과도한 backtracking 패턴은 CPU를 오래 사용할 수 있어 패턴과 입력 길이를 제한합니다.","Java 문자열의 \\d를 정규식에 전달하려면 \"\\\\d\"처럼 작성해야 합니다.","사용자 이름 길이를 3~12자로 제한하세요.",`import java.util.Arrays;
 import java.util.List;
+import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 public class Main {
     private static final Pattern USERNAME = Pattern.compile("^[a-z][a-z0-9_]{2,15}$");
+    private static final Pattern COURSE_NUMBER = Pattern.compile("강좌-(\\\\d+)");
     public static void main(String[] args) {
         for (String value : Arrays.asList("java_dev", "2fast", "ab")) {
             System.out.println(value + ": " + USERNAME.matcher(value).matches());
+        }
+
+        Matcher matcher = COURSE_NUMBER.matcher("신청: 강좌-17, 강좌-24");
+        while (matcher.find()) {
+            System.out.println("찾은 번호: " + matcher.group(1));
         }
     }
 }`),
@@ -541,8 +600,10 @@ public class Main {
     public static void main(String[] args) throws Exception {
         ExecutorService executor = Executors.newFixedThreadPool(2);
         try {
-            Future<Integer> result = executor.submit(() -> 21 * 2);
-            System.out.println(result.get(1, TimeUnit.SECONDS));
+            Future<Integer> price = executor.submit(() -> 50_000);
+            Future<Integer> quantity = executor.submit(() -> 2);
+            int total = price.get(1, TimeUnit.SECONDS) * quantity.get(1, TimeUnit.SECONDS);
+            System.out.println("합계: " + total);
         } finally {
             executor.shutdownNow();
         }
@@ -559,11 +620,13 @@ public class Main {
         System.out.println("모두 완료");
     }
 }`),
-  t("실무 Java","패키지와 빌드 생명주기","소스 경로와 compile·test·package 단계를 연결합니다.","package 선언은 클래스 이름 공간과 접근 경계를 만들며 소스 디렉터리도 패키지 경로와 맞춥니다. Maven과 Gradle은 compile, test, package 작업과 의존성을 같은 순서로 재현합니다.","src/main/java/dev/hohyeon/course/Main.java","빌드 도구 wrapper와 JDK 버전을 저장소에 고정하고 CI도 같은 명령을 실행해야 로컬과 배포 결과가 달라지지 않습니다.","import는 라이브러리를 설치하지 않습니다. 빌드 파일에 선언된 의존성이 classpath에 있어야 합니다.","IDE 실행만 성공하고 wrapper 기반 clean build를 확인하지 않으면 누락된 생성물이나 환경 의존성을 놓칠 수 있습니다.","verify 단계를 추가하고 각 단계에서 무엇을 검사할지 출력하세요.",`public class Main {
+  t("실무 Java","패키지와 빌드 생명주기","소스 경로와 compile·test·package 단계를 연결합니다.","package 선언은 클래스 이름 공간과 접근 경계를 만들며 소스 디렉터리도 패키지 경로와 맞춥니다. Maven과 Gradle은 compile, test, package 작업과 의존성을 같은 순서로 재현합니다. 웹 실행기는 단일 Main.java만 컴파일하므로 아래에서는 실제 package 줄을 주석으로 보여주고 경로와 단계를 계산합니다.","src/main/java/dev/hohyeon/course/Main.java","빌드 도구 wrapper와 JDK 버전을 저장소에 고정하고 CI도 같은 명령을 실행해야 로컬과 배포 결과가 달라지지 않습니다.","import는 라이브러리를 설치하지 않습니다. 빌드 파일에 선언된 의존성이 classpath에 있어야 합니다.","IDE 실행만 성공하고 wrapper 기반 clean build를 확인하지 않으면 누락된 생성물이나 환경 의존성을 놓칠 수 있습니다.","verify 단계를 추가하고 각 단계에서 무엇을 검사할지 출력하세요.",`// 실제 프로젝트 파일의 첫 줄: package dev.hohyeon.course;
+// 웹 실습기는 단일 Main.java를 실행하므로 package 선언은 주석으로 둡니다.
+public class Main {
     public static void main(String[] args) {
         String packageName = "dev.hohyeon.course";
         String sourcePath = "src/main/java/" + packageName.replace('.', '/') + "/Main.java";
-        String[] lifecycle = {"compile", "test", "package"};
+        String[] lifecycle = {"compile", "test", "package", "verify"};
         System.out.println("소스 경로: " + sourcePath);
         for (String phase : lifecycle) {
             System.out.println("./mvnw " + phase);
@@ -619,6 +682,6 @@ public class Main {
 const lessonId = (title:string) => `java-${title.toLowerCase().replace(/[^a-z0-9가-힣]+/g,"-").replace(/^-|-$/g,"")}`;
 export const javaLessons: Lesson[] = topics.map((item) => ({
   id:lessonId(item.title), track:"JAVA", group:item.group, title:item.title, description:item.description, explanation:item.explanation,
-  details:[`핵심 문법은 ${item.syntax} 입니다. 컴파일 오류와 실행 결과를 구분하며 예제의 타입 흐름을 한 줄씩 따라가세요.`,item.mechanics,item.production,`예제를 먼저 실행한 뒤 ${item.practice}`],
+  details:[`예제에서 ${item.syntax} 부분부터 찾으세요. 선언 타입, 실제 객체와 반환값을 한 줄씩 따라가면서 컴파일 단계에서 잡히는 문제와 실행 중 생기는 문제를 구분하세요.`,item.mechanics,item.production,`현재 코드를 먼저 실행해 출력과 타입 흐름을 확인한 뒤 ${item.practice}`],
   mistake:item.mistake, practice:item.practice, points:[item.description,item.mechanics,item.production], html:"", css:"", javascript:item.code,
 }));

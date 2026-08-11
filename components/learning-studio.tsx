@@ -5,7 +5,7 @@ import dynamic from "next/dynamic";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { Lesson } from "@/data/lessons";
-import type { PublicCategory } from "@/lib/catalog";
+import type { PublicCategory, PublicCategoryLessons } from "@/lib/catalog";
 import { CATALOG_UPDATED_STORAGE_KEY } from "@/lib/catalog-events";
 import { SiteHeader } from "@/components/site-header";
 import { LessonReportDialog } from "@/components/lesson-report-dialog";
@@ -45,19 +45,31 @@ const CodeEditor = dynamic(() => import("@monaco-editor/react"), {
   loading: () => <div className="editor-loading">편집기를 불러오는 중...</div>,
 });
 
-export function LearningStudio({ lessons, categories }: { lessons: Lesson[]; categories: PublicCategory[] }) {
+const EMPTY_CODE = { html: "", css: "", javascript: "" };
+
+export function LearningStudio({ categories }: { categories: PublicCategory[] }) {
   const router = useRouter();
   const learningTracks = categories.map((category) => category.name);
   const firstTrack = learningTracks[0] ?? "HTML";
   const firstRuntime = categories[0]?.runtimeType ?? inferLessonRuntime(firstTrack);
-  const [lessonId, setLessonId] = useState(lessons[0].id);
+  const [lessonsByTrack, setLessonsByTrack] = useState<Record<string, Lesson[]>>({});
+  const lessonsByTrackRef = useRef<Record<string, Lesson[]>>({});
+  const [lessonId, setLessonId] = useState("");
   const [activeTrack, setActiveTrack] = useState(firstTrack);
-  const lesson = lessons.find((item) => item.id === lessonId) ?? lessons[0];
-  const trackLessons = lessons.filter((item) => item.track === activeTrack);
+  const [displayTrack, setDisplayTrack] = useState(firstTrack);
+  const [catalogState, setCatalogState] = useState<"loading" | "ready" | "error">("loading");
+  const [pendingTrack, setPendingTrack] = useState<string | null>(null);
+  const [pendingIndicatorVisible, setPendingIndicatorVisible] = useState(false);
+  const [trackLoadError, setTrackLoadError] = useState<{ track: string } | null>(null);
+  const [reloadRequest, setReloadRequest] = useState(0);
+  const activeTrackRef = useRef(firstTrack);
+  const displayTrackRef = useRef(firstTrack);
+  const trackLessons = lessonsByTrack[displayTrack] ?? [];
+  const lesson = trackLessons.find((item) => item.id === lessonId) ?? trackLessons[0];
   const groups = Array.from(new Set(trackLessons.map((item) => item.group)));
   const [activeFile, setActiveFile] = useState<FileType>(fileForRuntime(firstRuntime));
-  const [code, setCode] = useState({ html: lesson.html, css: lesson.css, javascript: lesson.javascript });
-  const [preview, setPreview] = useState(code);
+  const [code, setCode] = useState(EMPTY_CODE);
+  const [preview, setPreview] = useState(EMPTY_CODE);
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [compactLayout, setCompactLayout] = useState(false);
   const [reportOpen, setReportOpen] = useState(false);
@@ -71,20 +83,21 @@ export function LearningStudio({ lessons, categories }: { lessons: Lesson[]; cat
   const lessonMenuRef = useRef<HTMLButtonElement>(null);
   const sidebarCloseRef = useRef<HTMLButtonElement>(null);
   const sidebarScrollRef = useRef<HTMLDivElement>(null);
-  const lessonIndex = trackLessons.findIndex((item) => item.id === lesson.id);
-  const runtimeType = categories.find((category) => category.name === activeTrack)?.runtimeType ?? inferLessonRuntime(activeTrack);
+  const lessonIndex = lesson ? trackLessons.findIndex((item) => item.id === lesson.id) : -1;
+  const runtimeType = categories.find((category) => category.name === displayTrack)?.runtimeType ?? inferLessonRuntime(displayTrack);
   const pythonRuntime = runtimeType === "python";
   const javaRuntime = runtimeType === "java";
   const sqlRuntime = runtimeType === "sql";
-  const frameworkTrack = isFrameworkTrack(activeTrack) ? activeTrack : null;
+  const frameworkTrack = isFrameworkTrack(displayTrack) ? displayTrack : null;
   const frameworkFile = frameworkTrack ? frameworkSourceMeta(frameworkTrack, code.javascript).file : "source";
-  const lessonPoints = frameworkTrack
-    ? lesson.points.map((point) => point.startsWith("편집기의 ") ? `${lesson.title} 코드와 미리 생성된 결과를 함께 확인합니다.` : point)
-    : lesson.points;
+  const lessonPoints = frameworkTrack && lesson
+    ? lesson.points.map((point) => point.startsWith("편집기의 ") ? `${lesson.title} 코드와 브라우저용 결과를 나란히 확인합니다.` : point)
+    : lesson?.points ?? [];
   const executableRuntime = pythonRuntime || javaRuntime || sqlRuntime;
-  const showLab = runtimeType !== "none" && (trackLessons.length > 0 || pythonRuntime);
+  const showLab = catalogState === "ready" && runtimeType !== "none" && (trackLessons.length > 0 || pythonRuntime);
   const webPreviewDocument = useMemo(() => {
     const javascript = JSON.stringify(preview.javascript).replace(/</g, "\\u003c");
+    const needsButtonFeedback = preview.javascript.trim().length === 0;
     return `<!doctype html><html><head><meta charset="utf-8"><style>${preview.css}</style></head><body>${preview.html}<script>
       const reportRuntimeError = (reason) => {
         const error = reason instanceof Error ? reason : new Error(String(reason));
@@ -99,13 +112,34 @@ export function LearningStudio({ lessons, categories }: { lessons: Lesson[]; cat
       };
       addEventListener("error", (event) => reportRuntimeError(event.error ?? event.message));
       addEventListener("unhandledrejection", (event) => reportRuntimeError(event.reason));
+      if (${needsButtonFeedback}) {
+        document.addEventListener("click", (event) => {
+          const button = event.target instanceof Element ? event.target.closest("button") : null;
+          if (!button) return;
+          if (button.type === "submit") event.preventDefault();
+          let feedback = document.querySelector("[data-button-feedback]");
+          if (!feedback) {
+            feedback = document.createElement("p");
+            feedback.dataset.buttonFeedback = "true";
+            feedback.setAttribute("role", "status");
+            feedback.style.cssText = "margin:14px 0 0;padding:10px 12px;color:#176b45;background:#e8f3ed;border-left:3px solid #176b45;font:14px/1.5 system-ui,sans-serif";
+            (button.closest("main,article,section,form") ?? document.body).append(feedback);
+          }
+          feedback.textContent = "‘" + button.textContent.trim() + "’ 버튼을 눌렀습니다.";
+        });
+      }
       try { new Function(${javascript})(); } catch (error) { reportRuntimeError(error); }
     <\/script></body></html>`;
   }, [preview]);
 
   useEffect(() => {
     function refreshWhenCatalogChanges(event: StorageEvent) {
-      if (event.key === CATALOG_UPDATED_STORAGE_KEY) router.refresh();
+      if (event.key === CATALOG_UPDATED_STORAGE_KEY) {
+        lessonsByTrackRef.current = {};
+        setLessonsByTrack({});
+        setReloadRequest((request) => request + 1);
+        router.refresh();
+      }
     }
     window.addEventListener("storage", refreshWhenCatalogChanges);
     return () => window.removeEventListener("storage", refreshWhenCatalogChanges);
@@ -137,6 +171,12 @@ export function LearningStudio({ lessons, categories }: { lessons: Lesson[]; cat
     };
   }, [compactLayout, sidebarOpen]);
 
+  useEffect(() => {
+    if (!pendingTrack) return;
+    const timer = window.setTimeout(() => setPendingIndicatorVisible(true), 160);
+    return () => window.clearTimeout(timer);
+  }, [pendingTrack]);
+
   const cancelRuntime = useCallback(() => {
     runtimeExecutionIdRef.current += 1;
     pythonWorkerRef.current?.terminate();
@@ -149,6 +189,74 @@ export function LearningStudio({ lessons, categories }: { lessons: Lesson[]; cat
     setRuntimeState("idle");
   }, []);
 
+  useEffect(() => {
+    const category = categories.find((item) => item.name === activeTrack);
+    if (!category) return;
+    const cached = lessonsByTrackRef.current[activeTrack];
+    if (!cached && displayTrackRef.current === activeTrack) setCatalogState("loading");
+
+    const controller = new AbortController();
+    void fetch(`/api/learning/categories/${encodeURIComponent(category.slug)}`, {
+      signal: controller.signal,
+      headers: { Accept: "application/json" },
+    })
+      .then(async (response) => {
+        if (!response.ok) throw new Error(`강좌 요청 실패 (${response.status})`);
+        return response.json() as Promise<PublicCategoryLessons>;
+      })
+      .then((result) => {
+        lessonsByTrackRef.current = { ...lessonsByTrackRef.current, [activeTrack]: result.lessons };
+        setLessonsByTrack(lessonsByTrackRef.current);
+        if (activeTrackRef.current !== activeTrack) return;
+        if (cached) {
+          setPendingTrack(null);
+          setCatalogState("ready");
+          return;
+        }
+        const first = result.lessons[0];
+        if (first) {
+          const nextCode = { html: first.html, css: first.css, javascript: first.javascript };
+          setLessonId(first.id);
+          setCode(nextCode);
+          setPreview(nextCode);
+          setActiveFile(isFrameworkTrack(first.track) ? "javascript" : fileForRuntime(category.runtimeType));
+        } else if (category.runtimeType === "python") {
+          const starter = { html: "", css: "", javascript: PYTHON_STARTER_CODE };
+          setLessonId("");
+          setCode(starter);
+          setPreview(starter);
+          setActiveFile("python");
+        } else {
+          setLessonId("");
+          setCode(EMPTY_CODE);
+          setPreview(EMPTY_CODE);
+          setActiveFile(fileForRuntime(category.runtimeType));
+        }
+        displayTrackRef.current = activeTrack;
+        setDisplayTrack(activeTrack);
+        setPendingTrack(null);
+        setTrackLoadError(null);
+        setRuntimeOutput(DEFAULT_RUNTIME_OUTPUT);
+        setCatalogState("ready");
+      })
+      .catch((error: unknown) => {
+        if (controller.signal.aborted || activeTrackRef.current !== activeTrack) return;
+        console.error(error);
+        if (!cached && displayTrackRef.current !== activeTrack && lessonsByTrackRef.current[displayTrackRef.current]) {
+          const previousTrack = displayTrackRef.current;
+          activeTrackRef.current = previousTrack;
+          setActiveTrack(previousTrack);
+          setPendingTrack(null);
+          setTrackLoadError({ track: activeTrack });
+          setCatalogState("ready");
+          return;
+        }
+        if (!cached) setCatalogState("error");
+      });
+
+    return () => controller.abort();
+  }, [activeTrack, categories, reloadRequest]);
+
   useEffect(() => () => {
     runtimeExecutionIdRef.current += 1;
     pythonWorkerRef.current?.terminate();
@@ -156,9 +264,8 @@ export function LearningStudio({ lessons, categories }: { lessons: Lesson[]; cat
     sqlWorkerRef.current?.terminate();
   }, []);
 
-  function selectLesson(id: string) {
+  function activateLesson(next: Lesson, focusContent = false) {
     cancelRuntime();
-    const next = lessons.find((item) => item.id === id) ?? lessons[0];
     const nextCode = { html: next.html, css: next.css, javascript: next.javascript };
     const nextRuntime = categories.find((category) => category.name === next.track)?.runtimeType ?? inferLessonRuntime(next.track);
     setLessonId(next.id);
@@ -167,31 +274,65 @@ export function LearningStudio({ lessons, categories }: { lessons: Lesson[]; cat
     setActiveFile(isFrameworkTrack(next.track) ? "javascript" : fileForRuntime(nextRuntime));
     setRuntimeOutput(DEFAULT_RUNTIME_OUTPUT);
     setSidebarOpen(false);
-    if (compactLayout) window.setTimeout(() => document.getElementById("lesson-main")?.focus(), 0);
+    if (focusContent) {
+      window.requestAnimationFrame(() => {
+        const content = document.getElementById("lesson-main");
+        if (!content) return;
+
+        if (compactLayout) {
+          window.scrollTo({ top: 0, behavior: "auto" });
+          content.focus({ preventScroll: true });
+          return;
+        }
+
+        content.scrollTo({ top: 0, behavior: "auto" });
+      });
+    }
+  }
+  function selectLesson(id: string) {
+    const next = trackLessons.find((item) => item.id === id);
+    if (next) activateLesson(next, true);
   }
   function selectTrack(track: string) {
+    if (track === activeTrack) return;
+    cancelRuntime();
+    setPendingIndicatorVisible(false);
+    activeTrackRef.current = track;
     setActiveTrack(track);
     sidebarScrollRef.current?.scrollTo({ top: 0 });
-    const first = lessons.find((item) => item.track === track);
-    if (first) {
-      selectLesson(first.id);
+    const cachedLessons = lessonsByTrackRef.current[track];
+    if (cachedLessons) {
+      setCatalogState("ready");
+      displayTrackRef.current = track;
+      setDisplayTrack(track);
+      setPendingTrack(null);
+      setTrackLoadError(null);
+      const first = cachedLessons[0];
+      if (first) {
+        activateLesson(first);
+      } else {
+        const nextRuntime = categories.find((category) => category.name === track)?.runtimeType ?? inferLessonRuntime(track);
+        const starter = nextRuntime === "python" ? { html: "", css: "", javascript: PYTHON_STARTER_CODE } : EMPTY_CODE;
+        setLessonId("");
+        setCode(starter);
+        setPreview(starter);
+        setActiveFile(fileForRuntime(nextRuntime));
+        setRuntimeOutput(DEFAULT_RUNTIME_OUTPUT);
+        setSidebarOpen(false);
+      }
       return;
     }
 
-    cancelRuntime();
+    if (catalogState === "ready") setPendingTrack(track);
+    setTrackLoadError(null);
     setSidebarOpen(false);
-    if ((categories.find((category) => category.name === track)?.runtimeType ?? inferLessonRuntime(track)) === "python") {
-      const starter = { html: "", css: "", javascript: PYTHON_STARTER_CODE };
-      setCode(starter);
-      setPreview(starter);
-      setActiveFile("python");
-      setRuntimeOutput(DEFAULT_RUNTIME_OUTPUT);
-    }
   }
   function reset() {
     const initial = pythonRuntime && trackLessons.length === 0
       ? { html: "", css: "", javascript: PYTHON_STARTER_CODE }
-      : { html: lesson.html, css: lesson.css, javascript: lesson.javascript };
+      : lesson
+        ? { html: lesson.html, css: lesson.css, javascript: lesson.javascript }
+        : EMPTY_CODE;
     setCode(initial);
     setPreview(initial);
     setRuntimeOutput(DEFAULT_RUNTIME_OUTPUT);
@@ -384,21 +525,28 @@ export function LearningStudio({ lessons, categories }: { lessons: Lesson[]; cat
     <nav className="learn-track-bar" aria-label="학습 주제">
       {learningTracks.map((track) => <button key={track} className={activeTrack === track ? "active" : ""} aria-pressed={activeTrack === track} onClick={() => selectTrack(track)}>{track}</button>)}
     </nav>
-    <div className="lesson-mobile-bar"><button ref={lessonMenuRef} className="lesson-menu-button" aria-expanded={sidebarOpen} aria-controls="lesson-sidebar" onClick={() => setSidebarOpen(true)}><Menu aria-hidden="true" size={18}/>강좌 목록</button><b>{pythonRuntime && trackLessons.length === 0 ? "Python 실습실" : lesson.title}</b></div>
-    <div className="workspace">
-      <aside id="lesson-sidebar" className={`sidebar ${sidebarOpen ? "open" : ""}`} aria-label={`${activeTrack} 강좌 목록`} aria-hidden={compactLayout && !sidebarOpen ? true : undefined} inert={compactLayout && !sidebarOpen ? true : undefined}>
+    <div className="lesson-mobile-bar"><button ref={lessonMenuRef} className="lesson-menu-button" aria-expanded={sidebarOpen} aria-controls="lesson-sidebar" onClick={() => setSidebarOpen(true)}><Menu aria-hidden="true" size={18}/>강좌 목록</button><b>{catalogState === "loading" ? `${activeTrack} 준비 중` : pythonRuntime && trackLessons.length === 0 ? "Python 실습실" : lesson?.title ?? displayTrack}</b></div>
+    <div className="workspace" aria-busy={catalogState === "loading" || Boolean(pendingTrack)}>
+      {pendingTrack && <>
+        <span className="sr-only" role="status" aria-live="polite">{pendingTrack} 강좌를 준비하는 동안 현재 강좌를 유지합니다.</span>
+        <div className={`lesson-transition-layer ${pendingIndicatorVisible ? "visible" : ""}`} aria-hidden="true"><div><span>{pendingTrack} 강좌 준비 중</span><i/></div></div>
+      </>}
+      {trackLoadError && <div className="lesson-load-error" role="alert"><span>{trackLoadError.track} 강좌를 불러오지 못했습니다.</span><button type="button" onClick={() => selectTrack(trackLoadError.track)}>다시 시도</button><button type="button" aria-label="알림 닫기" onClick={() => setTrackLoadError(null)}><X aria-hidden="true" size={15}/></button></div>}
+      <aside id="lesson-sidebar" className={`sidebar ${sidebarOpen ? "open" : ""}`} aria-label={`${displayTrack} 강좌 목록`} aria-hidden={compactLayout && !sidebarOpen ? true : undefined} inert={compactLayout && !sidebarOpen ? true : undefined}>
         <div className="sidebar-scroll" ref={sidebarScrollRef}>
-          <div className="sidebar-heading"><div><small>학습 경로</small><h2>{activeTrack}</h2></div><button ref={sidebarCloseRef} className="icon-button mobile-only" onClick={() => { setSidebarOpen(false); lessonMenuRef.current?.focus(); }} aria-label="강좌 목록 닫기"><X aria-hidden="true" size={19}/></button></div>
-          {trackLessons.length === 0 && <div className="track-empty"><b>{activeTrack}</b><p>{pythonRuntime ? "관리자에서 강좌를 추가하면 이곳에 학습 순서가 표시됩니다." : "강좌와 실행 환경을 추가할 예정입니다."}</p></div>}
+          <div className="sidebar-heading"><div><small>학습 경로</small><h2>{catalogState === "loading" ? activeTrack : displayTrack}</h2></div><button ref={sidebarCloseRef} className="icon-button mobile-only" onClick={() => { setSidebarOpen(false); lessonMenuRef.current?.focus(); }} aria-label="강좌 목록 닫기"><X aria-hidden="true" size={19}/></button></div>
+          {catalogState === "loading" && <div className="lesson-sidebar-skeleton" aria-hidden="true">{Array.from({ length: 8 }, (_, index) => <span className="loading-block" key={index}/>)}</div>}
+          {catalogState === "error" && <div className="track-empty lesson-fetch-state" role="alert"><b>강좌를 불러오지 못했습니다</b><p>잠시 후 다시 시도해주세요.</p><button type="button" onClick={() => setReloadRequest((request) => request + 1)}>다시 시도</button></div>}
+          {catalogState === "ready" && trackLessons.length === 0 && <div className="track-empty"><b>{displayTrack}</b><p>{pythonRuntime ? "관리자에서 강좌를 추가하면 이곳에 학습 순서가 표시됩니다." : "강좌와 실행 환경을 추가할 예정입니다."}</p></div>}
           {groups.map((group) => <section className="lesson-group" key={group}>
-            <div className="group-title"><span className={`language-dot ${activeTrack.toLowerCase()}`}/>{group}<ChevronDown size={15}/></div>
+            <div className="group-title"><span className={`language-dot ${displayTrack.toLowerCase()}`}/>{group}<ChevronDown size={15}/></div>
             {trackLessons.filter((item) => item.group === group).map((item, index) => <button className={`lesson-link ${item.id === lessonId ? "selected" : ""}`} aria-pressed={item.id === lessonId} key={item.id} onClick={() => selectLesson(item.id)}><span>{index + 1}</span>{item.title}{item.id === lessonId && <Check aria-hidden="true" size={15}/>}</button>)}
           </section>)}
         </div>
-        <div className="progress"><div><span>{activeTrack} 진도</span><b>{trackLessons.length ? `${Math.max(1, trackLessons.findIndex((item) => item.id === lessonId) + 1)} / ${trackLessons.length}` : "0 / 0"}</b></div><div className="progress-track" role="progressbar" aria-label={`${activeTrack} 강좌 진도`} aria-valuemin={0} aria-valuemax={trackLessons.length} aria-valuenow={trackLessons.length ? Math.max(1, trackLessons.findIndex((item) => item.id === lessonId) + 1) : 0}><i style={{width: trackLessons.length ? `${((trackLessons.findIndex((item) => item.id === lessonId) + 1) / trackLessons.length) * 100}%` : "0%"}}/></div></div>
+        <div className="progress"><div><span>{displayTrack} 진도</span><b>{trackLessons.length ? `${Math.max(1, trackLessons.findIndex((item) => item.id === lessonId) + 1)} / ${trackLessons.length}` : "0 / 0"}</b></div><div className="progress-track" role="progressbar" aria-label={`${displayTrack} 강좌 진도`} aria-valuemin={0} aria-valuemax={trackLessons.length} aria-valuenow={trackLessons.length ? Math.max(1, trackLessons.findIndex((item) => item.id === lessonId) + 1) : 0}><i style={{width: trackLessons.length ? `${((trackLessons.findIndex((item) => item.id === lessonId) + 1) / trackLessons.length) * 100}%` : "0%"}}/></div></div>
       </aside>
       {sidebarOpen && <button className="backdrop" onClick={() => { setSidebarOpen(false); lessonMenuRef.current?.focus(); }} aria-label="강좌 목록 닫기"/>}
-      {trackLessons.length > 0 ? <main className="lesson-content" id="lesson-main" tabIndex={-1}>
+      {catalogState === "loading" ? <main className="lesson-content lesson-catalog-skeleton" id="lesson-main" tabIndex={-1}><span className="sr-only" role="status">{activeTrack} 첫 강좌를 불러오는 중입니다.</span><div className="loading-block loading-reading-label"/><div className="loading-block loading-reading-title"/><div className="loading-block loading-reading-copy"/><div className="loading-block loading-reading-copy short"/><div className="loading-block loading-reading-panel"/></main> : catalogState === "error" ? <main className="lesson-content lesson-fetch-main" id="lesson-main" tabIndex={-1}><BookOpen aria-hidden="true" size={24}/><small>{activeTrack}</small><h1>강좌를 불러오지 못했습니다</h1><p>네트워크 상태를 확인한 뒤 다시 시도해주세요.</p><button type="button" onClick={() => setReloadRequest((request) => request + 1)}>다시 시도</button></main> : trackLessons.length > 0 && lesson ? <main className="lesson-content" id="lesson-main" tabIndex={-1}>
         <div className="breadcrumb"><BookOpen size={15}/> {lesson.track} <span>/</span> {lesson.group}</div>
         <div className="lesson-number">LESSON {String(Math.max(1, lessonIndex + 1)).padStart(2, "0")}</div>
         <h1>{lesson.title}</h1><p className="lesson-description">{lesson.description}</p>
@@ -411,12 +559,12 @@ export function LearningStudio({ lessons, categories }: { lessons: Lesson[]; cat
           <button disabled={lessonIndex <= 0} onClick={() => lessonIndex > 0 && selectLesson(trackLessons[lessonIndex - 1].id)}><ArrowLeft size={16}/><span><small>이전 강좌</small>{lessonIndex > 0 ? trackLessons[lessonIndex - 1].title : "처음입니다"}</span></button>
           <button disabled={lessonIndex < 0 || lessonIndex >= trackLessons.length - 1} onClick={() => lessonIndex >= 0 && lessonIndex < trackLessons.length - 1 && selectLesson(trackLessons[lessonIndex + 1].id)}><span><small>다음 강좌</small>{lessonIndex >= 0 && lessonIndex < trackLessons.length - 1 ? trackLessons[lessonIndex + 1].title : "완료"}</span><ArrowRight size={16}/></button>
         </div>
-      </main> : <main className={`lesson-content track-empty-main ${pythonRuntime ? "with-lab" : ""}`} id="lesson-main" tabIndex={-1}><BookOpen aria-hidden="true" size={24}/><small>{activeTrack}</small><h1>{pythonRuntime ? "Python을 바로 실행해보세요" : "강좌를 준비하고 있습니다"}</h1><p>{pythonRuntime ? "오른쪽 실습실에서 코드를 바꾸고 실행 결과를 확인할 수 있습니다." : "관리자 화면에서 섹션과 공개 강좌를 추가하면 이곳에 바로 표시됩니다."}</p></main>}
-      {showLab && (frameworkTrack ? <section className="lab framework-static-lab" aria-label={`${activeTrack} 코드와 정적 결과`}>
-        <div className="lab-toolbar"><div><Code2 size={15}/>{frameworkFile}</div><span className="static-preview-badge">미리 생성된 결과</span></div>
-        <StaticCodeBlock source={code.javascript} label={`${activeTrack} 예제 코드`}/>
+      </main> : <main className={`lesson-content track-empty-main ${pythonRuntime ? "with-lab" : ""}`} id="lesson-main" tabIndex={-1}><BookOpen aria-hidden="true" size={24}/><small>{displayTrack}</small><h1>{pythonRuntime ? "Python을 바로 실행해보세요" : "강좌를 준비하고 있습니다"}</h1><p>{pythonRuntime ? "오른쪽 실습실에서 코드를 바꾸고 실행 결과를 확인할 수 있습니다." : "관리자 화면에서 섹션과 공개 강좌를 추가하면 이곳에 바로 표시됩니다."}</p></main>}
+      {catalogState === "loading" ? <section className="lab lesson-lab-skeleton" aria-hidden="true"><div className="loading-block loading-lab-toolbar"/><div className="loading-block loading-editor"/><div className="loading-block loading-result"/></section> : showLab && (frameworkTrack ? <section className="lab framework-static-lab" aria-label={`${displayTrack} 코드와 예제 결과`}>
+        <div className="lab-toolbar"><div><Code2 size={15}/>{frameworkFile}</div><span className="static-preview-badge">브라우저용 예제 결과</span></div>
+        <StaticCodeBlock source={code.javascript} label={`${displayTrack} 예제 코드`}/>
         <div className="preview-heading"><span>결과</span><span className="preview-status"><i/> 설치와 빌드 없이 바로 표시</span></div>
-        <iframe className="preview-frame framework-static-preview" title={`${activeTrack} 정적 결과`} sandbox="" srcDoc={frameworkPreviewDocument(frameworkTrack, code.javascript, lesson.title, lesson.description, code.html)}/>
+        <iframe className="preview-frame framework-static-preview" title={`${displayTrack} 정적 결과`} sandbox="allow-scripts" srcDoc={frameworkPreviewDocument(frameworkTrack, code.javascript, lesson?.title ?? displayTrack, lesson?.description ?? "", code.html)}/>
       </section> : <section className="lab" aria-label="코드 실습실">
         <div className="lab-toolbar"><div><span className="live-dot"/>실습실</div><div className="lab-actions"><button className="icon-text-button" onClick={reset} disabled={runtimeState !== "idle"}><RotateCcw size={16}/>초기화</button><button className="run-button" onClick={runCode} disabled={runtimeState !== "idle"}><Play size={16} fill="currentColor"/>{runtimeState === "loading" ? "준비 중" : runtimeState === "running" ? "실행 중" : "실행"}</button></div></div>
         <div className="file-tabs" role="tablist" aria-label="편집할 파일">{(pythonRuntime ? ["python"] as FileType[] : javaRuntime ? ["java"] as FileType[] : sqlRuntime ? ["sql"] as FileType[] : ["html", "css", "javascript"] as FileType[]).map((file) => <button id={`file-tab-${file}`} role="tab" aria-selected={activeFile === file} aria-controls="code-editor-panel" tabIndex={activeFile === file ? 0 : -1} key={file} className={activeFile === file ? "active" : ""} onClick={() => setActiveFile(file)}>{file === "javascript" ? "JavaScript" : file.toUpperCase()}</button>)}</div>
@@ -425,6 +573,6 @@ export function LearningStudio({ lessons, categories }: { lessons: Lesson[]; cat
         {executableRuntime ? <pre className={`python-output ${runtimeState !== "idle" ? "running" : ""}`} aria-live="polite">{runtimeOutput}</pre> : <iframe className="preview-frame" title="코드 실행 결과" sandbox="allow-scripts" srcDoc={webPreviewDocument}/>} 
       </section>)}
     </div>
-    {reportOpen&&lesson.databaseId&&<LessonReportDialog lessonId={lesson.databaseId} lessonTitle={lesson.title} onClose={()=>setReportOpen(false)}/>} 
+    {reportOpen&&lesson?.databaseId&&<LessonReportDialog lessonId={lesson.databaseId} lessonTitle={lesson.title} onClose={()=>setReportOpen(false)}/>}
   </div>;
 }

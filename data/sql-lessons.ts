@@ -26,10 +26,22 @@ SELECT id, name FROM courses;`),
 );
 INSERT INTO courses VALUES (1, 'HTML', 'published'), (2, 'SQL', 'draft');
 SELECT * FROM courses WHERE status = 'published';`),
-  topic("SQL 시작", "SELECT와 실행 순서", "필요한 열을 선택하고 SQL의 논리적 처리 순서를 이해합니다.", "SELECT 문은 작성 순서와 실제 논리 처리 순서가 다릅니다. 개념적으로 FROM에서 행을 모으고 WHERE로 거른 뒤 GROUP BY·HAVING을 거쳐 SELECT 값을 만들고 ORDER BY·LIMIT를 적용합니다.", "SELECT *는 모든 열을 반환하지만 명시적 열 목록은 결과 계약과 전송량을 분명하게 합니다.", "API와 보고서 쿼리는 필요한 열만 조회하고 열 별칭으로 소비자가 이해할 이름을 제공합니다.", "SELECT에 만든 별칭을 같은 SELECT의 다른 식이나 WHERE에서 바로 사용할 수 있다고 가정하지 마세요.", "price에 10% 세금을 더한 final_price 열을 만들어 조회하세요.", `CREATE TABLE products (id INTEGER PRIMARY KEY, name TEXT, price INTEGER);
-INSERT INTO products VALUES (1, '키보드', 50000), (2, '마우스', 30000);
-SELECT id, name, price, price * 1.1 AS final_price
-FROM products;`),
+  topic("SQL 시작", "SELECT와 실행 순서", "필요한 열을 선택하고 SQL의 논리적 처리 순서를 이해합니다.", "SELECT 문은 작성 순서와 실제 논리 처리 순서가 다릅니다. 개념적으로 FROM에서 행을 모으고 WHERE로 거른 뒤 GROUP BY·HAVING을 거쳐 SELECT 값을 만들고 ORDER BY·LIMIT를 적용합니다.", "SELECT *는 모든 열을 반환하지만 명시적 열 목록은 결과 계약과 전송량을 분명하게 합니다.", "API와 보고서 쿼리는 필요한 열만 조회하고 열 별칭으로 소비자가 이해할 이름을 제공합니다.", "SELECT에 만든 별칭을 같은 SELECT의 다른 식이나 WHERE에서 바로 사용할 수 있다고 가정하지 마세요.", "WHERE의 최소 가격과 HAVING의 최소 상품 수를 바꿔 처리 단계별 결과를 비교하세요.", `CREATE TABLE products (id INTEGER PRIMARY KEY, category TEXT, name TEXT, price INTEGER);
+INSERT INTO products VALUES
+  (1, 'device', '키보드', 50000),
+  (2, 'device', '마우스', 30000),
+  (3, 'book', 'SQL 입문', 22000),
+  (4, 'book', 'DB 설계', 28000);
+
+SELECT category,
+       COUNT(*) AS product_count,
+       ROUND(AVG(price * 1.1), 0) AS average_final_price
+FROM products
+WHERE price >= 20000
+GROUP BY category
+HAVING COUNT(*) >= 2
+ORDER BY average_final_price DESC
+LIMIT 2;`),
   topic("SQL 시작", "리터럴·표현식·주석", "문자열·숫자·NULL 리터럴과 계산식을 정확히 작성합니다.", "문자열은 작은따옴표로 감싸고 숫자는 따옴표 없이 씁니다. SQL 주석은 -- 한 줄 또는 /* 여러 줄 */이며 식은 열·리터럴·연산자·함수의 조합입니다.", "문자열 안의 작은따옴표는 두 번 써서 표현합니다. 식의 계산 우선순위가 헷갈리면 괄호로 의도를 명확히 합니다.", "사용자 입력을 따옴표로 직접 이어 붙이지 말고 애플리케이션의 prepared statement 바인딩을 사용합니다.", "식별자용 큰따옴표와 문자열용 작은따옴표를 섞지 마세요. 제품별 SQL 모드에 따라 결과가 달라질 수 있습니다.", "discount를 적용한 금액과 설명 문자열을 함께 출력하세요.", `SELECT
   'SQL''s rule' AS quoted_text,
   (12000 * 3) - 2000 AS discounted_total,
@@ -63,7 +75,9 @@ WHERE stock > 0 AND price < 50000;`),
   topic("데이터 조회", "AND·OR·NOT과 괄호", "여러 조건의 우선순위를 괄호로 명확하게 구성합니다.", "NOT이 가장 먼저, AND가 OR보다 먼저 평가됩니다. 사람이 읽은 업무 규칙과 DB가 평가하는 조건이 같도록 혼합 조건에는 괄호를 적극 사용합니다.", "복잡한 권한·상태 조건은 진리표나 대표 사례 테스트를 만들어 누락과 과다 조회를 확인합니다.", "조건을 줄이려다 중복 제거보다 의미를 숨기면 장애 시 검증하기 어렵습니다.", "status='open' OR priority='high' AND owner_id=1은 괄호 위치에 따라 전혀 다른 행을 반환합니다.", "담당자가 1이면서 상태가 open 또는 high 우선순위인 행만 조회하세요.", `CREATE TABLE tasks (id INTEGER, owner_id INTEGER, status TEXT, priority TEXT);
 INSERT INTO tasks VALUES (1,1,'open','normal'),(2,2,'open','high'),(3,1,'done','high');
 SELECT * FROM tasks
-WHERE owner_id = 1 AND (status = 'open' OR priority = 'high');`),
+WHERE owner_id = 1
+  AND NOT status = 'done'
+  AND (status = 'open' OR priority = 'high');`),
   topic("데이터 조회", "LIKE와 문자열 검색", "와일드카드로 문자열 패턴을 검색하고 한계를 이해합니다.", "LIKE에서 %는 길이 제한 없는 문자열, _는 문자 하나를 뜻합니다. 접두사 검색은 인덱스를 활용할 수 있지만 앞쪽 %가 있는 포함 검색은 보통 전체 스캔이 됩니다.", "대규모 본문 검색은 LIKE를 무리하게 확장하지 말고 제품의 full-text index와 형태소 분석 요구를 검토합니다.", "사용자 입력의 %와 _를 문자 그대로 찾으려면 escape 처리가 필요합니다.", "LIKE의 대소문자 동작은 DB와 collation마다 다르므로 운영 환경 규칙을 확인하세요.", "이름이 '김'으로 시작하는 사용자와 이메일이 example.com인 사용자를 각각 찾아보세요.", `CREATE TABLE users (name TEXT, email TEXT);
 INSERT INTO users VALUES ('김민수','min@example.com'),('이지수','ji@work.dev'),('김하늘','sky@example.com');
 SELECT * FROM users WHERE name LIKE '김%';
@@ -77,6 +91,10 @@ INSERT INTO scores VALUES (3,'A',90),(1,'B',100),(2,'C',100),(4,'D',80);
 SELECT * FROM scores ORDER BY score DESC, id ASC;`),
   topic("데이터 조회", "LIMIT·OFFSET과 페이지", "조회 개수를 제한하고 OFFSET 방식의 비용을 이해합니다.", "LIMIT은 반환 행 수, OFFSET은 앞에서 건너뛸 행 수입니다. OFFSET이 커지면 DB가 앞 행을 읽고 버리는 비용이 커지고 중간에 데이터가 바뀌면 중복·누락이 생길 수 있습니다.", "대규모 목록은 마지막으로 본 정렬 키 이후를 조회하는 keyset pagination을 사용합니다.", "페이지 순서는 고유하고 안정적인 ORDER BY를 가져야 합니다.", "LIMIT 10 OFFSET 10은 사람이 말하는 2페이지지만 페이지 번호가 0부터인지 1부터인지 API 계약을 명확히 하세요.", "id 2 이후의 다음 두 행을 keyset 방식으로 조회하세요.", `CREATE TABLE posts (id INTEGER PRIMARY KEY, title TEXT);
 INSERT INTO posts VALUES (1,'A'),(2,'B'),(3,'C'),(4,'D'),(5,'E');
+SELECT id, title FROM posts
+ORDER BY id
+LIMIT 2 OFFSET 2;
+
 SELECT id, title FROM posts
 WHERE id > 2
 ORDER BY id
@@ -97,7 +115,11 @@ FROM exams ORDER BY score DESC;`),
 
   topic("집계와 조인", "COUNT·SUM·AVG·MIN·MAX", "여러 행을 하나의 요약값으로 집계합니다.", "집계 함수는 행 집합을 요약합니다. COUNT(*)는 행 수, COUNT(column)은 NULL이 아닌 값 수이며 SUM과 AVG는 숫자 값에 사용합니다.", "금액 합계는 통화·취소 상태·세금 포함 여부 같은 업무 기준을 WHERE와 함께 명시합니다.", "빈 집합에서 COUNT는 0이지만 SUM과 AVG는 NULL일 수 있어 COALESCE 필요성을 판단합니다.", "AVG(평균의 평균)는 그룹 크기가 다르면 전체 평균과 다를 수 있습니다.", "주문 수, 결제 금액 합계와 평균을 한 번에 조회하세요.", `CREATE TABLE payments (id INTEGER, amount INTEGER, status TEXT);
 INSERT INTO payments VALUES (1,10000,'paid'),(2,20000,'paid'),(3,5000,'cancelled');
-SELECT COUNT(*) AS payment_count, SUM(amount) AS total, ROUND(AVG(amount), 0) AS average
+SELECT COUNT(*) AS payment_count,
+       SUM(amount) AS total,
+       ROUND(AVG(amount), 0) AS average,
+       MIN(amount) AS minimum,
+       MAX(amount) AS maximum
 FROM payments WHERE status = 'paid';`),
   topic("집계와 조인", "GROUP BY", "같은 기준값의 행을 그룹으로 묶어 집계합니다.", "GROUP BY는 지정한 열 값이 같은 행을 하나의 그룹으로 만들고 각 그룹에 집계 함수를 계산합니다. SELECT에는 그룹 키나 집계 결과만 두는 것이 표준적입니다.", "일·월 집계는 시간대와 날짜 경계를 먼저 확정하고 원본 이벤트가 중복 수집되지 않았는지 검증합니다.", "SQLite가 허용하더라도 GROUP BY에 없는 일반 열을 SELECT하면 어느 행 값인지 불명확합니다.", "표시 이름이 같은 서로 다른 id를 이름으로만 묶지 마세요.", "카테고리별 주문 수와 매출을 큰 매출부터 정렬하세요.", `CREATE TABLE sales (category TEXT, amount INTEGER);
 INSERT INTO sales VALUES ('book',12000),('book',18000),('tool',50000),('tool',10000);
@@ -164,6 +186,13 @@ INSERT INTO accounts VALUES(1,10000),(2,5000);
 BEGIN;
 UPDATE accounts SET balance=balance-3000 WHERE id=1 AND balance>=3000;
 UPDATE accounts SET balance=balance+3000 WHERE id=2;
+
+SAVEPOINT cancelled_transfer;
+UPDATE accounts SET balance=balance-1000 WHERE id=1;
+UPDATE accounts SET balance=balance+1000 WHERE id=2;
+ROLLBACK TO cancelled_transfer;
+RELEASE cancelled_transfer;
+
 COMMIT;
 SELECT *, (SELECT SUM(balance) FROM accounts) AS total_balance FROM accounts;`),
   topic("데이터 변경", "UPSERT와 충돌 처리", "고유키 충돌 시 삽입 또는 갱신을 원자적으로 처리합니다.", "UPSERT는 먼저 존재 여부를 조회한 뒤 INSERT하는 경쟁 조건을 피합니다. SQLite는 ON CONFLICT, MariaDB는 ON DUPLICATE KEY UPDATE 등 제품별 문법이 다릅니다.", "무엇을 충돌로 볼지 UNIQUE 키가 정확해야 하며 갱신 가능한 열과 생성 시에만 정하는 열을 구분합니다.", "모든 열을 덮어쓰면 생성 시각이나 소유자 같은 불변 정보까지 바뀔 수 있습니다.", "UPSERT가 중복 요청의 완전한 멱등성을 자동 보장하지는 않습니다. 요청 id와 업무 상태 전이를 함께 설계하세요.", "같은 email을 다시 넣어 이름만 갱신하세요.", `CREATE TABLE users(id INTEGER PRIMARY KEY,email TEXT UNIQUE,name TEXT);
@@ -220,7 +249,21 @@ FROM employees;`),
   UNION ALL
   SELECT n+1 FROM numbers WHERE n<10
 )
-SELECT GROUP_CONCAT(n,' + ') AS expression,SUM(n) AS total FROM numbers;`),
+SELECT GROUP_CONCAT(n,' + ') AS expression,SUM(n) AS total FROM numbers;
+
+CREATE TABLE employees(id INTEGER PRIMARY KEY,name TEXT,manager_id INTEGER);
+INSERT INTO employees VALUES
+  (1,'대표',NULL),(2,'개발팀장',1),(3,'백엔드 개발자',2),(4,'프론트엔드 개발자',2);
+
+WITH RECURSIVE organization(id,name,path,depth) AS (
+  SELECT id,name,name,0 FROM employees WHERE manager_id IS NULL
+  UNION ALL
+  SELECT child.id,child.name,parent.path || ' > ' || child.name,parent.depth+1
+  FROM employees AS child
+  JOIN organization AS parent ON child.manager_id=parent.id
+  WHERE parent.depth<10
+)
+SELECT id,name,path,depth FROM organization ORDER BY path;`),
   topic("고급 SQL", "JSON 데이터", "관계형 열과 JSON 문서의 역할을 구분합니다.", "SQLite JSON 함수는 JSON 문자열에서 값을 추출하고 배열을 행으로 펼칠 수 있습니다. 자주 검색·조인·제약할 값은 일반 열로 두고 구조가 유연한 부가 정보에 JSON을 사용합니다.", "JSON 내부 필드를 검색한다면 제품의 JSON 타입, 생성 열, 함수 기반 인덱스 지원을 확인합니다.", "모든 데이터를 JSON 한 열에 넣으면 외래키·타입 제약·일반 인덱스의 이점을 잃습니다.", "JSON 경로가 없을 때 NULL인지 오류인지 함수별 동작을 확인하세요.", "skills 배열을 행으로 펼쳐 사용자별 기술을 조회하세요.", `CREATE TABLE profiles(id INTEGER PRIMARY KEY,data TEXT CHECK(json_valid(data)));
 INSERT INTO profiles VALUES(1,'{"name":"민수","skills":["SQL","Java"]}');
 SELECT p.id,json_extract(p.data,'$.name') AS name,s.value AS skill

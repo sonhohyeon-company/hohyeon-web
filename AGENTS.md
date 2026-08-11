@@ -16,7 +16,7 @@
 
 ## 현재 구현 상태
 
-기준일: 2026-08-07
+기준일: 2026-08-11
 
 - Next.js 16 App Router + React 19 + TypeScript 6 단일 애플리케이션
 - MariaDB가 강좌, 카테고리, 개발 노트, 관리자, 제보와 감사 로그의 source of truth
@@ -29,6 +29,14 @@
 - 관리자 개발 노트 편집기는 마크다운 입력, 미리보기, 임시 저장, 공개, 대표 글, 검색과 삭제 지원
 - 공개 데이터는 Next.js server cache를 사용하며 관리자 변경 시 tag revalidation 수행
 - `/learn`과 `/notes`는 route loading boundary를 제공해 동적 RSC 응답을 기다리는 동안 바텀 navigation과 즉시 보이는 로딩 상태를 유지
+- `/learn` 첫 응답은 공개 카테고리 메타데이터만 조회하고 각 탭을 선택할 때 `/api/learning/categories/[slug]`에서 해당 강좌만 지연 로딩
+- `/learn` 첫 진입은 실제 데스크톱 3열·모바일 상단 bar 크기를 유지하는 스켈레톤을 표시. 카테고리 전환은 기존 강좌를 비우지 않고 응답 후 한 번에 교체하며 160ms 이상 걸릴 때만 작은 진행 상태를 노출
+- 사용자가 만든 흰색 태비 고양이가 공개 사이트의 대표 캐릭터다. 홈 히어로, 포즈 소개, 브랜드 mark에서 같은 큰 올리브색 눈·회색 무늬·분홍 볼의 인상을 유지
+- 공개 홈·배우기·개발 노트는 크림 바탕에 라벤더·분홍·민트를 사용하는 파스텔 디자인으로 통일하고, 캐릭터·반짝임의 작은 움직임은 reduced motion에서 정지
+- `npm run db:setup`은 파일 원본 494강의 필수 설명, 고유 ID·제목, 섹션 정렬, JavaScript·JSX 문법과 설명-코드 계약을 먼저 검사
+- 설명-코드 계약은 파일 자원, 예외의 `finally`, 정규식 검사·검색, 배열 순회, 트랜잭션 rollback, SQL 집계·페이지, Vue `watchEffect` 등 설명에 명시된 흐름이 실제 코드에 있는지 확인
+- Java `파일과 try-with-resources` 강좌는 `BufferedWriter`·`BufferedReader`를 실제 자원 선언부에 두고 UTF-8 쓰기, 줄별 읽기와 임시 파일 삭제를 한 흐름으로 설명
+- React·Vue·Next.js·Nuxt.js의 버튼·폼 예제는 실제 프레임워크를 설치하지 않아도 코드와 같은 브라우저용 결과가 동작하도록 생성. iframe에서 기본 form submit이 제한되는 경우도 클릭·Enter를 모두 재현
 - Docker standalone build, Compose와 Nginx 예시 존재
 - GitHub Actions가 PR/main에서 품질 검사를 실행하고 main 성공 이미지를 GHCR에 게시한 뒤 SSH로 production에 배포
 - production 배포는 commit SHA 이미지, health check, 단일 배포 concurrency와 이전 이미지 rollback 사용
@@ -36,28 +44,21 @@
 - 페이지별 canonical·Open Graph·Twitter metadata, JSON-LD, 동적 sitemap, robots, manifest와 공유 이미지 구현 완료
 - 본문 건너뛰기, 명확한 focus, reduced motion, 44px 조작 영역, 모바일 drawer와 정정 제보 dialog의 keyboard focus 관리 구현 완료
 
-## 아직 실제 환경에서 해야 할 일
+## DB 반영 원칙과 주의사항
 
-현재 파일 데이터는 통합됐지만 Codex Desktop sandbox에서는 `127.0.0.1:3306`과 Docker socket 접근이 거부되어 DB 동기화를 실행하지 못했다. 사용자의 일반 터미널에서 먼저 현재 DB를 백업한 뒤 다음 명령을 실행해야 한다.
+DB 설정과 파일 콘텐츠 반영에는 `npm run db:setup` 하나만 사용한다. 이 명령은 스키마를 적용하고 파일 원본을 검사한 뒤, 한 트랜잭션에서 공개 카테고리·섹션·강좌와 개발 노트를 모두 삭제하고 파일 원본 494강·365편으로 다시 입력한다. 테이블이 비어 있어도 같은 경로로 입력한다.
 
-```bash
-npm run articles:sync
-```
-
-이 명령은 `blog_articles`의 기존 데이터를 전부 삭제하고 통합 개발 노트 365편을 넣는다. 실행 전 사용자가 관리자에서 직접 작성한 글이 있는지 확인하고 백업한다. 이미 동기화가 끝났는지는 다음 결과로 판단한다.
-
-```sql
-SELECT kind, COUNT(*) FROM blog_articles GROUP BY kind;
-```
-
-정상 기대값은 `notes = 365`, `troubleshooting = 0`이다. 사용자가 이후 관리자에서 글을 추가했다면 365보다 많을 수 있으므로 숫자만 보고 다시 전체 동기화하지 않는다.
+강좌 삭제는 외래 키 규칙에 따라 `lesson_reports`의 정정 제보도 함께 삭제한다. 관리자 계정, 로그인 제한 기록과 관리자 감사 로그는 유지한다. 관리자 화면에서 직접 수정하거나 추가한 강좌와 글도 보존되지 않으므로 실행 전에 DB 전체를 백업하고 사용자 의도를 확인한다. 중간에 실패하면 강좌와 개발 노트 변경 전체를 rollback한다.
 
 ## 중요한 제품 결정
 
 ### 디자인
 
 - 학습자가 오래 읽어도 피로하지 않은 단순하고 가독성 높은 디자인을 우선한다.
-- 과도한 장식, 큰 둥근 카드, 마케팅형 구성, 그라디언트 장식을 피한다.
+- 공개 화면은 사용자가 제공한 흰색 고양이 캐릭터를 중심으로 10대부터 30대 초반까지 편안하게 느낄 수 있는 아기자기한 파스텔 분위기를 유지한다.
+- 크림색 바탕, 라벤더 주색, 분홍·민트 보조색과 12~30px의 부드러운 radius를 사용한다. 본문 대비와 코드 가독성을 낮출 정도로 색을 연하게 만들지 않는다.
+- 홈에서는 캐릭터 일러스트, 둥근 학습 카드와 제한적인 배경 그라디언트를 사용할 수 있다. 배우기 본문과 실습실은 정보 밀도와 코드 집중을 우선한다.
+- 캐릭터와 반짝임 애니메이션은 4~8px 안의 느린 움직임만 사용하고 `prefers-reduced-motion`에서 완전히 멈춘다.
 - 운영 도구인 관리자 화면은 밀도 있고 빠르게 탐색·편집할 수 있어야 한다.
 - 전체 사이트 상단 브랜드와 메뉴 위치는 일관되게 유지한다.
 - 화면은 데스크톱과 모바일 두 단계만 사용한다. 애매한 태블릿 전용 중간 레이아웃을 다시 만들지 않는다.
@@ -76,6 +77,9 @@ SELECT kind, COUNT(*) FROM blog_articles GROUP BY kind;
 - 카테고리 runtime은 `web | static | python | java | sql | none` 중 하나다.
 - 코드 정렬은 DB 조회 서버 단계에서 처리한다. 메뉴를 눌렀을 때 클라이언트에서 늦게 포맷하며 “코드를 정렬하는 중” 상태를 다시 만들지 않는다.
 - 관리자에서 추가한 공개 카테고리와 강좌도 하드코딩 목록에 제한되지 않고 공개 화면에 보여야 한다.
+- 첫 `/learn` 응답에 전체 강좌 설명과 코드를 다시 직렬화하지 않는다. 카테고리 메타데이터와 탭별 강좌 cache를 분리한다.
+- 첫 탭 로딩은 실제 작업 공간과 같은 스켈레톤으로 layout shift를 막는다. 다른 탭 로딩 중에는 현재 본문·실습실을 유지하고 새 데이터가 준비된 뒤 원자적으로 교체한다. 빠른 응답에서 진행 UI가 순간적으로 깜빡이지 않도록 160ms 지연 표시를 유지한다.
+- 이전·다음 버튼이나 목록에서 다른 강좌를 선택하면 데스크톱은 가운데 설명 영역, 작은 화면은 문서 스크롤을 맨 위로 되돌린다. 작은 화면의 본문 focus는 `preventScroll`로 옮겨 명시한 위치를 다시 흔들지 않는다.
 
 ### 실행 환경
 
@@ -83,7 +87,7 @@ SELECT kind, COUNT(*) FROM blog_articles GROUP BY kind;
 - Python: Pyodide Web Worker, 코드 20,000자, 실행 3초, 출력 64KB
 - Java: CheerpJ WebAssembly JVM + OpenJDK 8 compiler Worker, 코드 20,000자, 실행 3초, 출력 64KB
 - SQL: sql.js SQLite WASM Worker, 코드 20,000자, 실행 3초, 최대 200행
-- React/Vue/Next.js/Nuxt.js/NestJS: WebContainer를 제거했다. 방문자 브라우저에서 npm install이나 build를 실행하지 않는다. 관리자가 저장한 코드와 정적 미리보기 결과를 즉시 보여준다.
+- React/Vue/Next.js/Nuxt.js/NestJS: WebContainer를 제거했다. 방문자 브라우저에서 npm install이나 build를 실행하지 않는다. 관리자가 저장한 코드와 브라우저용 예제 결과를 즉시 보여주며, 버튼과 폼은 격리 iframe의 JavaScript로 동작을 재현한다.
 - 임의 사용자 코드를 Next.js 서버나 호스트 Docker daemon에서 실행하는 기능을 추가하지 않는다. 서버 실행이 필요해지면 별도 격리 실행 서비스, CPU·메모리·PID·시간·출력·네트워크 제한을 독립적으로 설계한다.
 
 ### 개발 노트
@@ -134,20 +138,21 @@ SELECT kind, COUNT(*) FROM blog_articles GROUP BY kind;
 ### Source of truth
 
 - 실행 중 공개 화면의 source of truth는 MariaDB다.
-- `data/*`는 최초 seed 전용 원본이다. 시드 이후 파일을 다시 DB에 반영하는 동기화 스크립트는 두지 않는다(강좌 데이터 기준).
+- `data/*`는 `db:setup`이 DB 콘텐츠를 다시 만들 때 사용하는 교체 원본이다.
 - 관리자가 DB에서 수정한 내용은 파일에 자동 역동기화되지 않는다.
+- 별도 강좌 감사·개발 노트 동기화 스크립트를 만들지 않고 원본 검사와 교체를 `db:setup`에 통합한다.
 
 ### 명령별 위험도
 
-- `npm run db:setup`: DB/계정/schema 생성. 강좌와 글은 각 테이블이 비어 있을 때만 seed.
-- `npm run articles:sync`: **blog_articles 전체 삭제 후 365편 재입력**. 반드시 백업과 명시적 사용자 의도 확인.
+- `npm run db:setup`: DB/계정/schema 적용 후 **강좌·카테고리·섹션·정정 제보와 개발 노트를 삭제하고 파일 원본으로 재입력**. 반드시 백업과 명시적 사용자 의도 확인.
 - `npm run admin:create`: 같은 이메일이 있으면 password hash와 token version 갱신.
 
-DB를 변경하는 스크립트는 단순 검사 목적으로 실행하지 않는다. 연결 확인은 `/api/health` 또는 read-only query를 사용하고, 동기화는 사용자가 요청했거나 위험을 이해하고 승인한 경우만 실행한다.
+DB를 변경하는 스크립트는 단순 검사 목적으로 실행하지 않는다. 연결 확인은 `/api/health` 또는 read-only query를 사용하고, `db:setup`은 사용자가 전체 교체 위험을 이해하고 승인한 경우만 실행한다.
 
 ## 캐시 규칙
 
 - 공개 강좌 cache tag: `learning-catalog`
+- 공개 카테고리 목록과 카테고리별 강좌 cache는 분리하지만 같은 `learning-catalog` tag로 함께 무효화한다.
 - 공개 글 cache tag: `blog-articles`
 - server data cache revalidate: 3600초. 관리자 저장 시 관련 tag와 path를 즉시 무효화한다.
 - 홈·배우기·개발 노트는 현재 `force-dynamic` route라 데이터 캐시가 적중해도 Next.js RSC/HTML 렌더링은 요청마다 수행한다. Cloudflare에서 공개 응답을 캐시할 때는 `_rsc` query와 `RSC` 변형을 보존하고 `/admin`, `/api`, 인증 cookie 요청을 반드시 우회한다.
@@ -166,7 +171,7 @@ DB를 변경하는 스크립트는 단순 검사 목적으로 실행하지 않�
 - 배포 이미지는 `ghcr.io/sonhohyeon-company/hohyeon_dev:<commit-sha>`이며 `latest`로 실제 배포를 고정하지 않는다.
 - 서버 경로는 `/home/sjw/hohyeon`, web container는 `hohyeon-web`, loopback port는 3000이다.
 - GitHub `production` environment에는 `DEPLOY_SSH_KEY`, 검증된 `DEPLOY_KNOWN_HOSTS`만 둔다. 기존 개인 key나 장기 GHCR PAT를 넣지 않는다.
-- workflow는 DB migration, seed, sync, 관리자 생성과 Nginx 변경을 자동 실행하지 않는다.
+- workflow는 DB migration, `db:setup`, 관리자 생성과 Nginx 변경을 자동 실행하지 않는다.
 - 첫 배포는 기존 `hohyeon-web`을 새 Compose 프로젝트로 전환할 수 있지만 MariaDB container와 DB volume은 건드리지 않는다.
 - Ubuntu 18.04는 일반 보안 지원이 종료됐다. Ubuntu Pro ESM 상태를 확인하고 지원되는 LTS로 순차 업그레이드하는 운영 작업을 별도로 계획한다.
 
@@ -180,7 +185,10 @@ DB를 변경하는 스크립트는 단순 검사 목적으로 실행하지 않�
 - `data/yearly-articles.ts`: 365편 통합 개발 노트 생성 원본.
 - `public/*runner*`: 브라우저 실행 Worker. 호출자가 정적 문자열로 참조하므로 일반 import 검색에 나오지 않아도 삭제하지 않는다.
 - `public/tools.jar`: CheerpJ Java compiler가 사용하는 정적 자산. 사용하지 않는 jar로 오판해 삭제하지 않는다.
-- `scripts/*`: 사용자가 직접 실행하는 운영·데이터 도구다. 애플리케이션 import가 없다는 이유로 삭제하지 않는다.
+- `public/mascot-poses.png`·`public/mascot-poses.webp`: 사용자가 제공한 고양이 5가지 포즈 원본과 웹용 최적화본. 캐릭터 정체성 기준이며 임의로 삭제하거나 다른 동물로 교체하지 않는다.
+- `public/mascot-study-hero.png`·`public/mascot-study-hero.webp`: 원본 캐릭터를 참고해 만든 홈 전용 가로형 학습 일러스트와 웹용 최적화본.
+- `scripts/db-setup.ts`: 스키마 적용, 강좌 원본 검사와 강좌·개발 노트 전체 교체를 담당하는 유일한 DB 콘텐츠 반영 스크립트다.
+- `scripts/*`: 사용자가 직접 실행하는 운영 도구다. 애플리케이션 import가 없다는 이유로 삭제하지 않는다.
 
 ## 작업 원칙
 
@@ -196,6 +204,9 @@ DB를 변경하는 스크립트는 단순 검사 목적으로 실행하지 않�
 10. UI 변경은 데스크톱과 `1199px` 이하 작은 화면을 모두 확인한다. 텍스트 잘림, 겹침, 고정 요소와 내부 스크롤을 본다.
 11. 현재 디자인 시스템의 직각에 가까운 작은 radius, 녹색 accent, 조용한 회색 배경과 정보 밀도를 유지한다.
 12. 명확한 command는 icon과 함께 사용하고 Lucide icon을 우선한다.
+13. 기능이나 운영 절차가 바뀌는 모든 작업에서 `README.md`와 `AGENTS.md`를 함께 갱신한다.
+14. DB 콘텐츠 반영용 새 스크립트나 npm 명령을 만들지 않고 `npm run db:setup`에 통합한다.
+15. 강좌 제목이나 설명이 특정 API·문법 사용을 약속하면 예제 코드가 그 API·문법을 실제로 사용하는지 `db:setup` 원본 검사에도 가능한 범위에서 추가한다.
 
 ## 검증 기준
 
@@ -213,7 +224,7 @@ npm run build
 - DB transaction rollback 동작 확인
 - 공개 목록과 상세의 link 확인
 - 관리자 저장 후 cache 무효화 확인
-- seed/sync가 관리자 수정 데이터를 덮는지 명시
+- `db:setup` 전체 교체가 관리자 수정 데이터와 정정 제보를 덮는지 명시
 
 UI 변경 시 추가 검증:
 
@@ -234,7 +245,7 @@ UI 변경 시 추가 검증:
 - 브라우저 runtime은 jsDelivr와 CheerpJ CDN에 의존한다.
 - Java runtime은 OpenJDK 8 compiler 환경이므로 최신 Java 문법 강좌와 실행 가능 문법의 차이를 명시해야 한다.
 - SQL runtime은 MariaDB가 아니라 SQLite WASM이다. DB 제품별 문법 차이를 강좌에 명시한다.
-- framework 강좌는 실제 Next/Nuxt/Nest build가 아니라 정적 코드와 결과 미리보기다.
+- framework 강좌는 실제 Next/Nuxt/Nest build가 아니라 격리된 브라우저용 결과 재현이다. 프레임워크 자체의 빌드·라우팅·서버 동작 검증은 로컬 프로젝트에서 별도로 수행한다.
 - 자동 E2E suite가 아직 없다.
 - `.git` 저장소가 현재 workspace에 없을 수 있으므로 commit/history를 전제로 작업하지 않는다.
 
@@ -244,7 +255,7 @@ UI 변경 시 추가 검증:
 2. `npm ci` 후 `npm run lint && npm run typecheck && npm run build`로 기준 상태를 확인한다.
 3. `.env.local`을 출력하지 말고 필요한 key의 존재만 확인한다.
 4. DB의 `blog_articles` kind/count를 read-only로 확인한다.
-5. 통합 데이터가 아직 미반영이면 백업 후 `npm run articles:sync` 여부를 사용자와 확인한다.
+5. 파일 원본을 DB에 다시 반영해야 한다면 전체 백업 후 `npm run db:setup` 실행 의도를 사용자와 확인한다.
 6. 개발 서버를 열어 홈 메뉴가 `홈 / 배우기 / 개발 노트`만 보이는지 확인한다.
 7. `/troubleshooting` redirect, `/notes`, `/learn`, `/admin/login`, `/api/health`를 확인한다.
 

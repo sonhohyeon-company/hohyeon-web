@@ -29,7 +29,7 @@ export function frameworkLessons(track: string, topics: FrameworkTopic[]): Lesso
     details: topic.details,
     mistake: topic.mistake,
     practice: topic.practice,
-    points: [topic.description, topic.details[0], `${topic.title} 코드와 미리 생성된 결과를 함께 확인합니다.`],
+    points: [topic.description, topic.details[0], `${topic.title} 코드와 브라우저용 결과를 나란히 확인합니다.`],
     html: frameworkTrack ? createFrameworkPreviewFragment(frameworkTrack, topic.code, topic.title, topic.description) : "",
     css: "",
     javascript: topic.code.trim(),

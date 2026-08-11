@@ -273,7 +273,9 @@ for raw_value in raw_values:
     except ValueError as error:
         print(f"{raw_value!r} 변환 실패: {error}")
     else:
-        print("변환 성공:", number)`),
+        print("변환 성공:", number)
+    finally:
+        print(f"{raw_value!r} 처리 종료")`),
   topic("오류와 데이터", "raise와 사용자 정의 예외", "잘못된 상태를 발견한 위치에서 명확히 알립니다.", "raise는 함수가 유효한 결과를 만들 수 없음을 호출자에게 알립니다. ValueError와 TypeError 같은 표준 예외를 우선 사용하고 도메인 실패를 구분해야 할 때 Exception을 상속한 사용자 정의 예외를 만듭니다.", `raise ValueError("구체적인 이유")`, "원래 예외를 다른 예외로 바꿀 때 raise NewError(...) from error를 사용하면 원인 연결을 보존할 수 있습니다.", "예외 메시지에는 실패한 규칙과 안전한 식별 정보를 담되 비밀번호나 전체 개인정보를 포함하지 않습니다.", "오류 대신 None을 반환하면 정상적인 값 없음과 실패를 호출자가 구분하기 어려울 수 있습니다.", "재고보다 큰 수량을 요청했을 때 OutOfStockError를 발생시키세요.", `class InvalidScoreError(ValueError):
     pass
 
@@ -286,13 +288,20 @@ try:
     print(validate_score(120))
 except InvalidScoreError as error:
     print(error)`),
-  topic("오류와 데이터", "파일과 pathlib", "경로를 안전하게 만들고 텍스트 파일을 읽고 씁니다.", "Path는 운영체제별 경로 차이를 처리하고 경로 결합, 존재 확인, 읽기와 쓰기를 제공합니다. with 블록을 사용하면 작업 중 오류가 나도 파일이 닫힙니다. 이 웹 실습의 파일은 실행마다 초기화되는 가상 파일 시스템에 저장됩니다.", `Path(path).write_text(text, encoding="utf-8")`, "텍스트 인코딩을 명시하고 파일이 없거나 권한이 없는 경우의 OSError를 처리합니다. resolve 결과가 허용된 디렉터리 안인지 확인하면 경로 탈출을 막을 수 있습니다.", "실제 서버에서는 업로드 파일명으로 직접 경로를 만들지 말고 크기 제한, 확장자와 실제 형식 검사, 무작위 저장 이름을 적용합니다.", "현재 작업 디렉터리가 항상 프로젝트 루트라고 가정한 상대 경로는 실행 위치에 따라 실패합니다.", "두 번째 학습 기록을 추가한 뒤 줄 단위로 읽어 출력하세요.", `from pathlib import Path
+  topic("오류와 데이터", "파일과 pathlib", "경로를 안전하게 만들고 텍스트 파일을 읽고 씁니다.", "Path는 운영체제별 경로 차이를 처리하고 경로 결합, 존재 확인, 읽기와 쓰기를 제공합니다. with 블록을 사용하면 작업 중 오류가 나도 파일이 닫힙니다. 이 웹 실습의 파일은 실행마다 초기화되는 가상 파일 시스템에 저장됩니다.", `with path.open("r", encoding="utf-8") as file:`, "텍스트 인코딩을 명시하고 파일이 없거나 권한이 없는 경우의 OSError를 처리합니다. resolve 결과가 허용된 디렉터리 안인지 확인하면 경로 탈출을 막을 수 있습니다.", "실제 서버에서는 업로드 파일명으로 직접 경로를 만들지 말고 크기 제한, 확장자와 실제 형식 검사, 무작위 저장 이름을 적용합니다.", "현재 작업 디렉터리가 항상 프로젝트 루트라고 가정한 상대 경로는 실행 위치에 따라 실패합니다.", "두 번째 학습 기록을 추가한 뒤 줄 단위로 읽어 출력하세요.", `from pathlib import Path
 
 path = Path("/tmp/python-study.txt")
-path.write_text("1일차: 변수\\n2일차: 리스트\\n", encoding="utf-8")
-content = path.read_text(encoding="utf-8")
-print(content)
-print("파일 크기:", path.stat().st_size)`),
+try:
+    with path.open("w", encoding="utf-8") as file:
+        file.write("1일차: 변수\\n2일차: 리스트\\n")
+
+    with path.open("r", encoding="utf-8") as file:
+        for line in file:
+            print(line.rstrip())
+
+    print("파일 크기:", path.stat().st_size)
+finally:
+    path.unlink(missing_ok=True)`),
   topic("오류와 데이터", "JSON 데이터", "Python 객체와 JSON 문자열을 변환합니다.", "json.dumps는 Python 값을 JSON 문자열로 직렬화하고 json.loads는 문자열을 Python 값으로 역직렬화합니다. 딕셔너리, 리스트, 문자열, 숫자, bool, None은 대응되지만 set, datetime, 사용자 객체는 변환 방법을 정해야 합니다.", `json.dumps(data); json.loads(text)`, "ensure_ascii=False를 사용하면 한글을 읽기 좋게 유지하고 indent로 개발용 들여쓰기를 적용할 수 있습니다. 외부 JSON은 파싱 성공 뒤에도 필수 키와 타입을 검증합니다.", "API 계약에서는 날짜, 큰 숫자, null, 알 수 없는 필드 처리 규칙을 문서화하고 버전 호환성을 관리합니다.", "JSON 문자열의 true, false, null은 Python 코드의 True, False, None과 표기가 다릅니다.", "tags 배열을 추가하고 복원한 데이터에서 첫 태그를 출력하세요.", `import json
 
 course = {"title": "Python", "lessons": 56, "published": True}
@@ -313,7 +322,12 @@ print("평균:", average)`),
 pattern = re.compile(r"^[a-z][a-z0-9_]{2,15}$")
 usernames = ["python_dev", "2fast", "ab", "valid_name"]
 for username in usernames:
-    print(username, bool(pattern.fullmatch(username)))`),
+    print(username, bool(pattern.fullmatch(username)))
+
+message = "신청 번호는 course-17, 재시도는 course-24입니다."
+first = re.search(r"course-(\\d+)", message)
+print("첫 번호:", first.group(1) if first else "없음")
+print("모든 번호:", re.findall(r"course-(\\d+)", message))`),
   topic("오류와 데이터", "날짜와 시간", "시점, 기간, 시간대를 구분합니다.", "datetime은 날짜와 시각, timedelta는 기간을 표현합니다. 실제 시점을 저장할 때는 timezone 정보가 있는 aware datetime을 사용하고 보통 UTC로 저장한 뒤 사용자 화면에서 지역 시간대로 변환합니다.", `datetime.now(timezone.utc)`, "strftime은 datetime을 문자열로 만들고 strptime은 정해진 형식의 문자열을 파싱합니다. 월별 일수 계산을 고정 초로 대신하지 않습니다.", "서버, 데이터베이스, API의 시간대 기준을 통일하고 예약 작업과 일광절약시간이 있는 지역의 변환을 테스트합니다.", "시간대 없는 datetime과 있는 datetime을 섞어 비교하면 오류가 나거나 의미가 모호해집니다.", "마감일까지 남은 일수와 ISO 8601 문자열을 출력하세요.", `from datetime import datetime, timedelta, timezone
 
 created_at = datetime(2026, 8, 5, 9, 0, tzinfo=timezone.utc)
@@ -362,7 +376,14 @@ print(f"진도율: {progress.rate:.1%}")`),
     @classmethod
     def from_text(cls, text):
         title, lessons = text.split(":")
-        return cls(title, int(lessons))
+        return cls(cls.normalize_title(title), int(lessons))
+
+    @staticmethod
+    def normalize_title(title):
+        value = title.strip()
+        if not value:
+            raise ValueError("제목이 필요합니다.")
+        return value
 
 course = Course.from_text("Python:56")
 print(course.platform, course.title, course.lessons)`),
@@ -545,10 +566,10 @@ export const pythonLessons: Lesson[] = pythonTopics.map((item) => ({
   description: item.description,
   explanation: item.explanation,
   details: [
-    `핵심 문법은 ${item.syntax} 입니다. 예제에서 값이 만들어지고 다음 문장으로 전달되는 순서를 한 줄씩 확인하세요.`,
+    `예제에서 ${item.syntax} 부분부터 찾으세요. 값을 만드는 표현식과 그 값을 다음 문장으로 넘기는 흐름을 한 줄씩 따라가면 실행 결과를 스스로 설명할 수 있습니다.`,
     item.mechanics,
     item.production,
-    `실습 코드는 실제 Python으로 실행됩니다. 먼저 그대로 실행해 결과를 확인한 뒤 ${item.practice}`,
+    `이 코드는 브라우저의 실제 Python에서 실행됩니다. 먼저 현재 결과를 확인한 뒤 ${item.practice}`,
   ],
   mistake: item.mistake,
   practice: item.practice,

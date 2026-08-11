@@ -38,7 +38,7 @@ const topics = [
     ],
     "mistake": "검증하지 않은 입력을 dangerouslySetInnerHTML에 전달하면 XSS가 발생할 수 있습니다.",
     "practice": "quantity를 바꿔 합계가 표현식으로 다시 계산되는지 확인하세요.",
-    "code": "export default function App(){\n  const product=\"키보드\",price=72000,quantity=2;\n  return <main><h1>{product}</h1><p>{price.toLocaleString()}원 × {quantity}개</p><strong>합계 {(price*quantity).toLocaleString()}원</strong></main>;\n}"
+    "code": "export default function App(){\n  const product=\"키보드\",price=72000,quantity=2;\n  const options=[\"무선\",\"한글 배열\"];\n  return <main><h1>{product}</h1><p>{price.toLocaleString()}원 × {quantity}개</p><ul>{options.map(option=><li key={option}>{option}</li>)}</ul><strong>합계 {(price*quantity).toLocaleString()}원</strong></main>;\n}"
   },
   {
     "group": "React 기초",
@@ -238,4 +238,3 @@ const topics = [
 ] satisfies FrameworkTopic[];
 
 export const reactLessons = frameworkLessons("REACT", topics);
-

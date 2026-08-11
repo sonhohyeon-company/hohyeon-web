@@ -9,7 +9,7 @@ import type { LessonRuntime } from "@/lib/lesson-runtime";
 import { parseStringArray } from "@/lib/database-values";
 
 export type PublicCategory = { id: number; slug: string; name: string; color: string; runtimeType: LessonRuntime };
-export type PublicCatalog = { categories: PublicCategory[]; lessons: Lesson[]; revision: string };
+export type PublicCategoryLessons = { category: PublicCategory; lessons: Lesson[]; revision: string };
 
 export type AdminLesson = Lesson & {
   databaseId: number;
@@ -51,11 +51,15 @@ type CatalogRow = RowDataPacket & {
   version: number | null;
 };
 
-async function queryCatalog(includeDrafts: boolean): Promise<AdminCategory[]> {
+async function queryCatalog(includeDrafts: boolean, categorySlug?: string): Promise<AdminCategory[]> {
   const lessonJoin = includeDrafts
     ? "LEFT JOIN lessons l ON l.section_id = s.id"
     : "LEFT JOIN lessons l ON l.section_id = s.id AND l.is_published = TRUE";
-  const where = includeDrafts ? "" : "WHERE c.is_published = TRUE";
+  const conditions = [
+    ...(!includeDrafts ? ["c.is_published = TRUE"] : []),
+    ...(categorySlug ? ["c.slug = ?"] : []),
+  ];
+  const where = conditions.length > 0 ? `WHERE ${conditions.join(" AND ")}` : "";
   const [rows] = await db().query<CatalogRow[]>(
     `SELECT
        c.id category_id, c.slug category_slug, c.name category_name, c.color category_color, c.runtime_type category_runtime,
@@ -69,6 +73,7 @@ async function queryCatalog(includeDrafts: boolean): Promise<AdminCategory[]> {
      ${lessonJoin}
      ${where}
      ORDER BY c.sort_order, c.id, s.sort_order, s.id, l.sort_order, l.id`,
+    categorySlug ? [categorySlug] : [],
   );
 
   const categories = new Map<number, AdminCategory>();
@@ -125,33 +130,71 @@ async function queryCatalog(includeDrafts: boolean): Promise<AdminCategory[]> {
   return [...categories.values()];
 }
 
-const cachedPublishedCatalog = unstable_cache(
-  async (): Promise<PublicCatalog> => {
-    const categories = await queryCatalog(false);
-    const publicCategories = categories.map(({ id, slug, name, color, runtimeType }) => ({ id, slug, name, color, runtimeType }));
-    const lessons = categories.flatMap((category) => category.sections.flatMap((section) => section.lessons));
-    return {
-      categories: publicCategories,
-      lessons,
-      revision: createHash("sha256").update(JSON.stringify({ categories: publicCategories, lessons })).digest("base64url").slice(0, 16),
-    };
-  },
-    ["published-learning-catalog-v10"],
+async function queryPublishedCategories(): Promise<PublicCategory[]> {
+  const [rows] = await db().query<(RowDataPacket & {
+    id: number;
+    slug: string;
+    name: string;
+    color: string;
+    runtime_type: LessonRuntime;
+  })[]>(
+    `SELECT id, slug, name, color, runtime_type
+     FROM learning_categories
+     WHERE is_published = TRUE
+     ORDER BY sort_order, id`,
+  );
+  return rows.map((row) => ({
+    id: row.id,
+    slug: row.slug,
+    name: row.name,
+    color: row.color,
+    runtimeType: row.runtime_type,
+  }));
+}
+
+const cachedPublishedCategories = unstable_cache(
+  queryPublishedCategories,
+  ["published-learning-categories-v1"],
   { revalidate: 3600, tags: ["learning-catalog"] },
 );
 
-export async function getPublishedCatalog() {
-  if (process.env.NODE_ENV === "development") {
-    const categories = await queryCatalog(false);
-    const publicCategories = categories.map(({ id, slug, name, color, runtimeType }) => ({ id, slug, name, color, runtimeType }));
-    const lessons = categories.flatMap((category) => category.sections.flatMap((section) => section.lessons));
+const cachedPublishedCategoryLessons = unstable_cache(
+  async (slug: string): Promise<PublicCategoryLessons | null> => {
+    const [category] = await queryCatalog(false, slug);
+    if (!category) return null;
+    const publicCategory = (({ id, slug: categorySlug, name, color, runtimeType }) => ({
+      id, slug: categorySlug, name, color, runtimeType,
+    }))(category);
+    const lessons = category.sections.flatMap((section) => section.lessons);
     return {
-      categories: publicCategories,
+      category: publicCategory,
       lessons,
-      revision: createHash("sha256").update(JSON.stringify({ categories: publicCategories, lessons })).digest("base64url").slice(0, 16),
+      revision: createHash("sha256").update(JSON.stringify({ category: publicCategory, lessons })).digest("base64url").slice(0, 16),
+    };
+  },
+  ["published-learning-category-lessons-v1"],
+  { revalidate: 3600, tags: ["learning-catalog"] },
+);
+
+export async function getPublishedCategories() {
+  return process.env.NODE_ENV === "development" ? queryPublishedCategories() : cachedPublishedCategories();
+}
+
+export async function getPublishedCategoryLessons(slug: string) {
+  if (process.env.NODE_ENV === "development") {
+    const [category] = await queryCatalog(false, slug);
+    if (!category) return null;
+    const publicCategory = (({ id, slug: categorySlug, name, color, runtimeType }) => ({
+      id, slug: categorySlug, name, color, runtimeType,
+    }))(category);
+    const lessons = category.sections.flatMap((section) => section.lessons);
+    return {
+      category: publicCategory,
+      lessons,
+      revision: createHash("sha256").update(JSON.stringify({ category: publicCategory, lessons })).digest("base64url").slice(0, 16),
     };
   }
-  return cachedPublishedCatalog();
+  return cachedPublishedCategoryLessons(slug);
 }
 
 export async function getAdminCatalog() {

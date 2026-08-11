@@ -155,7 +155,7 @@ const topics = [
     ],
     "mistake": "watch 안에서 감시 중인 값을 무조건 다시 변경하면 반복 실행이 생깁니다.",
     "practice": "검색어가 비었을 때 기록하지 않도록 조건을 추가하세요.",
-    "code": "<script setup>\nimport {ref,watch} from \"vue\"\nconst query=ref(\"\"),history=ref([])\nwatch(query,(value,oldValue)=>{history.value.push((oldValue||\"빈 값\")+\" → \"+(value||\"빈 값\"))})\n</script>\n<template><main><input v-model=\"query\" placeholder=\"검색\"><ul><li v-for=\"item in history\" :key=\"item\">{{ item }}</li></ul></main></template>"
+    "code": "<script setup>\nimport {ref,watch,watchEffect} from \"vue\"\nconst query=ref(\"\"),history=ref([]),summary=ref(\"현재 검색어: 빈 값\")\nwatch(query,(value,oldValue)=>{history.value.push((oldValue||\"빈 값\")+\" → \"+(value||\"빈 값\"))})\nwatchEffect(()=>{summary.value=\"현재 검색어: \"+(query.value||\"빈 값\")})\n</script>\n<template><main><label>검색 <input v-model=\"query\"></label><p>{{ summary }}</p><ul><li v-for=\"(item,index) in history\" :key=\"index\">{{ item }}</li></ul></main></template>"
   },
   {
     "group": "상태와 생명주기",
@@ -251,4 +251,3 @@ const topics = [
 ] satisfies FrameworkTopic[];
 
 export const vueLessons = frameworkLessons("VUE", topics);
-

@@ -9,6 +9,7 @@ export function PublicRouteLoading({ active }: { active: PublicSection }) {
       <div className="learn-route-loading-tracks" aria-hidden="true">
         {Array.from({ length: 8 }, (_, index) => <i key={index}/>) }
       </div>
+      <div className="learn-route-loading-mobile-bar" aria-hidden="true"><i/><i/></div>
       <main className="learn-route-loading" aria-busy="true" aria-live="polite">
         <span className="sr-only">배우기 화면을 불러오는 중입니다.</span>
         <aside aria-hidden="true">

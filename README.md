@@ -11,8 +11,14 @@
 - HTML, CSS, JavaScript 코드를 Monaco Editor에서 수정하고 격리된 `iframe`에서 즉시 확인
 - Python을 Pyodide 기반 Web Worker에서 실제 실행
 - Java를 CheerpJ WebAssembly JVM과 브라우저 Worker에서 컴파일·실행
+- Java 파일 강좌는 `BufferedWriter`·`BufferedReader`를 실제 `try-with-resources`로 열고 닫아 설명과 실행 코드가 같은 자원 수명주기를 보여줌
 - SQL을 `sql.js` SQLite WebAssembly Worker에서 실행
-- React, Vue, Next.js, Nuxt.js, NestJS는 사용자 브라우저에서 의존성을 설치하지 않고 저장된 코드와 정적 결과를 즉시 표시
+- React, Vue, Next.js, Nuxt.js, NestJS는 사용자 브라우저에서 의존성을 설치하지 않고 코드와 일치하는 브라우저용 결과를 즉시 표시하며 버튼·폼 상태를 JavaScript로 재현
+- 배우기 첫 진입은 실제 3열·모바일 배치와 같은 크기의 스켈레톤을 표시하고, 카테고리 전환은 현재 강좌를 유지한 채 새 데이터가 준비된 뒤 한 번에 교체
+- 이전·다음 버튼이나 강좌 목록으로 다른 강좌를 열면 데스크톱은 설명 영역, 작은 화면은 페이지를 맨 위로 되돌려 새 강좌의 첫 설명부터 표시
+- 사용자가 만든 흰색 고양이 캐릭터를 공통 브랜드로 사용하고, 홈·배우기·개발 노트를 크림·라벤더·분홍·민트 중심의 파스텔 디자인으로 통일
+- 캐릭터와 반짝임은 작게 움직이며 `prefers-reduced-motion` 환경에서는 애니메이션을 멈춤
+- 494개 강좌의 제목·설명·코드·결과 계약을 `db:setup` 전에 검사해 예외 처리, 정규식, 트랜잭션, 비동기 처리처럼 설명에서 약속한 흐름이 코드에 빠지지 않게 확인
 - MariaDB 기반 동적 강좌·카테고리·개발 노트 관리
 - JWT를 HttpOnly 쿠키에 저장하는 관리자 인증
 - 공개 강좌의 잘못된 설명, 오타, 오래된 내용과 예제 문제를 제보하는 기능
@@ -141,11 +147,25 @@ DATABASE_ADMIN_PASSWORD=MariaDB_root_비밀번호
 openssl rand -base64 48
 ```
 
-## 4. DB 스키마와 초기 데이터 생성
+## 4. DB 스키마와 파일 원본 반영
 
-다음 명령은 DB와 `hohyeon_app` 계정을 만들고 [database/schema.sql](database/schema.sql)을 적용합니다. 강좌나 개발 노트 테이블이 비어 있을 때만 파일 기반 초기 데이터를 넣습니다.
+DB 설정과 파일 기반 콘텐츠 반영은 다음 명령 하나만 사용합니다.
 
 ```bash
+npm run db:setup
+```
+
+`db:setup`은 DB와 `hohyeon_app` 계정을 만들고 [database/schema.sql](database/schema.sql)을 적용한 다음, 494개 강좌 원본을 먼저 검사합니다. 필수 설명·고유 ID·제목·섹션 순서·JavaScript·JSX 문법을 확인하고, `try-with-resources`, `finally`, `watchEffect`, `reduce`, `rollback` 등 설명에서 약속한 개념이 코드에 실제로 있는지 대조합니다. 프레임워크 강좌는 코드의 버튼이 결과에도 있는지, 결과 본문에 소스 코드 조각이 잘못 노출되지 않는지도 검사합니다. 검사가 통과하면 한 트랜잭션에서 다음처럼 동작합니다.
+
+- 강좌와 개발 노트가 없으면 파일 원본을 입력합니다.
+- 기존 값이 있으면 공개 카테고리·섹션·강좌와 개발 노트를 모두 삭제하고 파일 원본으로 다시 입력합니다.
+- 강좌를 삭제할 때 외래 키 규칙에 따라 기존 정정 제보도 함께 삭제됩니다.
+- 관리자 계정, 로그인 제한 기록과 관리자 감사 로그는 삭제하지 않습니다.
+
+관리자 화면에서 수정하거나 새로 만든 강좌·개발 노트도 교체 대상입니다. 기존 콘텐츠와 정정 제보를 보존해야 한다면 실행 전에 반드시 DB 전체를 백업합니다.
+
+```bash
+docker exec mariadb mariadb-dump -u root -p --single-transaction hohyeon_dev > hohyeon_dev-backup.sql
 npm run db:setup
 ```
 
@@ -246,10 +266,11 @@ lib/
   articles.ts              개발 노트 DB 조회와 공개 캐시
   lesson-runtime.ts        카테고리 실행 환경 타입
 public/
+  mascot-study-hero.webp   고양이 캐릭터 기반 홈 히어로 최적화 이미지
+  mascot-poses.webp        사용자가 제공한 고양이 5가지 포즈의 웹용 이미지
   *runner*                 Python, Java, SQL Web Worker 실행기
 scripts/
-  db-setup.ts              DB·계정·스키마·최초 데이터 생성
-  sync-articles.ts         DB 글 전체를 개발 노트 365편으로 교체
+  db-setup.ts              DB·계정·스키마 생성과 파일 콘텐츠 전체 교체
 deploy/
   nginx-hohyeon.conf       Nginx reverse proxy와 hash 정적 자산 캐시
   compose.production.yml   GHCR 이미지 기반 운영 Compose
@@ -263,26 +284,23 @@ deploy/
 ### 공개 강좌
 
 1. `data/*-lessons.ts`에 초기 강좌 원본이 있습니다.
-2. `npm run db:setup`이 테이블이 비어 있을 때 MariaDB에 반영합니다.
+2. `npm run db:setup`이 원본을 검사한 뒤 기존 강좌 카탈로그를 파일 내용으로 전체 교체합니다.
 3. `lib/catalog.ts`가 공개 카테고리, 섹션과 강좌를 조회합니다.
-4. 운영에서는 `unstable_cache`가 60분 캐시하고 관리자 변경 시 tag를 즉시 무효화합니다.
-5. `LearningStudio`가 선택한 카테고리의 runtime에 따라 편집기와 실행기를 결정합니다.
+4. `/learn` 첫 응답에는 카테고리 메타데이터만 포함하고, 브라우저가 선택한 탭의 강좌만 `/api/learning/categories/[slug]`에서 요청합니다.
+5. 첫 강좌를 기다리는 동안 실제 작업 공간과 같은 스켈레톤으로 높이와 열 너비를 유지합니다. 다른 탭을 처음 열 때는 현재 설명과 실습실을 지우지 않고, 160ms 이상 걸릴 때만 작은 진행 표시를 띄운 뒤 응답이 끝나면 새 강좌로 한 번에 바꿉니다.
+6. 이미 연 탭은 클라이언트에서 재사용하며 운영에서는 카테고리와 탭별 강좌 응답을 `unstable_cache`가 60분 캐시합니다. 관리자 변경 시 같은 tag를 즉시 무효화합니다.
+7. `LearningStudio`가 선택한 카테고리의 runtime에 따라 편집기와 실행기를 결정합니다.
 
-최초 시드 이후에는 관리자 화면에서 수정한 DB 내용이 실제 공개 데이터입니다. `data/*-lessons.ts`는 최초 시드 원본으로만 사용하며, 시드 이후에는 파일을 다시 수정해 DB에 반영하는 별도 동기화 스크립트를 두지 않습니다.
+실행 중 공개 화면의 데이터는 MariaDB가 기준입니다. 다만 `npm run db:setup`을 실행하면 관리자에서 수정한 내용까지 지우고 `data/*-lessons.ts`를 기준으로 다시 만듭니다. 파일 원본을 DB에 반영하는 별도 강좌 동기화 명령은 만들지 않습니다.
 
 ### 개발 노트
 
 1. `data/yearly-articles.ts`가 하루 간격의 통합 개발 노트 365편을 생성합니다.
-2. `npm run articles:sync`가 DB의 기존 글을 트랜잭션 안에서 모두 삭제하고 365편을 다시 입력합니다.
+2. `npm run db:setup`이 DB의 기존 글을 같은 트랜잭션 안에서 모두 삭제하고 365편을 다시 입력합니다.
 3. 관리자는 이후 마크다운 편집기에서 개별 글을 수정할 수 있습니다.
 4. 공개 목록과 상세는 `lib/articles.ts`의 60분 캐시를 사용하고 관리자 저장 시 즉시 무효화합니다.
 
-`articles:sync`는 파괴적인 전체 교체 명령입니다. 관리자에서 직접 수정한 글을 보존해야 한다면 실행 전에 반드시 백업합니다.
-
-```bash
-docker exec mariadb mariadb-dump -u root -p --single-transaction hohyeon_dev > hohyeon_dev-backup.sql
-npm run articles:sync
-```
+강좌 감사와 개발 노트 교체를 위한 별도 npm 명령은 두지 않습니다. 원본 검사와 전체 교체는 `db:setup` 안에서 함께 처리하며, 어느 단계에서든 실패하면 강좌와 개발 노트 변경을 모두 rollback합니다.
 
 ## 실습 실행 환경과 제한
 
@@ -292,7 +310,7 @@ npm run articles:sync
 | `python` | Python | Pyodide Web Worker | 코드 20,000자, 실행 3초, 출력 64KB |
 | `java` | Java | CheerpJ Worker, OpenJDK 8 compiler | 코드 20,000자, 실행 3초, 출력 64KB |
 | `sql` | SQL | sql.js SQLite WASM Worker | 코드 20,000자, 실행 3초, 최대 200행 |
-| `static` | React, Vue, Next.js, Nuxt.js, NestJS | 저장된 코드와 정적 결과 | 방문자 빌드·설치 없음 |
+| `static` | React, Vue, Next.js, Nuxt.js, NestJS | 저장된 코드와 브라우저용 상호작용 결과 | 방문자 빌드·설치 없음, 버튼·폼·입력 상태는 격리 iframe에서 재현 |
 | `none` | 설명 전용 강좌 | 실행기 없음 | 해당 없음 |
 
 Python, Java, SQL은 무한 반복이나 과도한 작업이 감지되면 Worker를 종료합니다. Worker 격리는 브라우저 탭의 자원 사용을 제한하는 방어선이며, 임의 사용자 코드를 서버 프로세스에서 실행하지 않습니다.
@@ -322,8 +340,7 @@ Nginx나 load balancer 뒤에서는 `Host`, `X-Real-IP`, `X-Forwarded-For`, `X-F
 | `npm run typecheck` | 엄격한 TypeScript 검사 | 없음 |
 | `npm run build` | 생성물 정리 후 프로덕션 빌드 | `.next` 재생성 |
 | `npm run start` | 빌드 결과 실행 | 없음 |
-| `npm run db:setup` | DB, 계정, 스키마와 빈 테이블 초기 데이터 생성 | 최초 설정 |
-| `npm run articles:sync` | 개발 노트 전체 교체 | **기존 글 전부 삭제 후 재입력** |
+| `npm run db:setup` | DB·계정·스키마 적용, 강좌 검사, 강좌·개발 노트 전체 교체 | **기존 콘텐츠와 강좌 정정 제보 삭제 후 재입력** |
 | `npm run admin:create` | 관리자 생성 또는 비밀번호 갱신 | 관리자 계정 변경 |
 
 코드 변경 후 기본 검증 순서는 다음과 같습니다.
@@ -363,7 +380,7 @@ curl --fail http://127.0.0.1:3000/api/health
 4. 서버는 commit SHA 이미지로 컨테이너를 교체하고 `/api/health`를 최대 120초 확인합니다.
 5. health check가 실패하면 직전에 실행하던 이미지로 자동 복구합니다.
 
-배포는 DB schema와 데이터를 자동으로 변경하지 않습니다. DB migration과 seed/sync는 백업과 별도 검증 후 수동으로 실행합니다.
+배포는 DB schema와 데이터를 자동으로 변경하지 않습니다. `db:setup`은 백업과 별도 검증 후 수동으로 실행합니다.
 
 ### 1. 서버 상태 확인
 
@@ -535,7 +552,7 @@ curl --fail https://hohyeon.dev/api/health
 
 ### 운영 배포 주의사항
 
-- workflow는 DB migration, seed와 관리자 계정 생성을 실행하지 않습니다.
+- workflow는 DB migration, `db:setup`과 관리자 계정 생성을 실행하지 않습니다.
 - 서버의 `.env.production`, SSH private key와 DB backup을 Git에 commit하지 않습니다.
 - `latest`는 사람이 확인하기 위한 태그이고 실제 배포와 rollback은 immutable commit SHA 태그를 사용합니다.
 - production deploy는 concurrency group으로 한 번에 하나만 실행합니다.
@@ -544,7 +561,7 @@ curl --fail https://hohyeon.dev/api/health
 
 ## 캐시와 변경 반영
 
-- 개발 모드의 강좌 카탈로그는 요청마다 DB에서 읽습니다.
+- 개발 모드의 강좌 카테고리와 선택한 탭의 강좌는 요청마다 DB에서 읽습니다. `/learn`은 전체 강좌 본문과 코드를 첫 응답에 넣지 않습니다.
 - 운영 공개 강좌와 개발 노트는 서버 데이터 캐시를 최대 60분 사용합니다. 현재 공개 route는 동적 RSC 렌더링이므로 이 설정만으로 원본 요청이 사라지지는 않습니다. 원본 부하를 줄이려면 Cloudflare가 HTML과 RSC 변형을 구분하는 cache key를 유지한 상태로 공개 응답을 edge cache해야 합니다.
 - 관리자 API가 저장에 성공하면 관련 cache tag와 공개 경로를 즉시 무효화합니다.
 - Nginx는 build hash가 있는 `/_next/static/`만 장기 캐시하며 공개 HTML의 cache와 revalidation은 Next.js가 담당합니다.

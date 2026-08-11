@@ -1,4 +1,4 @@
-import { ArrowLeft, ArrowRight, Clock, Hash } from "lucide-react";
+import { ArrowLeft, ArrowRight, Cat, Clock, Hash } from "lucide-react";
 import Link from "next/link";
 import type { Article } from "@/lib/articles";
 import { isoDate } from "@/lib/site";
@@ -33,9 +33,9 @@ export function NotesIndex({ allArticles, articles, activeCategory, page, totalP
   const pages = pageItems(page, totalPages);
 
   return <main id="notes-main" className="notes-page" tabIndex={-1}>
-    <section className="notes-heading" aria-labelledby="notes-title"><div><span>DEVELOPMENT JOURNAL</span><h1 id="notes-title">개발 노트</h1><p>개발하다 막혔던 순간부터 해결하며 배운 내용까지, 차근차근 편안하게 풀어갑니다.</p></div><div className="notes-count" aria-label={`${categoryArticles.length}개의 기록`}><b aria-hidden="true">{String(categoryArticles.length).padStart(2,"0")}</b><span>개의 기록</span></div></section>
+    <section className="notes-heading" aria-labelledby="notes-title"><div><span><Cat aria-hidden="true" size={16}/>고양이와 차곡차곡 모은 기록</span><h1 id="notes-title">개발 노트</h1><p>개발하다 막혔던 순간부터 해결하며 배운 내용까지, 차근차근 편안하게 풀어갑니다.</p></div><div className="notes-count" aria-label={`${categoryArticles.length}개의 기록`}><b aria-hidden="true">{String(categoryArticles.length).padStart(2,"0")}</b><span>개의 기록</span></div></section>
     {featured ? <article className="featured-note" aria-labelledby="featured-title">
-      <div className="featured-label">추천 글</div>
+      <div className="featured-label">오늘의 추천</div>
       <div className="featured-content"><div className="note-meta"><span>{featured.category}</span><time dateTime={isoDate(featured.date)}>{featured.date}</time><span><Clock aria-hidden="true" size={14}/>{featured.minutes}분</span></div><h2 id="featured-title">{featured.title}</h2><p>{featured.summary}</p><Link href={`/notes/${featured.code}`}>글 읽기 <ArrowRight aria-hidden="true" size={17}/></Link></div>
       <div className="featured-code" aria-hidden="true"><span>rendering.ts</span><code><i>export const</i> strategy = <b>&quot;static&quot;</b>;<br/><i>export const</i> reason = <b>&quot;fast&quot;</b>;</code></div>
     </article> : page === 1 && <div className="article-public-empty">아직 공개된 개발 노트가 없습니다.</div>}
