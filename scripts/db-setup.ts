@@ -13,6 +13,7 @@ import {
 } from "../data/articles";
 import { isFrameworkTrack } from "../lib/framework-tracks";
 import { inferLessonRuntime } from "../lib/lesson-runtime";
+import { noteTopicFacts } from "../data/note-topic-facts";
 
 function required(name: string) {
   const value = process.env[name]?.trim();
@@ -181,7 +182,9 @@ function validateArticleSource() {
   const slugs = new Set<string>();
   const titles = new Set<string>();
   const bodies = new Set<string>();
+  const focuses = new Set<string>();
   const categoryCounts = new Map<string, number>();
+  const angleCounts = new Map<string, number>();
   const dateCounts = new Map<string, number>();
   const day = 24 * 60 * 60 * 1_000;
   const startTime = utcArticleDate(CONTENT_START_DATE);
@@ -189,8 +192,8 @@ function validateArticleSource() {
   let previousTime = Number.POSITIVE_INFINITY;
   let benchmarkCount = 0;
 
-  if (noteArticles.length !== CONTENT_ARTICLE_COUNT || noteArticles.length < 300) {
-    problems.push(`글 수는 ${CONTENT_ARTICLE_COUNT}편이며 최소 300편 이상이어야 합니다 (${noteArticles.length}편).`);
+  if (noteArticles.length !== CONTENT_ARTICLE_COUNT || noteArticles.length < 1_000) {
+    problems.push(`글 수는 ${CONTENT_ARTICLE_COUNT}편이며 최소 1,000편 이상이어야 합니다 (${noteArticles.length}편).`);
   }
   if (noteArticles[0]?.date !== CONTENT_END_DATE || noteArticles.at(-1)?.date !== CONTENT_START_DATE) {
     problems.push(`날짜 범위는 ${CONTENT_START_DATE}~${CONTENT_END_DATE}여야 합니다.`);
@@ -211,54 +214,212 @@ function validateArticleSource() {
     slugs.add(article.code);
     titles.add(article.title);
     bodies.add(markdown);
+    focuses.add(`${article.category}\u0000${article.focus}`);
     categoryCounts.set(article.category, (categoryCounts.get(article.category) ?? 0) + 1);
+    angleCounts.set(article.angle, (angleCounts.get(article.angle) ?? 0) + 1);
     dateCounts.set(article.date, (dateCounts.get(article.date) ?? 0) + 1);
 
-    if (article.title.length < 18 || article.title.length > 220) problems.push(`${label}: 제목이 지나치게 짧거나 깁니다.`);
-    if (article.summary.length < 70 || article.summary.length > 3000) problems.push(`${label}: 요약이 충분히 구체적이지 않습니다.`);
-    if (article.minutes < 5 || article.minutes > 30) problems.push(`${label}: 읽기 시간이 범위를 벗어납니다.`);
+    if (article.title.length < 10 || article.title.length > 90) problems.push(`${label}: 제목이 지나치게 짧거나 깁니다.`);
+    if (article.summary.length < 45 || article.summary.length > 180) problems.push(`${label}: 요약이 충분히 구체적이지 않습니다.`);
+    if (article.minutes < 3 || article.minutes > 12) problems.push(`${label}: 읽기 시간이 범위를 벗어납니다.`);
     if (article.tags.length < 4 || new Set(article.tags).size !== article.tags.length) problems.push(`${label}: tag가 부족하거나 중복됩니다.`);
-    if (article.body.length < 10 || markdown.length < 2_000) problems.push(`${label}: 문제 해결 과정을 설명하기에 본문이 짧습니다.`);
+    if (article.body.length < 6 || article.body.length > 9 || markdown.length < 700 || markdown.length > 4_000) {
+      problems.push(`${label}: 한 주제를 설명하기에 본문 길이나 절 개수가 알맞지 않습니다.`);
+    }
+    const focusTerms = article.focus.split(/\s+/).filter((term) => term.length >= 3);
+    if (!article.title.includes(article.focus) && !focusTerms.some((term) => article.title.includes(term))) {
+      problems.push(`${label}: 제목에서 글의 핵심 주제를 확인할 수 없습니다.`);
+    }
+    if (!markdown.includes(article.focus) && !focusTerms.some((term) => markdown.includes(term))) {
+      problems.push(`${label}: 본문이 제목의 핵심 주제를 직접 설명하지 않습니다.`);
+    }
     const prohibitedMetadata = ["편집" + " 기준", "콘텐츠 " + "편성일"];
     if (prohibitedMetadata.some((text) => markdown.includes(text))) problems.push(`${label}: 요청에서 제외한 내부 메타 문구가 남아 있습니다.`);
-    if (!/## .*문제|## 처음 보인 문제|## 비교 전에 질문|## 문제가 끝난 뒤/.test(markdown)) problems.push(`${label}: 문제 상황이 없습니다.`);
-    if (!/증거|자료|재현 환경/.test(markdown)) problems.push(`${label}: 증거 수집 과정이 없습니다.`);
-    if (!/원인|가설/.test(markdown)) problems.push(`${label}: 원인 분리 과정이 없습니다.`);
-    if (!/수정|최종 결정|선택 기준/.test(markdown)) problems.push(`${label}: 해결 또는 결정 과정이 없습니다.`);
-    if (!/후보|대안|선택하지 않은/.test(markdown)) problems.push(`${label}: 대안 비교가 없습니다.`);
-    if (!/검증|통과 기준/.test(markdown)) problems.push(`${label}: 검증 기준이 없습니다.`);
-    if (!/재발 방지|다음 당직자|재현 체크리스트/.test(markdown)) problems.push(`${label}: 재발 방지 항목이 없습니다.`);
     if (!/\]\(https:\/\//.test(markdown)) problems.push(`${label}: 공식 HTTPS 참고 문서가 없습니다.`);
+
+    const angleRequirements: Record<string, Array<[RegExp, string]>> = {
+      concept: [[/다루는 범위/, "설명 범위"], [/핵심 사실/, "주제별 핵심 사실"], [/자주 생기는 오해/, "오해와 한계"]],
+      diagnosis: [[/문제를 한 문장/, "재현할 문제"], [/증거/, "첫 증거"], [/원인 후보/, "원인 분리"], [/수정 확인/, "수정 검증"]],
+      practice: [[/적용 전에/, "적용 계약"], [/적용 순서/, "적용 순서"], [/구현에서 지킬 경계/, "구현 경계"], [/완료 조건/, "완료 조건"]],
+      verification: [[/검증|비교하려는 질문|첫 bad/, "검증 대상"], [/기준|계약|완료/, "판정 기준"]],
+    };
+    const requirements = angleRequirements[article.angle];
+    const isGitBisect = article.category === "Git" && article.focus === "bisect 회귀 탐색";
+    const isSelectStar = article.category === "SQL" && article.focus === "SELECT star 비용";
+    const topicFact = noteTopicFacts[article.category]?.[article.focus];
+    if (!topicFact) {
+      problems.push(`${label}: 검토된 주제별 핵심 사실이 없습니다.`);
+    } else if (!isGitBisect && !isSelectStar && !markdown.includes(topicFact)) {
+      problems.push(`${label}: 본문에 검토된 주제별 핵심 사실이 없습니다.`);
+    }
+    if (!requirements) {
+      problems.push(`${label}: 알 수 없는 글 관점입니다 (${article.angle}).`);
+    } else if (!isGitBisect && !isSelectStar) {
+      for (const [pattern, requirement] of requirements) {
+        if (!pattern.test(markdown)) problems.push(`${label}: ${article.angle} 글에 ${requirement}이(가) 없습니다.`);
+      }
+    }
+
+    const paragraphs = markdown
+      .split(/\n{2,}/)
+      .map((paragraph) => paragraph.replace(/\s+/g, " ").trim())
+      .filter((paragraph) => paragraph.length >= 80 && !paragraph.startsWith("## 공식 문서"));
+    if (new Set(paragraphs).size !== paragraphs.length) problems.push(`${label}: 같은 문단이 본문 안에서 반복됩니다.`);
 
     if (article.tags.includes("Benchmark")) {
       benchmarkCount += 1;
-      const requirements: Array<[RegExp, string]> = [
-        [/\*\*결과 계약:\*\*/, "동일한 결과 계약"],
-        [/\*\*측정 조건:\*\*/, "입력과 환경 조건"],
-        [/warm-up/i, "warm-up 분리"],
-        [/median/, "중앙값"],
-        [/p95/, "긴 꼬리 지연"],
-        [/runtime version/, "runtime version"],
-        [/```(?:js|python|java|sql|tsx|ts)/, "재현 코드"],
-      ];
-      for (const [pattern, requirement] of requirements) {
+      const benchmarkRequirements: Array<[RegExp, string]> = isSelectStar
+        ? [
+          [/## 비교할 계약/, "애플리케이션 결과 계약"],
+          [/PostgreSQL 17 이상/, "SERIALIZE version 범위"],
+          [/warm cache|warm-cache/, "cache 상태 분리"],
+          [/median/, "반복 측정 해석"],
+          [/Index Only Scan|index-only scan/, "index-only scan 조건"],
+          [/```sql/, "재현 SQL"],
+        ]
+        : [
+          [/## 결과 계약/, "동일한 결과 계약"],
+          [/## 입력과 실행 환경/, "입력과 환경 조건"],
+          [/warm-up|timeit\.repeat|JMH/i, "runtime에 맞는 반복 측정"],
+          [/median|p95|최솟값|min/, "측정값 해석 기준"],
+          [/runtime version/, "runtime version"],
+          [/```(?:js|python|java|sql|tsx|ts|bash|sh)/, "재현 코드"],
+        ];
+      for (const [pattern, requirement] of benchmarkRequirements) {
         if (!pattern.test(markdown)) problems.push(`${label}: 성능 비교에 ${requirement}이(가) 없습니다.`);
       }
     }
   });
 
   const counts = [...categoryCounts.values()];
-  if (counts.length !== 23 || new Set(counts).size < 5 || Math.max(...counts) - Math.min(...counts) < 5) {
+  if (counts.length !== 23 || new Set(counts).size < 10 || Math.max(...counts) - Math.min(...counts) < 20) {
     problems.push("23개 기술 분야가 지나치게 균등하거나 일부 분야가 빠졌습니다.");
+  }
+  if (focuses.size !== 368) problems.push(`구체적인 주제가 368개여야 합니다 (${focuses.size}개).`);
+  const reviewedFacts = new Set(
+    Object.entries(noteTopicFacts).flatMap(([category, facts]) =>
+      Object.keys(facts).map((focus) => `${category}\u0000${focus}`),
+    ),
+  );
+  if (reviewedFacts.size !== 368 || [...focuses].some((focus) => !reviewedFacts.has(focus)) || [...reviewedFacts].some((focus) => !focuses.has(focus))) {
+    problems.push(`개발 노트 368개 세부 주제와 검토된 핵심 사실 목록이 정확히 일치해야 합니다 (${reviewedFacts.size}개).`);
+  }
+  for (const angle of ["concept", "diagnosis", "practice", "verification"]) {
+    if ((angleCounts.get(angle) ?? 0) < 150) problems.push(`${angle} 관점의 글이 지나치게 적습니다.`);
   }
 
   const rangeDayCount = Math.round((endTime - startTime) / day) + 1;
   const dailyCounts = [...dateCounts.values()];
-  if (dateCounts.size >= rangeDayCount || !dailyCounts.some((count) => count > 1) || Math.max(...dailyCounts) > 3) {
-    problems.push("게시일에는 글이 없는 날과 여러 편인 날이 함께 있어야 하며 하루 최대 3편이어야 합니다.");
+  const emptyDayCount = rangeDayCount - dateCounts.size;
+  const multipleDayCount = dailyCounts.filter((count) => count > 1).length;
+  if (emptyDayCount < 300 || multipleDayCount < 150 || Math.max(...dailyCounts) > 4) {
+    problems.push("게시일에는 충분히 많은 빈 날과 여러 편인 날이 함께 있어야 하며 하루 최대 4편이어야 합니다.");
   }
   if (benchmarkCount < 20) {
     problems.push(`언어·프레임워크별 성능 비교 글이 부족합니다 (${benchmarkCount}편).`);
+  }
+
+  const bisectArticles = noteArticles.filter((article) => article.category === "Git" && article.focus === "bisect 회귀 탐색");
+  const expectedBisectTitles = new Set([
+    "Git bisect는 어떤 커밋 범위를 탐색할까",
+    "Git bisect가 엉뚱한 커밋을 가리킬 때 확인할 것",
+    "git bisect run으로 회귀 커밋 자동 탐색하기",
+    "Git bisect 결과가 진짜 원인 커밋인지 검증하는 법",
+  ]);
+  if (bisectArticles.length !== 4 || bisectArticles.some((article) => !expectedBisectTitles.has(article.title))) {
+    problems.push("Git bisect는 개념·진단·자동화·결과 검증 네 편으로 정확히 분리되어야 합니다.");
+  }
+  const bisectMarkdown = bisectArticles.map(toMarkdown).join("\n");
+  for (const [pattern, requirement] of [
+    [/git bisect start/, "탐색 시작"],
+    [/git bisect good/, "good 판정"],
+    [/git bisect bad/, "bad 판정"],
+    [/git bisect run/, "자동 탐색"],
+    [/125/, "검사 불가 종료 코드"],
+    [/git bisect reset/, "탐색 종료"],
+    [/첫 bad|first bad/, "후보 재검증"],
+  ] as Array<[RegExp, string]>) {
+    if (!pattern.test(bisectMarkdown)) problems.push(`Git bisect 글에 ${requirement}이(가) 없습니다.`);
+  }
+  if (/thermal|canary|production rollout|commit graph, index, working tree와 remote reference|log --graph|reflog/i.test(bisectMarkdown)) {
+    problems.push("Git bisect 글에 일반 benchmark·배포·저장소 복구 절차가 다시 섞였습니다.");
+  }
+
+  const selectStarArticles = noteArticles.filter((article) => article.category === "SQL" && article.focus === "SELECT star 비용");
+  const expectedSelectStarTitles = new Set([
+    "SQL SELECT *가 항상 느린 것은 아닌 이유",
+    "SQL SELECT * 비용이 어디에서 생기는지 확인하는 법",
+    "SQL SELECT star 비용, 같은 조건에서 직접 비교하는 법",
+    "SQL SELECT * 비교 결과를 해석하는 기준",
+  ]);
+  if (selectStarArticles.length !== 4 || selectStarArticles.some((article) => !expectedSelectStarTitles.has(article.title))) {
+    problems.push("SELECT * 비용은 개념·진단·직접 비교·결과 해석 네 편으로 정확히 분리되어야 합니다.");
+  }
+  const selectStarMarkdown = selectStarArticles.map(toMarkdown).join("\n");
+  for (const [pattern, requirement] of [
+    [/항상 느린 문법이 아닙니다/, "SELECT *가 항상 느리지는 않다는 범위"],
+    [/Index Only Scan|index-only scan/, "index-only scan 조건"],
+    [/visibility map/, "heap fetch 예외"],
+    [/SERIALIZE/, "출력 변환 측정"],
+    [/network.*포함하지|network.*측정하지|network 전송.*포함하지/, "network 시간 분리"],
+    [/warm-cache|warm cache/, "warm cache 실험군"],
+    [/pg_stat_statements/, "실제 workload 대조"],
+    [/PostgreSQL 17 이상/, "version 범위"],
+  ] as Array<[RegExp, string]>) {
+    if (!pattern.test(selectStarMarkdown)) problems.push(`SELECT * 글에 ${requirement}이(가) 없습니다.`);
+  }
+  if (/checksum|thermal|dependency lockfile|commit SHA|성공 화면 한 번|SELECT \*는 무조건 느리/i.test(selectStarMarkdown)) {
+    problems.push("SELECT * 글에 SQL 비교와 무관하거나 잘못 일반화한 측정 문구가 다시 섞였습니다.");
+  }
+
+  const benchmarkContracts: Array<{
+    category: string;
+    focus: string;
+    required: RegExp[];
+    forbidden?: RegExp[];
+  }> = [
+    { category: "JavaScript", focus: "Array 메서드 성능 측정", required: [/forLoop/, /forOf/, /reduce\(\)/] },
+    { category: "JavaScript", focus: "함수 호출 방식별 속도 비교", required: [/direct\(\)/, /arrow\(\)/, /bound\(\)/] },
+    { category: "JavaScript", focus: "Map과 Object 선택", required: [/new Map/, /Object\.fromEntries/] },
+    { category: "JavaScript", focus: "async 반복문의 직렬 실행", required: [/sequential/, /allAtOnce/, /limited/] },
+    { category: "JavaScript", focus: "JSON 직렬화 병목", required: [/JSON\.stringify/, /bytes/] },
+    { category: "Python", focus: "for문과 comprehension 속도", required: [/for_append/, /comprehension/, /list\(map/] },
+    { category: "Python", focus: "generator와 list 메모리 비교", required: [/tracemalloc/, /generator/, /peak_bytes/] },
+    { category: "Python", focus: "GIL과 CPU 병렬 처리", required: [/ThreadPoolExecutor/, /ProcessPoolExecutor/, /cpu_work/] },
+    { category: "Python", focus: "multiprocessing 직렬화 비용", required: [/payload_size/, /10 \* 1024 \* 1024/, /ProcessPoolExecutor/] },
+    { category: "Python", focus: "예외 처리 성능", required: [/with_exception/, /with_get/, /KeyError/] },
+    { category: "Java", focus: "Stream과 반복문 속도 비교", required: [/@Benchmark/, /long loop\(\)/, /long stream\(\)/] },
+    { category: "Java", focus: "String 결합 성능", required: [/@Benchmark/, /plusInLoop/, /StringBuilder/] },
+    { category: "SQL", focus: "COUNT 성능", required: [/MariaDB/, /COUNT\(\*\)/, /EXISTS/, /ANALYZE FORMAT=JSON/] },
+    { category: "SQL", focus: "OFFSET 페이지네이션", required: [/MariaDB/, /OFFSET 100000/, /WHERE id < 900000/] },
+    { category: "SQL", focus: "서브쿼리와 JOIN 비교", required: [/MariaDB/, /SELECT c\.id, \(SELECT COUNT/, /LEFT JOIN/] },
+    { category: "SQL", focus: "대량 INSERT", required: [/MariaDB/, /START TRANSACTION/, /ROLLBACK/, /multi-row batch/] },
+    { category: "Node.js", focus: "stream backpressure", required: [/new Writable/, /await pipeline/, /createReadStream/], forbidden: [/new Transform/] },
+    { category: "Node.js", focus: "대형 JSON 병목", required: [/JSON\.stringify/, /별도의 HTTP 부하 테스트/], forbidden: [/monitorEventLoopDelay/] },
+    { category: "React", focus: "memo 오용", required: [/prop 비교 비용/, /<Profiler/, /stable prop/] },
+    { category: "React", focus: "Context 광범위 재렌더", required: [/consumer/, /ThemeContext\.Provider/, /SessionContext\.Provider/] },
+    { category: "React", focus: "대형 목록 성능", required: [/DOM node 수/, /visibleRows/, /virtualization/] },
+    { category: "Vue", focus: "deep watcher 비용", required: [/특정 getter watch/, /watch\(\(\) => state\.settings\.theme/], forbidden: [/virtualized list|virtualization/] },
+    { category: "Vue", focus: "대형 목록 렌더링", required: [/virtualization/, /visibleRows/, /DOM node/] , forbidden: [/deep watcher/] },
+    { category: "SQL", focus: "SELECT star 비용", required: [/Index Only Scan/, /SERIALIZE TEXT/, /실제 driver/] },
+  ];
+  const benchmarkArticles = noteArticles.filter((article) => article.tags.includes("Benchmark"));
+  if (benchmarkArticles.length !== benchmarkContracts.length) {
+    problems.push(`Benchmark 글과 주제별 측정 계약 수가 다릅니다 (${benchmarkArticles.length}/${benchmarkContracts.length}).`);
+  }
+  for (const contract of benchmarkContracts) {
+    const article = benchmarkArticles.find((candidate) => candidate.category === contract.category && candidate.focus === contract.focus);
+    if (!article) {
+      problems.push(`${contract.category} / ${contract.focus}: Benchmark 글이 없습니다.`);
+      continue;
+    }
+    const markdown = toMarkdown(article);
+    for (const pattern of contract.required) {
+      if (!pattern.test(markdown)) problems.push(`${article.title}: 제목과 같은 비교 대상 또는 재현 코드가 빠졌습니다 (${pattern}).`);
+    }
+    for (const pattern of contract.forbidden ?? []) {
+      if (pattern.test(markdown)) problems.push(`${article.title}: 다른 성능 주제의 내용이 섞였습니다 (${pattern}).`);
+    }
   }
 
   if (problems.length > 0) {
