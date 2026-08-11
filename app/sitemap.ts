@@ -1,12 +1,12 @@
 import type { MetadataRoute } from "next";
-import { getPublishedArticles } from "@/lib/articles";
+import { getPublishedArticleIndex } from "@/lib/articles";
 import { absoluteUrl, isoDate } from "@/lib/site";
 
 export const dynamic = "force-dynamic";
 export const revalidate = 3600;
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
-  const articles = await getPublishedArticles("notes");
+  const articles = await getPublishedArticleIndex("notes");
   const fixed: MetadataRoute.Sitemap = [
     { url: absoluteUrl("/"), changeFrequency: "weekly", priority: 1 },
     { url: absoluteUrl("/learn"), changeFrequency: "weekly", priority: 0.9 },

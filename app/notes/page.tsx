@@ -4,7 +4,7 @@ import { NotesIndex } from "@/components/notes-index";
 import { ScrollTopButton } from "@/components/scroll-top-button";
 import { SiteHeader } from "@/components/site-header";
 import { StructuredData } from "@/components/structured-data";
-import { getPublishedArticles } from "@/lib/articles";
+import { getPublishedArticleCategories, getPublishedArticlePage } from "@/lib/articles";
 import { absoluteUrl, pageMetadata, SITE_NAME } from "@/lib/site";
 
 export const dynamic = "force-dynamic";
@@ -33,14 +33,14 @@ export async function generateMetadata({ searchParams }: NotesPageProps): Promis
 
 export default async function NotesPage({ searchParams }: NotesPageProps) {
   const query = await searchParams;
-  const allArticles = await getPublishedArticles("notes");
-  const categories = [...new Set(allArticles.map((article) => article.category))];
+  const categories = await getPublishedArticleCategories("notes");
+  const categoryNames = categories.map(({ category }) => category);
   const requestedCategory = single(query.category)?.trim();
-  if (requestedCategory && !categories.includes(requestedCategory)) redirect("/notes");
-  const activeCategory = requestedCategory && categories.includes(requestedCategory) ? requestedCategory : undefined;
-  const filtered = activeCategory ? allArticles.filter((article) => article.category === activeCategory) : allArticles;
-  const totalPages = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE));
+  if (requestedCategory && !categoryNames.includes(requestedCategory)) redirect("/notes");
+  const activeCategory = requestedCategory && categoryNames.includes(requestedCategory) ? requestedCategory : undefined;
   const requestedPage = pageNumber(single(query.page));
+  const { articles, total } = await getPublishedArticlePage("notes", activeCategory, requestedPage, PAGE_SIZE);
+  const totalPages = Math.max(1, Math.ceil(total / PAGE_SIZE));
   const rawPage = single(query.page);
   if (rawPage && (!/^\d+$/.test(rawPage) || requestedPage > totalPages)) {
     const search = new URLSearchParams();
@@ -49,7 +49,6 @@ export default async function NotesPage({ searchParams }: NotesPageProps) {
     redirect(search.size ? `/notes?${search}` : "/notes");
   }
   const page = requestedPage;
-  const articles = filtered.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE);
   return <div className="public-shell">
     <StructuredData data={{
       "@context": "https://schema.org",
@@ -66,7 +65,7 @@ export default async function NotesPage({ searchParams }: NotesPageProps) {
     }}/>
     <a className="skip-link" href="#notes-main">본문으로 건너뛰기</a>
     <SiteHeader active="notes"/>
-    <NotesIndex allArticles={allArticles} articles={articles} activeCategory={activeCategory} page={page} totalPages={totalPages}/>
+    <NotesIndex categories={categories} articles={articles} totalArticles={total} activeCategory={activeCategory} page={page} totalPages={totalPages}/>
     <ScrollTopButton/>
   </div>;
 }

@@ -24,16 +24,20 @@
 - 관리자 로그인과 강좌·카테고리·섹션·개발 노트 CRUD 구현 완료
 - 강좌별 정정 제보와 관리자 처리함 구현 완료
 - 파일 기반 HTML, CSS, JavaScript, Python, Java, SQL 및 프레임워크 강좌 데이터 존재
-- `data/yearly-articles.ts`에 2025.08.08~2026.08.07 하루 간격의 통합 개발 노트 365편 존재
-- 오류해결 365편과 개발노트 365편으로 나뉘었던 데이터는 중복을 제거하고 개발 노트 365편으로 합침
+- `data/yearly-articles.ts`에 2023.08.13~2026.08.12 범위의 통합 개발 노트 420편 존재
+- 3년 중 348일에 글이 있고 748일은 비어 있다. 62일에는 2~3편이 함께 게시되며 하루 최대 3편이다.
+- 개발 노트는 고정 seed로 23개 기술 분야와 게시일을 섞고 장애 대응 기록, 재현 실험, 설계 결정의 세 관점으로 구성한다. 카테고리별 글 수는 9~28편으로 의도적으로 고르지 않다.
+- JavaScript·Python·Java·SQL·Node.js·React·Vue 성능 비교는 제목과 같은 메서드·구현을 재현 코드로 측정하고 warm-up, runtime version, median·p95와 자원 비용을 함께 설명
 - 관리자 개발 노트 편집기는 마크다운 입력, 미리보기, 임시 저장, 공개, 대표 글, 검색과 삭제 지원
 - 공개 데이터는 Next.js server cache를 사용하며 관리자 변경 시 tag revalidation 수행
+- 개발 노트 목록은 분류별 개수와 현재 페이지의 요약 20개만 조회하고, 상세 본문은 slug로 한 편씩 조회한다. sitemap도 본문을 제외한 색인 정보만 조회해 Next.js 단일 cache item 2MB 제한을 넘기지 않는다.
 - `/learn`과 `/notes`는 route loading boundary를 제공해 동적 RSC 응답을 기다리는 동안 바텀 navigation과 즉시 보이는 로딩 상태를 유지
 - `/learn` 첫 응답은 공개 카테고리 메타데이터만 조회하고 각 탭을 선택할 때 `/api/learning/categories/[slug]`에서 해당 강좌만 지연 로딩
 - `/learn` 첫 진입은 실제 데스크톱 3열·모바일 상단 bar 크기를 유지하는 스켈레톤을 표시. 카테고리 전환은 기존 강좌를 비우지 않고 응답 후 한 번에 교체하며 160ms 이상 걸릴 때만 작은 진행 상태를 노출
 - 사용자가 만든 흰색 태비 고양이가 공개 사이트의 대표 캐릭터다. 홈 히어로, 포즈 소개, 브랜드 mark에서 같은 큰 올리브색 눈·회색 무늬·분홍 볼의 인상을 유지
 - 공개 홈·배우기·개발 노트는 크림 바탕에 라벤더·분홍·민트를 사용하는 파스텔 디자인으로 통일하고, 캐릭터·반짝임의 작은 움직임은 reduced motion에서 정지
 - `npm run db:setup`은 파일 원본 494강의 필수 설명, 고유 ID·제목, 섹션 정렬, JavaScript·JSX 문법과 설명-코드 계약을 먼저 검사
+- 같은 `db:setup`이 개발 노트 420편의 3년 날짜 범위와 불규칙한 게시 간격, 고유 slug·제목·본문, 문제-증거-원인-해결-대안-검증-재발 방지 구조와 Benchmark 측정 계약도 검사
 - 설명-코드 계약은 파일 자원, 예외의 `finally`, 정규식 검사·검색, 배열 순회, 트랜잭션 rollback, SQL 집계·페이지, Vue `watchEffect` 등 설명에 명시된 흐름이 실제 코드에 있는지 확인
 - Java `파일과 try-with-resources` 강좌는 `BufferedWriter`·`BufferedReader`를 실제 자원 선언부에 두고 UTF-8 쓰기, 줄별 읽기와 임시 파일 삭제를 한 흐름으로 설명
 - React·Vue·Next.js·Nuxt.js의 버튼·폼 예제는 실제 프레임워크를 설치하지 않아도 코드와 같은 브라우저용 결과가 동작하도록 생성. iframe에서 기본 form submit이 제한되는 경우도 클릭·Enter를 모두 재현
@@ -46,7 +50,7 @@
 
 ## DB 반영 원칙과 주의사항
 
-DB 설정과 파일 콘텐츠 반영에는 `npm run db:setup` 하나만 사용한다. 이 명령은 스키마를 적용하고 파일 원본을 검사한 뒤, 한 트랜잭션에서 공개 카테고리·섹션·강좌와 개발 노트를 모두 삭제하고 파일 원본 494강·365편으로 다시 입력한다. 테이블이 비어 있어도 같은 경로로 입력한다.
+DB 설정과 파일 콘텐츠 반영에는 `npm run db:setup` 하나만 사용한다. 이 명령은 스키마를 적용하고 파일 원본을 검사한 뒤, 한 트랜잭션에서 공개 카테고리·섹션·강좌와 개발 노트를 모두 삭제하고 파일 원본 494강·420편으로 다시 입력한다. 테이블이 비어 있어도 같은 경로로 입력한다.
 
 강좌 삭제는 외래 키 규칙에 따라 `lesson_reports`의 정정 제보도 함께 삭제한다. 관리자 계정, 로그인 제한 기록과 관리자 감사 로그는 유지한다. 관리자 화면에서 직접 수정하거나 추가한 강좌와 글도 보존되지 않으므로 실행 전에 DB 전체를 백업하고 사용자 의도를 확인한다. 중간에 실패하면 강좌와 개발 노트 변경 전체를 rollback한다.
 
@@ -97,7 +101,11 @@ DB 설정과 파일 콘텐츠 반영에는 `npm run db:setup` 하나만 사용�
 - 어려운 개념은 짧고 명확한 문장으로 나누고, 문제 상황에서 확인할 순서와 판단 이유가 자연스럽게 이어지도록 설명한다.
 - 독자를 혼내거나 지식을 낮게 가정하지 않는다. 차분하게 안내하고 부담을 낮추되 기술적 사실과 위험은 흐리지 않는다.
 - 보고서형 제목보다 검색 키워드를 유지한 친근한 질문·경험형 제목을 사용한다.
-- `data/yearly-articles.ts`의 기술별 주제와 진단 profile이 365편을 생성한다.
+- `data/yearly-articles.ts`의 기술별 주제, 진단·성능 profile과 세 가지 관점이 2023.08.13~2026.08.12의 420편을 생성한다.
+- 날짜와 카테고리는 실행할 때마다 바뀌지 않는 고정 seed로 섞는다. 게시물이 없는 날과 2~3편인 날, 분야별 글 수 차이가 함께 있어야 하며 기계적인 일일 순환이나 균등 분배를 다시 만들지 않는다.
+- 본문 첫머리에 생성일, 검토일, 편성일 같은 내부 메타 안내를 노출하지 않는다.
+- 성능 글은 의미가 다른 API를 단순 속도 순위로 비교하지 않는다. 결과·오류·순서 계약을 먼저 맞추고 runtime version, 입력 분포, warm-up, 반복, median·p95와 allocation·I/O를 함께 기록한다.
+- 새 글을 추가할 때는 기존 날짜와 slug를 바꾸지 않고, 겹치지 않는 주제·관점과 자연스러운 게시일을 명시적으로 추가한다.
 - 포함 분야: 웹개발, Docker, Nginx, Next.js, HTML, JavaScript, CSS, NestJS, Nuxt.js, Vue, React, Node.js, Java, Python, 운영, 설계, Git, GitHub, GitLab, DB, SQL, 인프라, Spring Boot.
 - 반복문 안 객체 대량 생성, 함수·반복 방식 속도 비교, GC, heap/RSS, 이벤트 루프, 동시성, 캐시, 보안, 배포, 실행계획과 복구 훈련을 포함한다.
 - 새 글 종류 `troubleshooting`을 만들지 않는다. `ArticleKind`와 Zod schema는 현재 `notes`만 허용한다.
@@ -154,6 +162,7 @@ DB를 변경하는 스크립트는 단순 검사 목적으로 실행하지 않�
 - 공개 강좌 cache tag: `learning-catalog`
 - 공개 카테고리 목록과 카테고리별 강좌 cache는 분리하지만 같은 `learning-catalog` tag로 함께 무효화한다.
 - 공개 글 cache tag: `blog-articles`
+- 개발 노트의 분류 개수, 페이지별 요약, 홈 최근 글, sitemap 색인과 한 편의 상세 본문 cache를 분리한다. 공개 목록을 만들기 위해 전체 `markdown_body`를 한꺼번에 읽거나 Client Component로 직렬화하지 않는다.
 - server data cache revalidate: 3600초. 관리자 저장 시 관련 tag와 path를 즉시 무효화한다.
 - 홈·배우기·개발 노트는 현재 `force-dynamic` route라 데이터 캐시가 적중해도 Next.js RSC/HTML 렌더링은 요청마다 수행한다. Cloudflare에서 공개 응답을 캐시할 때는 `_rsc` query와 `RSC` 변형을 보존하고 `/admin`, `/api`, 인증 cookie 요청을 반드시 우회한다.
 - 개발 모드 강좌 카탈로그는 캐시하지 않고 DB를 직접 읽는다.
@@ -182,7 +191,7 @@ DB를 변경하는 스크립트는 단순 검사 목적으로 실행하지 않�
 - `lib/auth.ts`: token 발급·검증과 계정 잠금. 보안 변경은 cookie, proxy, production/local 분기를 함께 검토한다.
 - `lib/admin-api.ts`: 감사 로그와 cache invalidation의 공통 경계.
 - `data/lessons.ts`: 전체 강좌 조합 진입점. 개별 언어 파일이 직접 import되지 않는 것처럼 보여도 여기서 사용될 수 있다.
-- `data/yearly-articles.ts`: 365편 통합 개발 노트 생성 원본.
+- `data/yearly-articles.ts`: 최근 3년 불규칙 게시 개발 노트 420편의 주제, 사례, 성능 비교와 날짜 생성 원본.
 - `public/*runner*`: 브라우저 실행 Worker. 호출자가 정적 문자열로 참조하므로 일반 import 검색에 나오지 않아도 삭제하지 않는다.
 - `public/tools.jar`: CheerpJ Java compiler가 사용하는 정적 자산. 사용하지 않는 jar로 오판해 삭제하지 않는다.
 - `public/mascot-poses.png`·`public/mascot-poses.webp`: 사용자가 제공한 고양이 5가지 포즈 원본과 웹용 최적화본. 캐릭터 정체성 기준이며 임의로 삭제하거나 다른 동물로 교체하지 않는다.

@@ -3,7 +3,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { SiteHeader } from "@/components/site-header";
 import { StructuredData } from "@/components/structured-data";
-import { getPublishedArticles } from "@/lib/articles";
+import { getRecentPublishedArticles } from "@/lib/articles";
 import { absoluteUrl, pageMetadata, SITE_DESCRIPTION, SITE_NAME } from "@/lib/site";
 
 export const dynamic = "force-dynamic";
@@ -15,8 +15,7 @@ const paths = [
 ];
 
 export default async function Home() {
-  const notes = await getPublishedArticles("notes");
-  const recent = notes.slice(0, 2);
+  const recent = await getRecentPublishedArticles("notes", 2);
   return <div className="public-shell">
     <StructuredData data={{ "@context": "https://schema.org", "@type": "WebPage", name: `${SITE_NAME} 개발 학습`, url: absoluteUrl("/"), description: SITE_DESCRIPTION, inLanguage: "ko-KR", isPartOf: { "@type": "WebSite", name: SITE_NAME, url: absoluteUrl("/") } }}/>
     <a className="skip-link" href="#home-main">본문으로 건너뛰기</a>

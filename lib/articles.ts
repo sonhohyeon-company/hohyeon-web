@@ -5,7 +5,7 @@ import { parseStringArray } from "@/lib/database-values";
 
 export type ArticleKind = "notes";
 
-export type Article = {
+export type ArticleSummary = {
   id: number;
   kind: ArticleKind;
   category: string;
@@ -16,13 +16,21 @@ export type Article = {
   minutes: number;
   code: string;
   tags: string[];
-  markdown: string;
   isFeatured: boolean;
   isPublished: boolean;
   version: number;
 };
 
-type ArticleRow = RowDataPacket & {
+export type Article = ArticleSummary & {
+  markdown: string;
+};
+
+export type ArticleCategoryCount = {
+  category: string;
+  count: number;
+};
+
+type ArticleSummaryRow = RowDataPacket & {
   id: number;
   kind: ArticleKind;
   slug: string;
@@ -30,7 +38,6 @@ type ArticleRow = RowDataPacket & {
   summary: string;
   category: string;
   tags: unknown;
-  markdown_body: string;
   reading_minutes: number;
   is_featured: number;
   is_published: number;
@@ -40,13 +47,24 @@ type ArticleRow = RowDataPacket & {
   version: number;
 };
 
+type ArticleRow = ArticleSummaryRow & {
+  markdown_body: string;
+};
+
+type CountRow = RowDataPacket & { count: number | string };
+type CategoryCountRow = CountRow & { category: string };
+
+const SUMMARY_COLUMNS = `id, kind, slug, title, summary, category, tags, reading_minutes,
+  is_featured, is_published, published_at, created_at, updated_at, version`;
+const PUBLIC_ORDER = "is_featured DESC, COALESCE(published_at, created_at) DESC, id DESC";
+
 function formatDate(value: Date | string | null) {
   const date = value instanceof Date ? value : new Date(value ?? Date.now());
   if (Number.isNaN(date.getTime())) return String(value ?? "").slice(0, 10).replaceAll("-", ".");
   return new Intl.DateTimeFormat("sv-SE", { timeZone: "Asia/Seoul" }).format(date).replaceAll("-", ".");
 }
 
-function mapArticle(row: ArticleRow): Article {
+function mapArticleSummary(row: ArticleSummaryRow): ArticleSummary {
   return {
     id: Number(row.id),
     kind: row.kind,
@@ -55,7 +73,6 @@ function mapArticle(row: ArticleRow): Article {
     summary: row.summary,
     category: row.category,
     tags: parseStringArray(row.tags),
-    markdown: row.markdown_body,
     minutes: Number(row.reading_minutes),
     isFeatured: Boolean(row.is_featured),
     isPublished: Boolean(row.is_published),
@@ -65,37 +82,131 @@ function mapArticle(row: ArticleRow): Article {
   };
 }
 
-async function queryArticles(kind?: ArticleKind, includeDrafts = false) {
-  const clauses: string[] = [];
-  const values: unknown[] = [];
-  if (kind) { clauses.push("kind = ?"); values.push(kind); }
-  if (!includeDrafts) clauses.push("is_published = TRUE");
-  const where = clauses.length ? `WHERE ${clauses.join(" AND ")}` : "";
+function mapArticle(row: ArticleRow): Article {
+  return { ...mapArticleSummary(row), markdown: row.markdown_body };
+}
+
+async function queryAdminArticles() {
   const [rows] = await db().query<ArticleRow[]>(
-    `SELECT id, kind, slug, title, summary, category, tags, markdown_body, reading_minutes,
-            is_featured, is_published, published_at, created_at, updated_at, version
-     FROM blog_articles ${where}
+    `SELECT ${SUMMARY_COLUMNS}, markdown_body
+     FROM blog_articles
      ORDER BY is_featured DESC, COALESCE(published_at, created_at) DESC, id DESC`,
-    values,
   );
   return rows.map(mapArticle);
 }
 
-const cachedPublishedArticles = unstable_cache(
-  async (kind: ArticleKind) => queryArticles(kind, false),
-  ["published-blog-articles-v1"],
+const cachedPublishedArticleCategories = unstable_cache(
+  async (kind: ArticleKind) => {
+    const [rows] = await db().query<CategoryCountRow[]>(
+      `SELECT category, COUNT(*) AS count
+       FROM blog_articles
+       WHERE kind = ? AND is_published = TRUE
+       GROUP BY category
+       ORDER BY MIN(COALESCE(published_at, created_at)) ASC, category ASC`,
+      [kind],
+    );
+    return rows.map((row) => ({ category: row.category, count: Number(row.count) }));
+  },
+  ["published-blog-article-categories-v2"],
   { revalidate: 3600, tags: ["blog-articles"] },
 );
 
-export function getPublishedArticles(kind: ArticleKind) {
-  return cachedPublishedArticles(kind);
+const cachedPublishedArticlePage = unstable_cache(
+  async (kind: ArticleKind, category: string, page: number, pageSize: number) => {
+    const safePage = Math.max(1, Math.trunc(page));
+    const safePageSize = Math.min(100, Math.max(1, Math.trunc(pageSize)));
+    const offset = (safePage - 1) * safePageSize;
+    const categoryClause = category ? " AND category = ?" : "";
+    const values = category ? [kind, category] : [kind];
+    const [countRows, rows] = await Promise.all([
+      db().query<CountRow[]>(
+        `SELECT COUNT(*) AS count
+         FROM blog_articles
+         WHERE kind = ? AND is_published = TRUE${categoryClause}`,
+        values,
+      ).then(([result]) => result),
+      db().query<ArticleSummaryRow[]>(
+        `SELECT ${SUMMARY_COLUMNS}
+         FROM blog_articles
+         WHERE kind = ? AND is_published = TRUE${categoryClause}
+         ORDER BY ${PUBLIC_ORDER}
+         LIMIT ${safePageSize} OFFSET ${offset}`,
+        values,
+      ).then(([result]) => result),
+    ]);
+    return { articles: rows.map(mapArticleSummary), total: Number(countRows[0]?.count ?? 0) };
+  },
+  ["published-blog-article-page-v2"],
+  { revalidate: 3600, tags: ["blog-articles"] },
+);
+
+const cachedRecentPublishedArticles = unstable_cache(
+  async (kind: ArticleKind, limit: number) => {
+    const safeLimit = Math.min(20, Math.max(1, Math.trunc(limit)));
+    const [rows] = await db().query<ArticleSummaryRow[]>(
+      `SELECT ${SUMMARY_COLUMNS}
+       FROM blog_articles
+       WHERE kind = ? AND is_published = TRUE
+       ORDER BY ${PUBLIC_ORDER}
+       LIMIT ${safeLimit}`,
+      [kind],
+    );
+    return rows.map(mapArticleSummary);
+  },
+  ["recent-published-blog-articles-v2"],
+  { revalidate: 3600, tags: ["blog-articles"] },
+);
+
+const cachedPublishedArticleIndex = unstable_cache(
+  async (kind: ArticleKind) => {
+    const [rows] = await db().query<ArticleSummaryRow[]>(
+      `SELECT ${SUMMARY_COLUMNS}
+       FROM blog_articles
+       WHERE kind = ? AND is_published = TRUE
+       ORDER BY ${PUBLIC_ORDER}`,
+      [kind],
+    );
+    return rows.map(mapArticleSummary);
+  },
+  ["published-blog-article-index-v2"],
+  { revalidate: 3600, tags: ["blog-articles"] },
+);
+
+const cachedPublishedArticle = unstable_cache(
+  async (kind: ArticleKind, slug: string) => {
+    const [rows] = await db().query<ArticleRow[]>(
+      `SELECT ${SUMMARY_COLUMNS}, markdown_body
+       FROM blog_articles
+       WHERE kind = ? AND slug = ? AND is_published = TRUE
+       LIMIT 1`,
+      [kind, slug],
+    );
+    return rows[0] ? mapArticle(rows[0]) : undefined;
+  },
+  ["published-blog-article-detail-v2"],
+  { revalidate: 3600, tags: ["blog-articles"] },
+);
+
+export function getPublishedArticleCategories(kind: ArticleKind) {
+  return cachedPublishedArticleCategories(kind);
 }
 
-export async function getPublishedArticle(kind: ArticleKind, slug: string) {
-  const articles = await getPublishedArticles(kind);
-  return articles.find((article) => article.code === slug);
+export function getPublishedArticlePage(kind: ArticleKind, category: string | undefined, page: number, pageSize: number) {
+  return cachedPublishedArticlePage(kind, category ?? "", page, pageSize);
+}
+
+export function getRecentPublishedArticles(kind: ArticleKind, limit: number) {
+  return cachedRecentPublishedArticles(kind, limit);
+}
+
+export function getPublishedArticleIndex(kind: ArticleKind) {
+  return cachedPublishedArticleIndex(kind);
+}
+
+export function getPublishedArticle(kind: ArticleKind, slug: string) {
+  return cachedPublishedArticle(kind, slug);
 }
 
 export function getAdminArticles() {
-  return queryArticles(undefined, true);
+  return queryAdminArticles();
 }

@@ -4,7 +4,13 @@ import { parse } from "@babel/parser";
 import { config } from "dotenv";
 import mysql, { type Connection, type ResultSetHeader, type RowDataPacket } from "mysql2/promise";
 import { lessons } from "../data/lessons";
-import { noteArticles, type Article } from "../data/articles";
+import {
+  CONTENT_ARTICLE_COUNT,
+  CONTENT_END_DATE,
+  CONTENT_START_DATE,
+  noteArticles,
+  type Article,
+} from "../data/articles";
 import { isFrameworkTrack } from "../lib/framework-tracks";
 import { inferLessonRuntime } from "../lib/lesson-runtime";
 
@@ -164,6 +170,102 @@ function validateLessonSource() {
   }
 }
 
+function utcArticleDate(value: string) {
+  const match = /^(\d{4})\.(\d{2})\.(\d{2})$/.exec(value);
+  if (!match) return Number.NaN;
+  return Date.UTC(Number(match[1]), Number(match[2]) - 1, Number(match[3]));
+}
+
+function validateArticleSource() {
+  const problems: string[] = [];
+  const slugs = new Set<string>();
+  const titles = new Set<string>();
+  const bodies = new Set<string>();
+  const categoryCounts = new Map<string, number>();
+  const dateCounts = new Map<string, number>();
+  const day = 24 * 60 * 60 * 1_000;
+  const startTime = utcArticleDate(CONTENT_START_DATE);
+  const endTime = utcArticleDate(CONTENT_END_DATE);
+  let previousTime = Number.POSITIVE_INFINITY;
+  let benchmarkCount = 0;
+
+  if (noteArticles.length !== CONTENT_ARTICLE_COUNT || noteArticles.length < 300) {
+    problems.push(`글 수는 ${CONTENT_ARTICLE_COUNT}편이며 최소 300편 이상이어야 합니다 (${noteArticles.length}편).`);
+  }
+  if (noteArticles[0]?.date !== CONTENT_END_DATE || noteArticles.at(-1)?.date !== CONTENT_START_DATE) {
+    problems.push(`날짜 범위는 ${CONTENT_START_DATE}~${CONTENT_END_DATE}여야 합니다.`);
+  }
+
+  noteArticles.forEach((article) => {
+    const label = `${article.date} / ${article.category} / ${article.title}`;
+    const markdown = toMarkdown(article);
+    const articleTime = utcArticleDate(article.date);
+
+    if (!Number.isFinite(articleTime) || articleTime < startTime || articleTime > endTime) problems.push(`${label}: 날짜가 3년 범위를 벗어납니다.`);
+    if (articleTime > previousTime) problems.push(`${label}: 날짜가 최신순으로 정렬되지 않았습니다.`);
+    previousTime = articleTime;
+    if (!/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(article.code) || article.code.length > 160) problems.push(`${label}: slug 형식이나 길이가 잘못됐습니다.`);
+    if (slugs.has(article.code)) problems.push(`${label}: slug가 중복됩니다.`);
+    if (titles.has(article.title)) problems.push(`${label}: 제목이 중복됩니다.`);
+    if (bodies.has(markdown)) problems.push(`${label}: 본문 전체가 다른 글과 같습니다.`);
+    slugs.add(article.code);
+    titles.add(article.title);
+    bodies.add(markdown);
+    categoryCounts.set(article.category, (categoryCounts.get(article.category) ?? 0) + 1);
+    dateCounts.set(article.date, (dateCounts.get(article.date) ?? 0) + 1);
+
+    if (article.title.length < 18 || article.title.length > 220) problems.push(`${label}: 제목이 지나치게 짧거나 깁니다.`);
+    if (article.summary.length < 70 || article.summary.length > 3000) problems.push(`${label}: 요약이 충분히 구체적이지 않습니다.`);
+    if (article.minutes < 5 || article.minutes > 30) problems.push(`${label}: 읽기 시간이 범위를 벗어납니다.`);
+    if (article.tags.length < 4 || new Set(article.tags).size !== article.tags.length) problems.push(`${label}: tag가 부족하거나 중복됩니다.`);
+    if (article.body.length < 10 || markdown.length < 2_000) problems.push(`${label}: 문제 해결 과정을 설명하기에 본문이 짧습니다.`);
+    const prohibitedMetadata = ["편집" + " 기준", "콘텐츠 " + "편성일"];
+    if (prohibitedMetadata.some((text) => markdown.includes(text))) problems.push(`${label}: 요청에서 제외한 내부 메타 문구가 남아 있습니다.`);
+    if (!/## .*문제|## 처음 보인 문제|## 비교 전에 질문|## 문제가 끝난 뒤/.test(markdown)) problems.push(`${label}: 문제 상황이 없습니다.`);
+    if (!/증거|자료|재현 환경/.test(markdown)) problems.push(`${label}: 증거 수집 과정이 없습니다.`);
+    if (!/원인|가설/.test(markdown)) problems.push(`${label}: 원인 분리 과정이 없습니다.`);
+    if (!/수정|최종 결정|선택 기준/.test(markdown)) problems.push(`${label}: 해결 또는 결정 과정이 없습니다.`);
+    if (!/후보|대안|선택하지 않은/.test(markdown)) problems.push(`${label}: 대안 비교가 없습니다.`);
+    if (!/검증|통과 기준/.test(markdown)) problems.push(`${label}: 검증 기준이 없습니다.`);
+    if (!/재발 방지|다음 당직자|재현 체크리스트/.test(markdown)) problems.push(`${label}: 재발 방지 항목이 없습니다.`);
+    if (!/\]\(https:\/\//.test(markdown)) problems.push(`${label}: 공식 HTTPS 참고 문서가 없습니다.`);
+
+    if (article.tags.includes("Benchmark")) {
+      benchmarkCount += 1;
+      const requirements: Array<[RegExp, string]> = [
+        [/\*\*결과 계약:\*\*/, "동일한 결과 계약"],
+        [/\*\*측정 조건:\*\*/, "입력과 환경 조건"],
+        [/warm-up/i, "warm-up 분리"],
+        [/median/, "중앙값"],
+        [/p95/, "긴 꼬리 지연"],
+        [/runtime version/, "runtime version"],
+        [/```(?:js|python|java|sql|tsx|ts)/, "재현 코드"],
+      ];
+      for (const [pattern, requirement] of requirements) {
+        if (!pattern.test(markdown)) problems.push(`${label}: 성능 비교에 ${requirement}이(가) 없습니다.`);
+      }
+    }
+  });
+
+  const counts = [...categoryCounts.values()];
+  if (counts.length !== 23 || new Set(counts).size < 5 || Math.max(...counts) - Math.min(...counts) < 5) {
+    problems.push("23개 기술 분야가 지나치게 균등하거나 일부 분야가 빠졌습니다.");
+  }
+
+  const rangeDayCount = Math.round((endTime - startTime) / day) + 1;
+  const dailyCounts = [...dateCounts.values()];
+  if (dateCounts.size >= rangeDayCount || !dailyCounts.some((count) => count > 1) || Math.max(...dailyCounts) > 3) {
+    problems.push("게시일에는 글이 없는 날과 여러 편인 날이 함께 있어야 하며 하루 최대 3편이어야 합니다.");
+  }
+  if (benchmarkCount < 20) {
+    problems.push(`언어·프레임워크별 성능 비교 글이 부족합니다 (${benchmarkCount}편).`);
+  }
+
+  if (problems.length > 0) {
+    throw new Error(`개발 노트 원본 검사에서 ${problems.length}개 문제를 찾았습니다.\n- ${problems.join("\n- ")}`);
+  }
+}
+
 function toMarkdown(article: Article) {
   return article.body.join("\n\n");
 }
@@ -237,6 +339,8 @@ async function main() {
 
   validateLessonSource();
   console.log(`강좌 원본 ${lessons.length}개 검사를 통과했습니다.`);
+  validateArticleSource();
+  console.log(`개발 노트 원본 ${noteArticles.length}편 검사를 통과했습니다 (${CONTENT_START_DATE}~${CONTENT_END_DATE}).`);
 
   identifier(appUser, "DATABASE_USER");
   const database = identifier(databaseName, "DATABASE_NAME");
