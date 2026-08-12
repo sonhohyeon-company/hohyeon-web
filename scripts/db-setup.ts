@@ -185,6 +185,7 @@ function validateArticleSource() {
   const focuses = new Set<string>();
   const categoryCounts = new Map<string, number>();
   const angleCounts = new Map<string, number>();
+  const headingPatterns = new Map<string, Set<string>>();
   const dateCounts = new Map<string, number>();
   const day = 24 * 60 * 60 * 1_000;
   const startTime = utcArticleDate(CONTENT_START_DATE);
@@ -217,14 +218,17 @@ function validateArticleSource() {
     focuses.add(`${article.category}\u0000${article.focus}`);
     categoryCounts.set(article.category, (categoryCounts.get(article.category) ?? 0) + 1);
     angleCounts.set(article.angle, (angleCounts.get(article.angle) ?? 0) + 1);
+    const headingPattern = article.body.map((section) => section.split("\n", 1)[0]).join(" | ");
+    if (!headingPatterns.has(article.angle)) headingPatterns.set(article.angle, new Set());
+    headingPatterns.get(article.angle)?.add(headingPattern);
     dateCounts.set(article.date, (dateCounts.get(article.date) ?? 0) + 1);
 
     if (article.title.length < 10 || article.title.length > 90) problems.push(`${label}: 제목이 지나치게 짧거나 깁니다.`);
     if (article.summary.length < 45 || article.summary.length > 180) problems.push(`${label}: 요약이 충분히 구체적이지 않습니다.`);
     if (article.minutes < 3 || article.minutes > 12) problems.push(`${label}: 읽기 시간이 범위를 벗어납니다.`);
     if (article.tags.length < 4 || new Set(article.tags).size !== article.tags.length) problems.push(`${label}: tag가 부족하거나 중복됩니다.`);
-    if (article.body.length < 6 || article.body.length > 9 || markdown.length < 700 || markdown.length > 4_000) {
-      problems.push(`${label}: 한 주제를 설명하기에 본문 길이나 절 개수가 알맞지 않습니다.`);
+    if (article.body.length < 4 || article.body.length > 5 || markdown.length < 500 || markdown.length > 4_000) {
+      problems.push(`${label}: 개발 노트는 공식 문서를 포함해 4~5개 절과 필요한 설명 길이로 작성해야 합니다.`);
     }
     const focusTerms = article.focus.split(/\s+/).filter((term) => term.length >= 3);
     if (!article.title.includes(article.focus) && !focusTerms.some((term) => article.title.includes(term))) {
@@ -235,13 +239,16 @@ function validateArticleSource() {
     }
     const prohibitedMetadata = ["편집" + " 기준", "콘텐츠 " + "편성일"];
     if (prohibitedMetadata.some((text) => markdown.includes(text))) problems.push(`${label}: 요청에서 제외한 내부 메타 문구가 남아 있습니다.`);
+    if (/## (?:문제를 한 문장으로 고정합니다|재현 조건|첫 번째 증거|원인 후보를 줄이는 순서|수정 범위|수정 확인|재발 방지)/.test(markdown)) {
+      problems.push(`${label}: 삭제하기로 한 8단계 문제 해결 template 제목이 남아 있습니다.`);
+    }
     if (!/\]\(https:\/\//.test(markdown)) problems.push(`${label}: 공식 HTTPS 참고 문서가 없습니다.`);
 
     const angleRequirements: Record<string, Array<[RegExp, string]>> = {
-      concept: [[/다루는 범위/, "설명 범위"], [/핵심 사실/, "주제별 핵심 사실"], [/자주 생기는 오해/, "오해와 한계"]],
-      diagnosis: [[/문제를 한 문장/, "재현할 문제"], [/증거/, "첫 증거"], [/원인 후보/, "원인 분리"], [/수정 확인/, "수정 검증"]],
-      practice: [[/적용 전에/, "적용 계약"], [/적용 순서/, "적용 순서"], [/구현에서 지킬 경계/, "구현 경계"], [/완료 조건/, "완료 조건"]],
-      verification: [[/검증|비교하려는 질문|첫 bad/, "검증 대상"], [/기준|계약|완료/, "판정 기준"]],
+      concept: [[/확인|자료|점검|기준|결정/, "실제 확인 범위"], [/오해|기억|선택|일반화|경계|조건|memory leak/, "적용 경계"]],
+      diagnosis: [[/문제|상황|증상|어긋나는/, "문제 상황"], [/확인|원인|자료|판정/, "원인 확인"], [/수정|바꾼|정상|다시 시작/, "수정과 검증"]],
+      practice: [[/목표|바꾸려는|사용|대응|준비|계약/, "작업 목적"], [/순서|흐름|변경|준비|적용|실행|자료|확인/, "작업 흐름"]],
+      verification: [[/검증|판정|비교 질문|첫 bad|기능과 비용/, "검증 대상"], [/기준|결정|완료|통과|결과/, "판정 기준"]],
     };
     const requirements = angleRequirements[article.angle];
     const isGitBisect = article.category === "Git" && article.focus === "bisect 회귀 탐색";
@@ -278,8 +285,8 @@ function validateArticleSource() {
           [/```sql/, "재현 SQL"],
         ]
         : [
-          [/## 결과 계약/, "동일한 결과 계약"],
-          [/## 입력과 실행 환경/, "입력과 환경 조건"],
+          [/## 비교 질문과 같은 결과/, "동일한 결과 계약"],
+          [/## 재현 방법/, "입력과 환경 조건"],
           [/warm-up|timeit\.repeat|JMH/i, "runtime에 맞는 반복 측정"],
           [/median|p95|최솟값|min/, "측정값 해석 기준"],
           [/runtime version/, "runtime version"],
@@ -306,6 +313,7 @@ function validateArticleSource() {
   }
   for (const angle of ["concept", "diagnosis", "practice", "verification"]) {
     if ((angleCounts.get(angle) ?? 0) < 150) problems.push(`${angle} 관점의 글이 지나치게 적습니다.`);
+    if ((headingPatterns.get(angle)?.size ?? 0) < 3) problems.push(`${angle} 글의 제목 구조가 하나의 template처럼 반복됩니다.`);
   }
 
   const rangeDayCount = Math.round((endTime - startTime) / day) + 1;
@@ -370,6 +378,47 @@ function validateArticleSource() {
   }
   if (/checksum|thermal|dependency lockfile|commit SHA|성공 화면 한 번|SELECT \*는 무조건 느리/i.test(selectStarMarkdown)) {
     problems.push("SELECT * 글에 SQL 비교와 무관하거나 잘못 일반화한 측정 문구가 다시 섞였습니다.");
+  }
+
+  const outOfMemoryArticles = noteArticles.filter((article) => article.category === "Java" && article.focus === "OutOfMemoryError");
+  const expectedOutOfMemoryTitles = new Set([
+    "Java OutOfMemoryError가 모두 메모리 누수는 아닌 이유",
+    "Java OutOfMemoryError 문제, 어디부터 확인할까",
+    "Java OutOfMemoryError 진단 자료를 미리 준비하는 법",
+    "Java OutOfMemoryError 수정 결과를 확인하는 기준",
+  ]);
+  if (outOfMemoryArticles.length !== 4 || outOfMemoryArticles.some((article) => !expectedOutOfMemoryTitles.has(article.title))) {
+    problems.push("Java OutOfMemoryError는 개념·진단 자료 준비·문제 확인·수정 검증 네 편으로 정확히 분리되어야 합니다.");
+  }
+  const outOfMemoryMarkdown = outOfMemoryArticles.map(toMarkdown).join("\n");
+  for (const [pattern, requirement] of [
+    [/detail message/, "오류 detail message 확인"],
+    [/memory leak.*단정하지|모두 memory leak은 아닙니다/, "OOME와 memory leak 구분"],
+    [/Metaspace/, "Metaspace 구분"],
+    [/Direct buffer memory/, "direct buffer 구분"],
+    [/unable to create native thread/, "thread 생성 실패 구분"],
+    [/thread는 memory 영역이 아니라/, "thread를 메모리 영역으로 보지 않는 설명"],
+    [/HeapDumpOnOutOfMemoryError/, "heap OOME 자료 준비"],
+    [/Native Memory Tracking/, "JVM native memory 자료 준비"],
+  ] as Array<[RegExp, string]>) {
+    if (!pattern.test(outOfMemoryMarkdown)) problems.push(`Java OutOfMemoryError 글에 ${requirement}이(가) 없습니다.`);
+  }
+  if (/native thread 같은 서로 다른 영역|native thread.*메모리 영역|message와 native memory를 구분/.test(outOfMemoryMarkdown)) {
+    problems.push("Java OutOfMemoryError 글이 thread 생성 실패를 메모리 영역처럼 다시 설명합니다.");
+  }
+
+  const rollbackArticles = noteArticles.filter((article) => article.category === "Spring Boot" && article.focus === "트랜잭션 rollback 오해");
+  const rollbackMarkdown = rollbackArticles.map(toMarkdown).join("\n");
+  for (const [pattern, requirement] of [
+    [/RuntimeException/, "기본 unchecked exception 규칙"],
+    [/`Error`/, "기본 Error rollback 규칙"],
+    [/checked exception/, "checked exception 기본 동작"],
+    [/6\.2 이상/, "전역 기본 rollback 규칙의 version 범위"],
+  ] as Array<[RegExp, string]>) {
+    if (!pattern.test(rollbackMarkdown)) problems.push(`Spring rollback 글에 ${requirement}이(가) 없습니다.`);
+  }
+  if (/lost update|idempotency key|retry 폭풍/.test(rollbackMarkdown)) {
+    problems.push("Spring rollback 규칙 글에 일반 동시성 문제 해결 문구가 섞였습니다.");
   }
 
   const benchmarkContracts: Array<{

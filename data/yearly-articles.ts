@@ -44,15 +44,6 @@ type PerformanceProfile = {
   reference: [string, string];
 };
 
-type TopicGuidance = {
-  tag: string;
-  symptom: string;
-  evidence: string;
-  action: string;
-  pitfall: string;
-  verification: string;
-};
-
 const domains: Domain[] = [
   domain("웹개발", "web", "브라우저, CDN, 프록시, 애플리케이션과 데이터 저장소가 연결된 전체 요청 경로", "요청 ID로 navigation timing, HTTP 상태, upstream 시간과 서버 trace를 같은 시간축에 놓는다", "실패 경계를 먼저 확정하고 가장 안쪽 원인을 수정한 뒤 timeout과 재시도 예산을 바깥 계층까지 맞춘다", "실사용자 지표와 부하 테스트에서 p50/p95/p99, 오류율, 처리량과 자원 포화를 함께 비교한다", "MDN Web Docs", "https://developer.mozilla.org/docs/Web", ["느린 첫 화면과 Core Web Vitals", "브라우저 캐시와 CDN 캐시 불일치", "CORS preflight 실패", "쿠키 SameSite와 세션 유실", "대용량 업로드 중단", "API 재시도와 중복 요청", "WebSocket 연결 끊김", "파일 다운로드 메모리 급증", "클라이언트 오류 수집", "접근성 회귀", "검색엔진 색인 누락", "HTTP 압축과 CPU 비용", "서드파티 스크립트 병목", "프런트와 API 버전 불일치", "오프라인과 불안정 네트워크", "점진적 배포와 호환성"]),
   domain("Docker", "docker", "호스트 커널을 공유하고 namespace와 cgroup으로 격리된 컨테이너 실행 환경", "컨테이너 로그만 보지 않고 inspect, events, stats, health 상태와 호스트 커널 로그를 함께 확인한다", "이미지를 불변 산출물로 만들고 CPU·메모리·PID·파일 크기 제한과 정상 종료 정책을 배포 명세에 둔다", "동일 이미지로 재현한 뒤 health, 종료 신호, 볼륨 영속성, 제한 도달 시 동작과 롤백을 검증한다", "Docker Docs", "https://docs.docker.com/reference/", ["컨테이너 OOMKilled", "이미지 용량 증가", "빌드 캐시 오염", "볼륨 권한 오류", "컨테이너 DNS 실패", "포트 충돌", "헬스체크 오판", "SIGTERM 정상 종료 실패", "로그 파일 디스크 고갈", "root 사용자 실행 위험", "비밀값 이미지 포함", "멀티스테이지 빌드", "Compose 의존 서비스 준비", "네트워크 격리", "아키텍처 amd64 arm64 차이", "무중단 이미지 교체"]),
@@ -793,13 +784,20 @@ function shuffled<T>(items: readonly T[], seed: number) {
   return result;
 }
 
-function withParticle(value: string, consonant: string, vowel: string) {
-  const last = value.charCodeAt(value.length - 1);
-  const hasBatchim = last >= 0xac00 && last <= 0xd7a3 ? (last - 0xac00) % 28 !== 0 : false;
-  return `${value}${hasBatchim ? consonant : vowel}`;
+function isProblemTopic(topic: string) {
+  return /오류|실패|누락|유실|오염|고갈|누수|급증|증가|지연|느린|병목|포화|충돌|불일치|오해|오용|오판|오탐|오매칭|미작동|위험|우회|무한|회귀|정지|끊김|깨짐|고착|노출|불안정|진동|eviction|overflow|404|deadlock|starvation|OutOfMemoryError|OOMKilled|502|504|413|ECONNRESET|socket hang up/i.test(topic);
 }
 
 function titleFor(category: string, topic: string, angle: NoteAngle, index: number) {
+  if (category === "Java" && topic === "OutOfMemoryError") {
+    return {
+      concept: "Java OutOfMemoryError가 모두 메모리 누수는 아닌 이유",
+      diagnosis: "Java OutOfMemoryError 문제, 어디부터 확인할까",
+      practice: "Java OutOfMemoryError 진단 자료를 미리 준비하는 법",
+      verification: "Java OutOfMemoryError 수정 결과를 확인하는 기준",
+    }[angle];
+  }
+
   if (category === "Git" && topic === "bisect 회귀 탐색") {
     return {
       concept: "Git bisect는 어떤 커밋 범위를 탐색할까",
@@ -832,19 +830,33 @@ function titleFor(category: string, topic: string, angle: NoteAngle, index: numb
     diagnosis: [
       `${category} ${topic} 문제, 어디부터 확인할까`,
       `${category} ${topic}: 원인을 좁히는 순서`,
-      `${category}: ${withParticle(topic, "이", "가")} 예상과 다를 때 확인할 것`,
+      `${category}: ${topic} 결과가 예상과 다를 때 확인할 것`,
     ],
     practice: [
-      `${category} ${topic}, 안전하게 적용하는 순서`,
-      `${category} ${topic}: 실제 작업 전에 확인할 것`,
-      `${category}: ${withParticle(topic, "을", "를")} 적용할 때 놓치기 쉬운 부분`,
+      `${category} ${topic}, 실제로 다룰 때 확인할 순서`,
+      `${category} ${topic}: 작업 전에 확인할 것`,
+      `${category}: ${topic} 작업에서 놓치기 쉬운 부분`,
     ],
     verification: [
       `${category} ${topic}, 완료를 판단하는 검증 기준`,
       `${category} ${topic}: 정상·경계·실패 조건 확인하기`,
-      `${category}: ${withParticle(topic, "이", "가")} 제대로 동작하는지 검증하는 법`,
+      `${category}: ${topic} 동작을 검증하는 법`,
     ],
   };
+  if (isProblemTopic(topic) && angle === "practice") {
+    return [
+      `${category} ${topic}, 실제 대응 순서`,
+      `${category} ${topic}: 수정 전에 준비할 것`,
+      `${category}: ${topic} 증상을 줄일 때 놓치기 쉬운 부분`,
+    ][index % 3];
+  }
+  if (isProblemTopic(topic) && angle === "verification") {
+    return [
+      `${category} ${topic}, 수정 결과를 확인하는 기준`,
+      `${category} ${topic}: 정상화 여부를 판단하는 법`,
+      `${category}: ${topic} 재발 여부를 검증하는 방법`,
+    ][index % 3];
+  }
   return variants[angle][index % variants[angle].length];
 }
 
@@ -858,73 +870,8 @@ function comparisonTable(profile: PerformanceProfile) {
   ].join("\n");
 }
 
-function guidanceFor(category: string, topic: string): TopicGuidance {
-  const concern = concernFor(category, topic);
-  const signals: Record<string, string> = {
-    Memory: `작업을 마친 뒤에도 ${topic} 관련 heap·RSS 기준선이 계속 높아지거나 입력 크기에 비해 allocation이 빠르게 늘어납니다.`,
-    Performance: `${topic} 전후로 같은 입력의 실행 시간이나 처리량이 달라집니다. 평균 하나보다 입력 크기별 분포와 느린 구간을 구분해야 합니다.`,
-    "Loop Safety": `${withParticle(topic, "이", "가")} 끝나지 않거나 입력이 커질수록 반복 횟수·출력량·대기 작업이 제한 없이 증가합니다.`,
-    Concurrency: `${withParticle(topic, "이", "가")} 단일 실행에서는 정상인데 동시에 실행하면 중복 결과, lost update 또는 lock wait가 나타납니다.`,
-    Caching: `${topic} 이후 저장소의 최신 값과 화면·API 응답이 다르거나 요청을 처리한 instance에 따라 값이 달라집니다.`,
-    Security: `${topic}의 정상 경로는 막혀 있어도 URL·식별자·요청 body를 직접 바꾸면 같은 작업이 처리됩니다.`,
-    Delivery: `${topic} 이후 새 version에서만 실패하거나 새·구 version이 함께 동작할 때 결과가 달라집니다.`,
-    Networking: `${withParticle(topic, "이", "가")} 모두 같은 오류처럼 보여도 DNS, 연결, TLS, proxy와 application 중 실패한 구간이 요청마다 다를 수 있습니다.`,
-    Reliability: `${topic}의 기대 결과와 실제 결과가 특정 입력·상태·실행 순서에서 달라집니다.`,
-    Accessibility: `${withParticle(topic, "이", "가")} 화면에서는 자연스러워 보여도 keyboard나 assistive technology에서는 이름·관계·순서가 전달되지 않을 수 있습니다.`,
-    "HTML Semantics": `${topic}에서 browser가 원본 markup을 보정하거나 요소의 기본 동작이 의도와 다르게 작동할 수 있습니다.`,
-    "CSS Layout": `${topic}이 특정 viewport, 긴 콘텐츠 또는 확대 조건에서만 잘리거나 겹치고 예상하지 않은 scroll을 만들 수 있습니다.`,
-    "UI State": `${withParticle(topic, "이", "가")} 첫 render에서는 정상이어도 연속 update, 느린 응답이나 unmount 뒤에 오래된 state·중복 작업을 남길 수 있습니다.`,
-    "Git History": `${topic} 뒤 working tree, index 또는 commit graph가 예상과 다르거나 다른 clone에서 같은 history가 재현되지 않을 수 있습니다.`,
-    "Resource Lifecycle": `${topic} 뒤에도 file·socket·timer·listener 같은 자원이 닫히지 않아 반복 실행에서 handle 수가 계속 늘어날 수 있습니다.`,
-    "Dependency Graph": `${topic} 때문에 build가 dependency를 해결하지 못하거나 module 초기화 순서에 따라 값이 달라질 수 있습니다.`,
-    "Data Correctness": `${topic}의 결과가 NULL·중복·정렬·동시 실행 조건에서 기대한 행과 다르거나 데이터가 불완전하게 반영될 수 있습니다.`,
-  };
-  const evidence: Record<string, string> = {
-    Memory: "작업 전·중·후의 heap, RSS와 allocation을 나누고 작업 종료 뒤에도 남은 참조나 handle을 확인합니다.",
-    Performance: "같은 결과를 만드는 입력을 고정하고 실행 시간, 처리량과 가장 큰 CPU·I/O 구간을 profiler 또는 실행 계획에서 확인합니다.",
-    "Loop Safety": "종료되는 입력과 종료되지 않는 최소 입력에서 반복 수, 경과 시간, 출력량과 취소 뒤 남은 작업을 비교합니다.",
-    Concurrency: "두 작업을 같은 시점에 시작해 transaction·lock 순서, 중복 요청 식별자와 최종 상태를 기록합니다.",
-    Caching: "원본 저장소와 browser·CDN·server cache 응답을 차례로 비교하고 cache key, TTL, tag와 응답 instance를 기록합니다.",
-    Security: "미로그인, 권한 부족, 다른 소유자, 만료된 인증 정보와 변조 입력을 각각 보내 status와 side effect를 확인합니다.",
-    Delivery: "source commit, artifact digest, configuration과 schema version을 분리해 실패한 조합을 찾습니다.",
-    Networking: "DNS, connect, TLS, upstream header와 response 시간을 나눠 어느 구간에서 실패했는지 확인합니다.",
-    Reliability: "정상 입력 하나와 실패 입력 하나에서 달라지는 값만 기록하고, 한 번에 한 조건만 바꿉니다.",
-    Accessibility: "DOM과 접근성 트리에서 이름·역할·상태·관계를 확인하고 keyboard만으로 실제 작업을 끝까지 수행합니다.",
-    "HTML Semantics": "validator 결과, 원본 markup, browser가 만든 DOM과 요소의 기본 click·submit·navigation 동작을 비교합니다.",
-    "CSS Layout": "문제 요소와 containing block의 computed size, overflow, stacking context와 실제 box 경계를 확인합니다.",
-    "UI State": "state를 바꾼 event, render 횟수, effect·watch dependency, network 순서와 cleanup 호출을 같은 재현에서 확인합니다.",
-    "Git History": "현재 branch·HEAD, `git status`, 필요한 `git diff`와 commit parent를 확인해 예상과 달라진 저장소 층을 구분합니다.",
-    "Resource Lifecycle": "작업 전·후의 열린 descriptor, active handle·task와 close·cleanup 호출 여부를 비교합니다.",
-    "Dependency Graph": "build 오류의 dependency chain과 실제 import graph를 확인하고 cycle의 어느 edge가 소유 방향을 거스르는지 찾습니다.",
-    "Data Correctness": "기대 결과 표와 실제 query 결과를 먼저 비교하고 execution plan, rows, lock과 I/O는 별도 증거로 확인합니다.",
-  };
-  const pitfalls: Record<string, string> = {
-    Memory: "메모리 제한만 늘리면 오류 시점은 늦어져도 오래 남는 참조와 무제한 입력은 그대로입니다.",
-    Performance: "한 번의 실행이나 평균값 하나로 결론 내리면 warm-up, 입력 분포와 일시적인 시스템 부하를 실제 차이로 오해할 수 있습니다.",
-    "Loop Safety": "화면의 실행 버튼만 막아도 이미 시작된 worker·Promise·반복 작업은 계속될 수 있습니다.",
-    Concurrency: "실패할 때마다 제한 없이 재시도하면 원래 충돌보다 큰 retry 부하를 만들 수 있습니다.",
-    Caching: "전체 cache 삭제는 잠시 최신 값을 보여도 잘못된 key나 무효화 범위를 찾지 못하게 합니다.",
-    Security: "버튼을 숨기거나 오류 메시지를 바꾸는 것은 server 권한 검사를 대신하지 못합니다.",
-    Delivery: "process가 실행 중이라는 사실만으로 readiness와 핵심 기능이 정상이라고 판단하지 않습니다.",
-    Networking: "가장 바깥 timeout만 늘리면 내부 queue와 열린 연결이 더 오래 남을 수 있습니다.",
-    Reliability: "재시작이나 여러 설정의 동시 변경으로 잠시 정상화된 결과를 원인 수정으로 판단하지 않습니다.",
-    Accessibility: "색이나 mouse hover만으로 정보를 전달하거나 ARIA 속성만 추가해 keyboard 동작과 의미 구조 문제를 덮지 않습니다.",
-    "HTML Semantics": "모든 요소를 `div`와 click handler로 바꾸거나 JavaScript로 browser 기본 동작을 다시 만들지 않습니다.",
-    "CSS Layout": "고정 높이, `overflow: hidden`이나 매우 큰 `z-index`는 일부 화면에서 증상만 숨길 수 있습니다.",
-    "UI State": "dependency를 무작정 제거하거나 memoization으로 update를 막으면 오래된 값과 cleanup 누락을 숨길 수 있습니다.",
-    "Git History": "현재 ref와 변경 파일을 확인하지 않은 채 reset·rebase·force push를 반복하면 복구 기준과 공유 이력을 잃을 수 있습니다.",
-    "Resource Lifecycle": "제한만 늘리거나 경고를 숨겨도 닫히지 않은 자원과 소유권 문제는 남습니다.",
-    "Dependency Graph": "cycle을 숨기기 위한 지연 import는 초기화 순서 문제와 module 경계 오류를 남길 수 있습니다.",
-    "Data Correctness": "결과 정합성을 확인하지 않고 index hint나 timeout만 바꾸면 빠르게 잘못된 결과를 만들 수 있습니다.",
-  };
-  return {
-    tag: concern.tag,
-    symptom: signals[concern.tag] ?? signals.Reliability,
-    evidence: evidence[concern.tag] ?? evidence.Reliability,
-    action: `${withParticle(topic, "은", "는")} 관측된 실패 경계만 수정합니다. ${concern.resolution}`,
-    pitfall: pitfalls[concern.tag] ?? pitfalls.Reliability,
-    verification: `${withParticle(topic, "은", "는")} 수정 전과 같은 입력에서 다시 확인합니다. ${concern.verification}`,
-  };
+function tagFor(category: string, topic: string) {
+  return concernFor(category, topic).tag;
 }
 
 function performanceBody(current: Domain, topic: string, profile: PerformanceProfile) {
@@ -933,58 +880,108 @@ function performanceBody(current: Domain, topic: string, profile: PerformancePro
     ? "`timeit.repeat()` 결과 전체를 보관하고, 작은 코드 조각의 하한을 볼 때는 공식 문서가 안내하는 최솟값도 함께 확인합니다. 서비스 지연을 재는 경우에는 median과 p95를 별도로 기록합니다."
     : "warm-up과 측정 구간을 나누고 여러 번 반복합니다. 서비스 지연은 median과 p95를, 처리량 비교는 단위 시간당 완료 수와 오류율을 함께 기록합니다.";
   return [
-    `## 비교하려는 질문\n\n**${topic}**에서 확인할 질문은 ${profile.question}입니다. 문법 이름만 놓고 빠르다고 단정하지 않고, 실제로 필요한 결과와 입력 조건을 먼저 맞춥니다.`,
-    `## 이 주제의 핵심 사실\n\n${fact}`,
-    `## 결과 계약\n\n${profile.invariant} 결과값, 순서, 오류 처리와 부수 효과가 다르면 같은 성능 비교가 아닙니다.`,
-    `## 입력과 실행 환경\n\n${profile.dataset} runtime version, 운영체제, CPU와 memory 제한도 결과와 함께 기록합니다.${current.category === "SQL" ? " 이 예제의 plan과 문법은 MariaDB 기준이며 다른 DB 제품의 결과로 일반화하지 않습니다." : ""}`,
-    `## 비교 후보\n\n${comparisonTable(profile)}`,
-    `## 재현 코드\n\n${profile.code}`,
-    `## 결과를 읽는 방법\n\n${statistics} CPU time, allocation, RSS·heap, GC, I/O 중 이 작업에 직접 관련된 지표만 선택합니다. ${profile.interpretation}`,
-    `## 채택 기준\n\n측정 차이가 반복 실행의 흔들림보다 작다면 더 단순하고 읽기 쉬운 구현을 선택합니다. 차이가 충분히 크더라도 실제 요청 전체의 지연과 자원 사용이 개선되는지 확인한 뒤 적용합니다.`,
-    referenceSection(current, profile),
+    `## 비교 질문과 같은 결과\n\n**${topic}**에서 확인할 질문은 ${profile.question}입니다. ${profile.invariant} 결과값, 순서, 오류 처리와 부수 효과가 다르면 같은 성능 비교가 아닙니다.`,
+    `## 먼저 알아둘 사실\n\n${fact}`,
+    `## 재현 방법\n\n${profile.dataset} runtime version, 운영체제, CPU와 memory 제한도 결과와 함께 기록합니다.${current.category === "SQL" ? " 이 예제의 plan과 문법은 MariaDB 기준이며 다른 DB 제품의 결과로 일반화하지 않습니다." : ""}\n\n${comparisonTable(profile)}\n\n${profile.code}`,
+    `## 결과를 읽고 결정하는 법\n\n${statistics} CPU time, allocation, RSS·heap, GC, I/O 중 이 작업에 직접 관련된 지표만 선택합니다. ${profile.interpretation}\n\n차이가 반복 실행의 흔들림보다 작다면 더 단순하고 읽기 쉬운 구현을 선택합니다. 차이가 충분히 크더라도 실제 요청 전체의 지연과 자원 사용이 개선되는지 확인한 뒤 적용합니다.`,
+    referenceSection(current, topic, profile),
   ];
 }
 
-function referenceSection(current: Domain, profile?: PerformanceProfile) {
+function referenceScope(category: string) {
+  if (category === "Java") return "현재 JDK/JVM version, 실행 옵션, collector, runtime 환경과 실제 memory 사용 패턴에서 다시 확인합니다.";
+  if (category === "Python") return "현재 Python 구현과 version, dependency, 입력 크기와 실행 환경에서 다시 확인합니다.";
+  if (["DB", "SQL"].includes(category)) return "현재 DB 제품과 version, schema·index·통계 상태, 데이터 분포와 동시 부하에서 다시 확인합니다.";
+  if (["HTML", "CSS", "웹개발"].includes(category)) return "지원하는 browser, viewport, 입력 방식과 실제 network 조건에서 다시 확인합니다.";
+  if (["JavaScript", "Node.js", "React", "Vue", "Next.js", "Nuxt.js", "NestJS"].includes(category)) {
+    return "현재 runtime·framework version, 실제 입력과 요청 흐름에서 다시 확인합니다.";
+  }
+  if (["Git", "GitHub", "GitLab"].includes(category)) return "현재 도구 version, repository 상태, 보호 규칙과 협업 절차에서 다시 확인합니다.";
+  return "현재 version, 실제 적용 설정, 자원 제한과 운영 환경에서 다시 확인합니다.";
+}
+
+function topicReference(category: string, topic: string): [string, string] | undefined {
+  if (category === "Spring Boot" && topic === "트랜잭션 rollback 오해") {
+    return ["Spring Framework: Rolling Back a Declarative Transaction", "https://docs.spring.io/spring-framework/reference/data-access/transaction/declarative/rolling-back.html"];
+  }
+  if (category === "Spring Boot" && topic === "Transactional self invocation") {
+    return ["Spring Framework: Declarative Transaction Implementation", "https://docs.spring.io/spring-framework/reference/data-access/transaction/declarative/tx-decl-explained.html"];
+  }
+  return undefined;
+}
+
+function referenceSection(current: Domain, topic: string, profile?: PerformanceProfile) {
+  const specificReference = topicReference(current.category, topic);
+  const topicReferenceLine = specificReference && specificReference[1] !== current.reference[1]
+    ? `\n- [${specificReference[0]}](${specificReference[1]})`
+    : "";
   const performanceReference = profile
     ? `\n- [${profile.reference[0]}](${profile.reference[1]})`
     : "";
-  return `## 공식 문서와 적용 범위\n\n- [${current.reference[0]}](${current.reference[1]})${performanceReference}\n\n문서와 API의 기본값·권장 방식은 version에 따라 달라질 수 있습니다. 글의 수치를 그대로 복사하지 말고 현재 runtime, hardware와 data 분포에서 재검증합니다.`;
+  return `## 공식 문서와 적용 범위\n\n- [${current.reference[0]}](${current.reference[1]})${topicReferenceLine}${performanceReference}\n\n문서의 기본값과 동작은 version에 따라 달라질 수 있습니다. ${referenceScope(current.category)}`;
+}
+
+function javaOutOfMemoryBody(angle: NoteAngle) {
+  const fact = topicFactFor("Java", "OutOfMemoryError");
+  const references = "## 공식 문서와 적용 범위\n\n- [Oracle Java 26: Troubleshoot Memory Leaks](https://docs.oracle.com/en/java/javase/26/troubleshoot/troubleshooting-memory-leaks.html)\n- [Oracle Java 26: OutOfMemoryError API](https://docs.oracle.com/en/java/javase/26/docs/api/java.base/java/lang/OutOfMemoryError.html)\n\n현재 JDK/JVM version, 실행 옵션, collector, container 제한과 실제 memory 사용 패턴에서 다시 확인합니다.";
+  const bodies: Record<NoteAngle, string[]> = {
+    concept: [
+      `## 오류가 뜻하는 것\n\n${fact}`,
+      "## detail message가 먼저인 이유\n\n`Java heap space`, `GC overhead limit exceeded`, `Metaspace`, `Compressed class space`, `Direct buffer memory`, `unable to create native thread`는 같은 조치로 해결하는 오류가 아닙니다. 예외의 detail message와 JVM·OS 상태를 함께 봐야 어느 allocation 또는 resource가 실패했는지 구분할 수 있습니다.",
+      "## 모두 memory leak은 아닙니다\n\n`Java heap space`도 heap 상한이 workload에 비해 작은 경우, 한 번에 지나치게 큰 객체를 만든 경우, 객체 참조가 계속 남는 경우에 모두 나타날 수 있습니다. GC 뒤 live set이 안정적으로 증가하는지 확인하기 전에는 leak으로 단정하지 않습니다.",
+      "## 처음 내릴 결정\n\nheap 문제라면 GC log·class histogram·heap dump를, JVM 내부 native memory라면 Native Memory Tracking과 OS 지표를, thread 생성 실패라면 thread 수·stack 크기·process 제한을 우선 확인합니다. thread는 memory 영역이 아니라 생성에 native resource가 필요한 실행 단위라는 점을 구분합니다.",
+      references,
+    ],
+    diagnosis: [
+      "## 문제\n\n어떤 요청·batch·입력에서 OOME가 발생했고 기대한 처리량과 실제 종료 상태가 무엇인지 적습니다. 오류 직전 재시작이나 설정 변경이 있었다면 함께 기록하되, OOME라는 이름만으로 memory leak을 결론 내리지 않습니다.",
+      `## 먼저 확인할 사실\n\n${fact}`,
+      "## 확인 순서\n\n먼저 OOME의 전체 detail message, JDK/JVM version, 실제 실행 옵션, container·OS 제한과 발생 시각을 확보합니다. `Java heap space`라면 GC 뒤 live set과 객체 보유 경로를, `Metaspace`라면 class 수와 class loader 수명을, `Direct buffer memory`라면 direct buffer 사용과 상한을 봅니다. `unable to create native thread`라면 thread dump, thread 수, stack 크기와 OS process·thread 제한을 확인합니다. 현재 가설과 직접 연결되지 않는 지표는 한꺼번에 모으지 않습니다.",
+      "## 수정과 검증\n\n오래 남는 참조, 무제한 queue·입력, class loader 수명, direct buffer 정리, 과도한 thread 생성처럼 증거로 확인된 경계만 수정합니다. heap을 무작정 늘리거나 process를 재시작해 오류 시점이 늦어진 것을 해결로 보지 않습니다. 같은 실패 workload에서 OOME가 사라지고 처리량·지연·GC 뒤 live set과 전체 RSS가 허용 범위에 머무는지 확인합니다.",
+      references,
+    ],
+    practice: [
+      "## 준비할 목적\n\nOOME가 난 뒤 자료를 찾기 시작하면 process 종료와 함께 중요한 상태를 잃을 수 있습니다. 서비스가 다루는 memory 영역과 container 한도를 먼저 적고, 민감정보와 disk 여유를 고려해 수집 위치와 보존 기간을 정합니다.",
+      `## 알아둘 사실\n\n${fact}`,
+      "## heap 자료 준비\n\n`-XX:+HeapDumpOnOutOfMemoryError`는 Java heap 고갈로 발생한 OOME의 heap dump를 남기는 옵션입니다. 모든 종류의 OOME를 설명하는 자료는 아니며 dump에는 사용자 데이터가 포함될 수 있습니다. 저장 공간, 접근 권한과 반출 절차를 함께 준비합니다.",
+      "## native memory와 thread 자료 준비\n\nNative Memory Tracking은 시작 시 활성화해야 하며 JVM 내부 native allocation을 분류하지만 JNI 등 JVM 밖의 모든 native allocation을 추적하지는 않습니다. 주기적인 RSS·thread 수, JVM 옵션과 container limit을 함께 남겨야 `jcmd VM.native_memory` 결과와 OS 관측을 연결할 수 있습니다.",
+      references,
+    ],
+    verification: [
+      "## 검증할 결과\n\n수정 전 OOME를 만들었던 입력과 부하를 그대로 사용하고, 기존 정상 workload도 함께 실행합니다. 오류가 한 번 사라진 것보다 같은 처리량을 유지하면서 해당 resource가 안정되는지가 기준입니다.",
+      `## 원인별로 볼 값\n\n${fact} heap 문제는 GC 뒤 live set·allocation rate와 객체 보유 경로를, Metaspace 문제는 loaded class와 class loader 수명을, direct memory 문제는 direct buffer와 전체 RSS를 봅니다. thread 생성 실패는 thread 수·stack 크기·OS 제한을 확인합니다.`,
+      "## 통과 기준\n\n충분한 반복 시간 동안 OOME가 재발하지 않고 memory 사용이 정한 상한 안에서 안정돼야 합니다. 단순히 `-Xmx`를 늘려 실패 시점만 늦춘 경우나 처리량이 크게 줄어 allocation 자체가 사라진 경우는 같은 조건의 해결로 보지 않습니다.",
+      "## 남겨 둘 회귀 점검\n\n가장 작은 실패 입력, runtime 옵션과 기대하는 memory 상한을 자동 test 또는 부하 점검으로 남깁니다. JDK, collector, container limit이나 workload가 바뀌면 같은 기준을 다시 측정합니다.",
+      references,
+    ],
+  };
+  return bodies[angle];
 }
 
 function gitBisectBody(angle: NoteAngle) {
   const reference = "## 공식 문서\n\n- [Git bisect 공식 문서](https://git-scm.com/docs/git-bisect)";
   const bodies: Record<NoteAngle, string[]> = {
     concept: [
-      "## 무엇을 찾는 명령인가\n\n`git bisect`는 정상으로 확인된 커밋과 문제가 재현되는 커밋 사이에서 회귀를 처음 만든 후보를 찾습니다. index나 remote 설정을 탐색하는 기능이 아니라, **good과 bad 사이의 커밋 범위**를 같은 판정 기준으로 반복 검사하는 기능입니다.",
-      "## 시작 전에 필요한 두 지점\n\n`good`은 문제가 없다고 확인한 과거 커밋이고 `bad`는 같은 문제가 재현되는 커밋입니다. 두 지점에서 실행 환경과 테스트 방법이 같아야 합니다. 판정 기준이 중간에 바뀌면 이분 탐색 결과를 신뢰할 수 없습니다.",
-      "## 기본 흐름\n\n```bash\ngit bisect start\ngit bisect bad HEAD\ngit bisect good v1.4.0\n# Git이 선택한 커밋을 검사한 뒤\ngit bisect good   # 정상일 때\ngit bisect bad    # 문제가 있을 때\ngit bisect reset\n```",
-      "## 결과가 의미하는 것\n\nGit은 남은 후보를 줄여 가며 첫 bad 후보를 제시합니다. 이 결과는 테스트가 안정적이고 회귀가 good에서 bad 방향으로 일관되게 존재한다는 가정 위에 있습니다. 간헐적으로 실패하는 테스트나 중간에 사라졌다 다시 생긴 문제라면 한 번의 결과로 원인을 확정하지 않습니다.",
-      "## 기억할 점\n\n- 조사 전에 작업 중인 변경을 안전하게 보관합니다.\n- 모든 후보 커밋을 같은 명령과 입력으로 판정합니다.\n- 조사를 마치면 `git bisect reset`으로 원래 위치로 돌아갑니다.",
+      "## 무엇을 찾는 명령인가\n\n`git bisect`는 정상으로 확인한 `good` 커밋과 문제가 재현되는 `bad` 커밋 사이에서 첫 bad 후보를 찾습니다. index나 remote 설정이 아니라 **커밋 범위**를 같은 기준으로 반복 검사합니다.",
+      "## 기본 흐름\n\n```bash\ngit bisect start\ngit bisect bad HEAD\ngit bisect good v1.4.0\n# 선택된 커밋을 검사한 뒤\ngit bisect good   # 정상\ngit bisect bad    # 회귀\ngit bisect reset\n```\n\n두 끝점에서 실행 환경과 판정 방법이 같아야 합니다. 조사 전에는 작업 중인 변경도 안전하게 보관합니다.",
+      "## 결과를 해석할 때\n\nGit이 제시한 커밋은 판정 테스트를 기준으로 한 첫 bad 후보입니다. 테스트가 간헐적으로 실패하거나 회귀가 중간에 사라졌다 다시 생기면 한 번의 결과로 원인을 확정할 수 없습니다.",
       reference,
     ],
     diagnosis: [
-      "## 엉뚱한 커밋이 나온 것처럼 보이는 이유\n\n가장 흔한 원인은 good·bad 방향을 반대로 지정했거나 판정 테스트가 간헐적으로 실패한 경우입니다. 후보 커밋마다 dependency나 test fixture가 달라 같은 테스트를 실행하지 못한 경우도 결과를 흐립니다.",
-      "## 판정 기준부터 다시 확인합니다\n\n기능 회귀라면 같은 입력에서 기대 결과가 맞는지로 판정합니다. 성능 회귀라면 한 번의 실행 시간이 아니라 반복 측정의 흔들림보다 큰 threshold를 먼저 정합니다. 기능 결과와 오류 동작이 다른 구현을 단순히 속도로만 good·bad 처리하지 않습니다.",
-      "## 검사할 수 없는 커밋\n\n현재 커밋이 빌드되지 않아 회귀 여부를 판단할 수 없다면 무조건 bad로 표시하지 않습니다. 수동 조사에서는 `git bisect skip`, 자동화 스크립트에서는 종료 코드 `125`를 사용합니다. skip이 연속되면 Git이 첫 bad 커밋을 하나로 좁히지 못할 수 있습니다.",
-      "## 기록을 확인하는 방법\n\n```bash\ngit bisect log\n# 잘못 표시했다면 세션을 초기화하거나 기록을 수정해 다시 시작합니다.\ngit bisect reset\n```\n\n`git bisect log`는 현재 bisect 세션에서 어떤 커밋을 good·bad·skip으로 표시했는지 확인하는 명령입니다. 일반적인 이력 조사 명령을 필수 절차처럼 섞지 않습니다.",
-      "## 다시 실행할 조건\n\n같은 커밋을 여러 번 검사해 결과가 바뀐다면 먼저 테스트의 비결정성을 해결합니다. good과 bad 양 끝에서도 동일한 명령으로 기대한 결과가 나오는지 확인한 뒤 bisect를 다시 시작합니다.",
+      "## 결과가 어긋나는 흔한 이유\n\ngood·bad 방향을 반대로 지정했거나 판정 테스트가 간헐적으로 실패하면 엉뚱한 커밋처럼 보일 수 있습니다. 후보마다 dependency나 fixture가 달라 같은 검사를 실행하지 못한 경우도 먼저 구분합니다.",
+      "## 판정 기준과 skip\n\n기능 회귀는 같은 입력의 기대 결과로, 성능 회귀는 정상 구간의 흔들림을 넘는 threshold로 판정합니다. 빌드 불가처럼 현재 커밋을 검사할 수 없을 때는 수동으로 `git bisect skip`, 자동화에서는 종료 코드 `125`를 사용합니다. 검사 불가를 bad와 같은 뜻으로 처리하지 않습니다.",
+      "## 다시 시작하기 전에\n\n`git bisect log`로 good·bad·skip 기록을 확인합니다. 같은 커밋의 결과가 실행할 때마다 바뀐다면 테스트의 비결정성을 먼저 해결하고, 양 끝점도 동일한 명령으로 다시 확인한 뒤 `git bisect reset` 후 시작합니다.",
       reference,
     ],
     practice: [
-      "## 자동화할 테스트의 계약\n\n`git bisect run`에 전달하는 명령은 현재 커밋이 정상이면 `0`, 회귀가 있으면 `1`부터 `127` 사이의 값 중 `125`를 제외한 값을 반환해야 합니다. 현재 커밋을 검사할 수 없을 때만 `125`를 반환합니다.",
-      "## 판정 스크립트 예시\n\n스크립트는 저장소 밖에 두면 후보 커밋을 이동할 때 파일이 함께 바뀌는 일을 피할 수 있습니다.\n\n```sh\n#!/bin/sh\nnpm ci || exit 125\nnpm test -- --runInBand\n```\n\n이 예시에서는 설치·빌드 자체가 불가능한 커밋을 skip하고, test 성공은 good, test 실패는 bad로 전달합니다. 프로젝트의 test 명령과 설치 정책에 맞게 바꿔야 합니다.",
-      "## 자동 탐색 실행\n\n```bash\ngit bisect start\ngit bisect bad HEAD\ngit bisect good v1.4.0\ngit bisect run ../verify-regression.sh\ngit bisect reset\n```",
-      "## 성능 회귀라면\n\n판정 스크립트 안에서 warm-up과 반복 측정을 수행하고, 정상 커밋의 흔들림을 넘는 기준을 사용합니다. 100ms와 101ms처럼 noise 범위의 차이를 곧바로 good·bad로 나누면 잘못된 커밋이 선택될 수 있습니다.",
-      "## 자동화에서 피할 것\n\n- 외부 API 상태처럼 커밋과 무관한 값으로 판정하지 않습니다.\n- test 실패와 build 불가를 같은 종료 코드로 처리하지 않습니다.\n- 생성 파일과 dependency cache가 다음 커밋의 판정에 남지 않게 합니다.",
+      "## 판정 명령의 계약\n\n`git bisect run`에 전달한 명령은 정상이면 `0`, 회귀면 `1`~`127` 중 `125`가 아닌 값을 반환합니다. 현재 커밋을 검사할 수 없을 때만 `125`를 사용합니다.",
+      "## 스크립트와 실행\n\n```sh\n#!/bin/sh\nnpm ci || exit 125\nnpm test -- --runInBand\n```\n\n```bash\ngit bisect start\ngit bisect bad HEAD\ngit bisect good v1.4.0\ngit bisect run ../verify-regression.sh\ngit bisect reset\n```\n\n스크립트를 저장소 밖에 두면 후보 커밋을 이동할 때 판정 코드가 함께 바뀌는 일을 피할 수 있습니다.",
+      "## 흔들리는 테스트 다루기\n\n성능 회귀는 warm-up과 반복 측정을 포함하고 정상 구간의 noise보다 큰 기준을 사용합니다. 외부 API 상태로 판정하거나 test 실패와 build 불가를 같은 종료 코드로 처리하지 않으며, 생성 파일과 dependency cache가 다음 후보에 남지 않게 합니다.",
       reference,
     ],
     verification: [
-      "## 첫 bad 커밋을 바로 원인으로 확정하지 않습니다\n\n`git bisect`가 제시한 커밋은 판정 테스트를 기준으로 한 첫 bad 후보입니다. 커밋 설명만 읽고 결론 내리지 말고 해당 커밋과 바로 이전 부모에서 같은 테스트를 다시 실행합니다.",
-      "## 후보와 부모를 비교합니다\n\n```bash\ngit show --stat <first-bad-commit>\ngit switch --detach <first-bad-commit>^\n../verify-regression.sh\ngit switch --detach <first-bad-commit>\n../verify-regression.sh\n```\n\nmerge commit이라면 부모가 둘 이상일 수 있으므로 어떤 부모 경로와 비교할지 먼저 정합니다.",
-      "## 변경 일부를 확인합니다\n\n후보 커밋이 여러 변경을 포함하면 회귀와 관련된 부분을 작은 테스트로 분리합니다. 가능하다면 문제 변경만 되돌렸을 때 실패가 사라지는지 확인해 상관관계와 원인을 구분합니다.",
-      "## 세션을 종료합니다\n\n검증 자료를 남긴 뒤 `git bisect reset`으로 조사 전 브랜치와 커밋으로 돌아갑니다. bisect 도중 생성된 파일이나 설치한 dependency가 작업 트리에 남았는지도 확인합니다.",
-      "## 완료 기준\n\n- good 부모에서는 테스트가 반복해서 통과합니다.\n- first bad에서는 같은 테스트가 반복해서 실패합니다.\n- 변경을 되돌리거나 수정하면 실패가 사라집니다.\n- 검사할 수 없는 커밋을 skip했다면 결과의 모호성을 기록합니다.",
+      "## 첫 bad 후보와 부모 비교\n\n`git bisect` 결과는 원인 확정이 아니라 첫 bad 후보입니다.\n\n```bash\ngit switch --detach <first-bad-commit>^\n../verify-regression.sh\ngit switch --detach <first-bad-commit>\n../verify-regression.sh\n```\n\nmerge commit은 부모가 둘 이상이므로 비교할 부모 경로를 먼저 정합니다.",
+      "## 원인 변경 좁히기\n\n후보가 여러 변경을 포함하면 회귀와 관련된 부분을 작은 테스트로 분리합니다. 문제 변경만 되돌렸을 때 실패가 사라지는지도 확인해 상관관계와 원인을 구분합니다.",
+      "## 완료 기준\n\ngood 부모에서는 반복 통과하고 first bad에서는 반복 실패하며, 수정이나 되돌리기 뒤에는 실패가 사라져야 합니다. skip한 커밋이 있으면 결과의 모호성을 기록하고, 자료를 남긴 뒤 `git bisect reset`으로 조사 전 위치로 돌아갑니다.",
       reference,
     ],
   };
@@ -995,100 +992,132 @@ function sqlSelectStarBody(angle: NoteAngle) {
   const references = "## 공식 문서\n\n- [PostgreSQL: Using EXPLAIN](https://www.postgresql.org/docs/current/using-explain.html)\n- [PostgreSQL: Index-Only Scans and Covering Indexes](https://www.postgresql.org/docs/current/indexes-index-only-scans.html)\n- [PostgreSQL: pg_stat_statements](https://www.postgresql.org/docs/current/pgstatstatements.html)";
   const bodies: Record<NoteAngle, string[]> = {
     concept: [
-      "## 먼저 결론부터\n\n`SELECT *`는 항상 느린 문법이 아닙니다. 한 행의 모든 컬럼이 실제로 필요하다면 컬럼 목록을 명시해도 읽어야 할 데이터는 같습니다. 문제는 애플리케이션이 일부 컬럼만 쓰는데도 넓은 row, 큰 text·JSON·bytea 값까지 읽고 변환해 전송할 때 생깁니다.",
-      "## 비용이 생기는 위치\n\n불필요한 컬럼은 PostgreSQL executor가 다루는 tuple 폭, TOAST 값 접근 가능성, 출력 형식 변환과 client 전송량을 늘릴 수 있습니다. client에서는 protocol decode, 객체 생성과 보관 비용도 늘어납니다. DB 실행 시간과 애플리케이션 응답 시간을 같은 지표로 부르지 않고 따로 측정해야 합니다.",
-      "## Index Only Scan과의 관계\n\n명시한 컬럼이 index에 모두 들어 있으면 index-only scan 후보가 될 수 있습니다. `SELECT *`가 index에 없는 컬럼까지 요구하면 그 조건을 만족하지 못합니다. 다만 index가 모든 컬럼을 담아도 visibility map의 all-visible bit가 설정되지 않은 heap page는 가시성 확인을 위해 heap을 방문하므로, plan 이름만 보고 heap 접근이 0이라고 단정할 수 없습니다.",
-      "## 작은 조회에서는 차이가 없을 수도 있습니다\n\n작은 table에서 한 행을 primary key로 찾거나 모든 컬럼을 실제 응답에 사용하는 경우에는 차이가 측정 noise보다 작을 수 있습니다. `SELECT *`를 금지 규칙으로만 다루기보다 필요한 결과 계약과 측정된 비용으로 판단합니다.",
-      "## 성능 외의 이유\n\n명시적 컬럼 목록은 schema에 컬럼이 추가됐을 때 응답 shape와 ORM mapping이 뜻밖에 바뀌는 일을 줄입니다. 반대로 탐색용 query나 모든 컬럼을 의도적으로 내보내는 내부 작업이라면 `SELECT *`가 더 읽기 쉬울 수 있습니다.",
-      "## 확인할 핵심\n\n같은 filter와 parameter에서 output row 수, 예상 `width`, scan 종류, `Heap Fetches`, shared buffer hit/read, serialization 시간과 실제 client 응답 byte를 비교합니다. 어느 하나만으로 전체 비용을 설명하지 않습니다.",
+      "## 먼저 결론부터\n\n`SELECT *`는 항상 느린 문법이 아닙니다. 모든 컬럼이 실제로 필요하다면 컬럼 이름을 나열해도 읽어야 할 데이터는 같습니다. 일부 컬럼만 쓰는데 넓은 row나 큰 text·JSON·bytea 값까지 가져올 때 tuple 처리, TOAST 접근, 출력 변환과 client 전송 비용이 불필요하게 늘 수 있습니다.",
+      "## Index Only Scan과의 관계\n\n명시한 컬럼이 index에 모두 들어 있으면 index-only scan 후보가 될 수 있지만 `SELECT *`가 index 밖 컬럼까지 요구하면 그 조건을 잃습니다. index가 컬럼을 모두 담아도 visibility map의 all-visible bit가 없는 heap page는 가시성 확인을 위해 방문하므로 plan 이름만 보고 heap 접근이 0이라고 단정하지 않습니다.",
+      "## 판단 기준\n\n작은 table의 한 행을 조회하거나 모든 컬럼을 실제로 사용하는 경우 차이가 noise보다 작을 수 있습니다. 같은 filter와 parameter에서 row 수, `width`, scan, `Heap Fetches`, shared buffer, serialization과 실제 응답 byte를 확인합니다. 명시적 컬럼은 schema 변경 때 응답 shape를 안정시키는 성능 외 장점도 따로 판단합니다.",
       references,
     ],
     diagnosis: [
-      "## 질문을 정확히 바꿉니다\n\n‘`SELECT *`는 느린가’가 아니라 ‘애플리케이션이 `id`, `email`만 쓰는데 모든 컬럼을 가져올 때 어느 계층의 비용이 얼마나 늘어나는가’를 묻습니다. 두 SQL의 raw result shape는 다르므로 애플리케이션이 실제로 소비하는 필드와 최종 동작을 비교 계약으로 삼습니다.",
-      "## DB 안에서 확인할 것\n\n일반 `EXPLAIN`은 예상 plan, estimated rows와 cost를 보여 줍니다. `EXPLAIN (ANALYZE, BUFFERS)`는 query를 실제 실행해 actual rows·time·loops와 buffer 접근을 더합니다. PostgreSQL 17 이상에서 `SERIALIZE`를 함께 사용하면 출력 형식 변환 비용도 측정할 수 있지만 client로 보내는 network 시간까지 측정하지는 않습니다.",
-      "## plan이 달라지는지 봅니다\n\n필요한 컬럼 query가 `Index Only Scan`이고 `SELECT *`가 `Index Scan`이나 `Bitmap Heap Scan`이라면 index 밖 컬럼 때문에 heap 접근이 필요해졌을 가능성이 있습니다. `Heap Fetches`와 buffer read를 함께 봅니다. 두 query가 같은 scan을 사용한다면 차이는 주로 row 폭·TOAST 접근·serialization·전송에서 나타날 수 있습니다.",
-      "## cache 상태를 분리합니다\n\n첫 실행의 shared read가 많고 다음 실행이 shared hit 위주라면 두 결과를 같은 표본처럼 합치지 않습니다. warm-cache 비교는 충분한 선행 실행 뒤 측정하고, cold-cache 실험은 별도 instance와 통제된 절차에서 수행합니다. 운영 DB의 cache를 지우며 시험하지 않습니다.",
-      "## DB와 client 지표를 섞지 않습니다\n\nDB 쪽에는 plan, rows, `width`, buffers, I/O와 serialization을 둡니다. client 쪽에는 end-to-end latency, 응답 byte, decode 시간과 필요한 경우 process memory를 둡니다. lock 대기는 `EXPLAIN`의 buffer 항목이 아니므로 `pg_stat_activity`, `pg_locks` 같은 별도 관측으로 확인합니다.",
-      "## 흔한 오진\n\n한 번의 `Execution Time`, plan 이름 하나 또는 application RSS만으로 원인을 확정하지 않습니다. 통계 상태, data 분포, concurrent workload와 parameter selectivity가 plan과 실행 시간을 바꿀 수 있습니다.",
+      "## 질문을 정확히 바꿉니다\n\n‘`SELECT *`는 느린가’가 아니라 ‘애플리케이션이 `id`, `email`만 쓰는데 모든 컬럼을 가져오면 어느 계층의 비용이 늘어나는가’를 묻습니다. raw result shape가 다른 두 SQL은 애플리케이션이 실제로 소비하는 값과 최종 동작을 비교 계약으로 삼습니다.",
+      "## DB 안에서 확인하는 순서\n\n일반 `EXPLAIN`으로 예상 plan·rows·cost를 보고, `EXPLAIN (ANALYZE, BUFFERS)`로 actual rows·time·loops와 buffer 접근을 확인합니다. PostgreSQL 17 이상에서는 `SERIALIZE`로 출력 변환 비용을 더 볼 수 있지만 network 전송 시간은 포함하지 않습니다. `Index Only Scan`이 다른 scan으로 바뀌면 `Heap Fetches`와 read를 함께 확인하고, warm-cache와 cold-cache 표본은 섞지 않습니다.",
+      "## DB와 client를 나눠 봅니다\n\nDB에는 plan, rows, `width`, buffer·I/O와 serialization을, client에는 end-to-end latency, 수신 byte와 decode 시간을 둡니다. lock 대기는 `EXPLAIN`의 buffer 항목이 아니므로 `pg_stat_activity`와 `pg_locks` 등으로 별도 확인합니다. 한 번의 실행 시간이나 application RSS만으로 원인을 확정하지 않습니다.",
       references,
     ],
     practice: [
       "## 비교할 계약\n\n예제 애플리케이션은 `id`, `email`만 사용한다고 가정합니다. `SELECT *`와 명시적 컬럼 query의 SQL 결과 컬럼 수는 다르지만 최종 애플리케이션 결과가 같다는 조건에서 불필요한 컬럼을 가져오는 비용을 비교합니다.",
-      "## 재현 schema와 index\n\n```sql\nCREATE TABLE users (\n  id bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,\n  email text NOT NULL,\n  display_name text NOT NULL,\n  profile jsonb NOT NULL,\n  created_at timestamptz NOT NULL DEFAULT now()\n);\nCREATE UNIQUE INDEX users_email_cover_idx ON users (email) INCLUDE (id);\n```\n\nrow 수뿐 아니라 email 선택도, profile 크기·분포와 table 통계 상태를 고정합니다. 데이터를 넣은 뒤 `VACUUM (ANALYZE) users`를 수행하되 운영 table에 그대로 적용하지 않습니다.",
-      "## 같은 parameter로 실행합니다\n\n```sql\nEXPLAIN (ANALYZE, BUFFERS, SERIALIZE TEXT, FORMAT JSON)\nSELECT id, email FROM users WHERE email = 'user-500000@example.com';\n\nEXPLAIN (ANALYZE, BUFFERS, SERIALIZE TEXT, FORMAT JSON)\nSELECT * FROM users WHERE email = 'user-500000@example.com';\n```\n\n첫 query가 `Index Only Scan` 후보가 되는지와 두 번째 query에서 heap 접근이 생기는지를 봅니다. `SERIALIZE`는 PostgreSQL 17 이상에서 사용합니다. 이전 version은 같은 plan 측정과 별도로 실제 client가 결과를 끝까지 읽는 시간을 잽니다.",
-      "## 실행 순서와 반복\n\n두 query를 A-B, B-A 순서로 번갈아 실행해 일시적 background 부하의 방향성을 줄입니다. warm cache 표본과 cold cache 표본을 섞지 않고 각 조건에서 여러 번 반복합니다. 평균만 남기지 말고 원시 표본, median과 p95를 함께 보관합니다.",
-      "## 기록할 표\n\n| 계층 | 기록할 값 |\n| --- | --- |\n| plan | scan 종류, estimated/actual rows, `width`, loops |\n| storage | `Heap Fetches`, shared hit/read, temp read/write |\n| DB 출력 | execution time, serialization time |\n| client | end-to-end time, 수신 byte, 실제 사용 컬럼 |",
-      "## 결과를 왜곡하지 않기\n\n`EXPLAIN ANALYZE`는 query를 실제 실행하지만 결과를 client로 전송하지 않습니다. 일반적인 compiler microbenchmark의 dead-code elimination 설명을 이 SQL 실험에 가져오지 않습니다. network와 client decode 비용은 실제 driver가 모든 row를 읽는 별도 end-to-end 측정으로 확인합니다.",
+      "## 재현하고 반복하는 방법\n\n```sql\nCREATE TABLE users (\n  id bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,\n  email text NOT NULL, display_name text NOT NULL,\n  profile jsonb NOT NULL, created_at timestamptz NOT NULL DEFAULT now()\n);\nCREATE UNIQUE INDEX users_email_cover_idx ON users (email) INCLUDE (id);\n\nEXPLAIN (ANALYZE, BUFFERS, SERIALIZE TEXT, FORMAT JSON)\nSELECT id, email FROM users WHERE email = 'user-500000@example.com';\n\nEXPLAIN (ANALYZE, BUFFERS, SERIALIZE TEXT, FORMAT JSON)\nSELECT * FROM users WHERE email = 'user-500000@example.com';\n```\n\n첫 query가 `Index Only Scan` 후보가 되는지와 `SELECT *`에서 heap 접근이 생기는지를 확인합니다. row 수, email 선택도, profile 크기·분포와 통계 상태를 고정하고, `SERIALIZE`는 PostgreSQL 17 이상에서 사용합니다. A-B와 B-A 순서로 반복하되 warm cache와 cold cache는 별도 실험군으로 두고 원시 표본, median과 p95를 남깁니다.",
+      "## 기록하고 해석할 값\n\n| 계층 | 기록할 값 |\n| --- | --- |\n| plan | scan 종류, estimated/actual rows, `width`, loops |\n| storage | `Heap Fetches`, shared hit/read, temp read/write |\n| DB 출력 | execution time, serialization time |\n| client | end-to-end time, 수신 byte, 실제 사용 컬럼 |\n\n`EXPLAIN ANALYZE`는 결과를 client로 전송하지 않습니다. network와 driver decode 비용은 실제 driver가 모든 row를 읽는 별도 측정으로 확인합니다.",
       references,
     ],
     verification: [
-      "## 먼저 기능 계약을 확인합니다\n\n명시적 컬럼 query로 바꾼 뒤 애플리케이션이 사용하는 값, NULL 처리, field 이름과 권한 필터가 그대로인지 확인합니다. raw SQL의 column 수가 아니라 사용자에게 필요한 최종 결과가 같은지가 기준입니다.",
-      "## DB 결과 표를 해석합니다\n\n`Index Only Scan` 전환은 가능한 원인 설명이지 그 자체가 성공 기준은 아닙니다. `Heap Fetches`는 visibility map 상태에 따라 0보다 클 수 있습니다. actual rows, shared hit/read와 serialization을 함께 보고 차이가 반복 표본의 흔들림보다 큰지 확인합니다.",
-      "## client 비용을 별도로 확인합니다\n\n`EXPLAIN`의 `SERIALIZE`는 출력 변환을 측정하지만 network 전송과 driver decode는 포함하지 않습니다. 실제 driver에서 end-to-end latency와 수신 byte를 측정해 넓은 row를 줄인 효과가 사용자 요청 전체에도 남는지 확인합니다.",
-      "## 차이가 없을 때의 결론\n\n대표 workload에서 차이가 noise 범위이고 모든 컬럼이 실제로 필요하다면 `SELECT *`를 성능 문제라고 결론 내리지 않습니다. 다만 schema 변경에 따른 응답 shape 안정성이 필요한 API라면 성능과 별개로 명시적 컬럼 목록을 선택할 수 있습니다.",
-      "## 운영 자료와 대조합니다\n\n`pg_stat_statements`를 사용할 수 있다면 calls, rows, total·mean execution time, shared/temp block과 I/O 통계를 확인합니다. extension의 집계값은 client network 시간을 포함하지 않으며 여러 parameter 실행이 합쳐질 수 있으므로 실험 결과와 같은 의미로 단순 비교하지 않습니다.",
-      "## 통과 기준\n\n같은 data 분포·parameter·cache 조건의 반복 실행에서 기능 결과가 유지되고 줄어든 DB 또는 client 비용이 일관되게 관찰될 때 변경을 채택합니다. 어느 계층에서 차이가 났는지 기록하고 고정된 ‘`SELECT *`는 항상 느리다’ 규칙으로 일반화하지 않습니다.",
+      "## 기능과 비용을 함께 확인합니다\n\n명시적 컬럼 query로 바꾼 뒤 사용 값, NULL 처리, field 이름과 권한 필터가 유지돼야 합니다. `Index Only Scan` 전환은 원인 설명이지 성공 기준은 아니며, visibility map에 따라 `Heap Fetches`가 남을 수 있습니다. actual rows, shared hit/read와 serialization을 함께 봅니다.",
+      "## client와 운영 결과\n\n`SERIALIZE`는 출력 변환을 측정하지만 network와 driver decode를 포함하지 않으므로 실제 driver의 end-to-end latency와 수신 byte를 별도로 확인합니다. `pg_stat_statements`의 calls, rows, 실행 시간과 block 통계는 실제 workload를 보여 주지만 client network 시간은 포함하지 않고 여러 parameter 실행이 묶일 수 있습니다.",
+      "## 통과 기준\n\n같은 데이터 분포·parameter·cache 조건에서 기능 결과가 유지되고 DB 또는 client 비용 감소가 반복해서 관찰될 때 채택합니다. 차이가 noise 범위이거나 모든 컬럼이 필요하다면 `SELECT *`를 성능 문제로 단정하지 않습니다.",
       references,
     ],
   };
   return bodies[angle];
 }
 
-function conceptBody(current: Domain, topic: string) {
+function conceptBody(current: Domain, topic: string, variant: number) {
   const fact = topicFactFor(current.category, topic);
+  const headings = [
+    ["핵심부터", "언제 이 내용이 중요한가", "실제로 확인할 것", "헷갈리기 쉬운 부분"],
+    ["무엇을 뜻하는가", "동작하는 경계", "확인할 자료", "선택 기준"],
+    ["먼저 알아둘 내용", "적용되는 조건", "짧은 점검", "기억할 점"],
+  ][variant % 3];
+  const conditions = [
+    `**${topic}**의 기대 동작과 실제 동작이 갈리는 입력·설정·상태를 구분합니다. 기능 의미와 성능 또는 운영 비용은 별도 질문으로 다뤄야 한 사례를 고정 규칙으로 일반화하지 않을 수 있습니다.`,
+    `이 동작은 version, 입력의 경계와 실제 설정에 따라 결과가 달라질 수 있습니다. **${topic}** 자체의 조건과 주변 시스템에서 생긴 효과를 나눠 기록합니다.`,
+    `먼저 **${topic}**이 보장하는 동작과 사용자가 추가로 기대한 동작을 구분합니다. 공식 계약 밖의 관찰 결과는 현재 환경의 조건으로만 남깁니다.`,
+  ][variant % 3];
+  const checks = [
+    `현재 사용하는 version의 공식 문서와 실제 적용 설정을 확인한 뒤 가장 작은 예제로 동작을 봅니다. 정상 입력 하나와 경계 입력 하나에서 **${topic}**과 직접 연결된 결과만 비교합니다.`,
+    `대표 사례, 값이 바뀌는 경계와 예상 가능한 실패를 작은 예제로 확인합니다. 실제 결과와 적용 설정 중에서 이 글의 핵심 사실을 확인할 수 있는 자료만 선택합니다.`,
+    `현재 동작을 저장한 뒤 입력이나 설정을 한 번에 하나만 바꿉니다. 예상한 결과가 달라지는 첫 조건을 찾으면 그 조건을 예제와 함께 기록합니다.`,
+  ][variant % 3];
+  const cautions = [
+    "한 번의 성공이나 특정 환경의 숫자 하나만으로 결론 내리지 않습니다. 적용 조건이 달라졌을 때 같은 설명이 유지되는지도 함께 확인합니다.",
+    "핵심 사실은 모든 상황에 같은 구현을 강제하는 규칙이 아닙니다. 더 단순한 방법이 같은 계약을 만족하면 불필요한 계층을 추가하지 않습니다.",
+    "증상을 가리기 위해 관련 없는 cache·timeout·재시도를 더하지 않습니다. 결론에는 확인한 version과 조건, 아직 확인하지 못한 범위를 구분해 적습니다.",
+  ][variant % 3];
   return [
-    `## 이 글에서 다루는 범위\n\n${current.category}에서 **${withParticle(topic, "을", "를")}** 이해하고 점검할 때 필요한 범위와 확인 기준만 설명합니다. 비슷해 보이는 다른 기능이나 운영 절차를 한 글에 섞지 않습니다.`,
-    `## 핵심 사실\n\n${fact}`,
-    `## 어디까지 일반화할 수 있을까\n\n위 사실은 ${current.category}의 동작 경계를 설명합니다. 특정 version·설정·입력에서 관찰한 결과를 모든 환경의 고정 규칙이나 속도 순위로 넓히지 않습니다.`,
-    `## 먼저 구분할 것\n\n**${topic}**의 기대 동작, 실제 동작과 그 차이가 나타나는 조건을 각각 적습니다. 기능의 의미와 성능·운영 비용은 같은 단어로 묶지 않고 별도 질문으로 확인합니다.`,
-    `## 확인할 자료\n\n현재 사용하는 version의 공식 문서, 실제 적용된 설정과 가장 작은 재현 결과를 먼저 봅니다. log·profile·실행 계획 중에서는 **${topic}**의 주장과 직접 연결되는 자료만 선택합니다.`,
-    `## 자주 생기는 오해\n\n한 번 성공하거나 실패한 사례, 특정 hardware의 숫자 하나만으로 원인을 확정하지 않습니다. 관련 없는 cache·timeout·추상화를 추가해 증상을 가리는 것도 해결이 아닙니다.`,
-    `## 짧은 확인 순서\n\n1. 핵심 사실이 현재 version에도 적용되는지 확인합니다.\n2. **${withParticle(topic, "과", "와")}** 직접 관련된 입력·설정·상태만 고정합니다.\n3. 한 번에 한 조건을 바꿔 예상한 값이 달라지는지 봅니다.\n4. 정상·경계·실패 사례를 같은 기준으로 다시 실행합니다.`,
-    referenceSection(current),
+    `## ${headings[0]}\n\n${fact}`,
+    `## ${headings[1]}\n\n${conditions}`,
+    `## ${headings[2]}\n\n${checks}`,
+    `## ${headings[3]}\n\n${cautions}`,
+    referenceSection(current, topic),
   ];
 }
 
-function diagnosisBody(current: Domain, topic: string) {
+function diagnosisBody(current: Domain, topic: string, variant: number) {
   const fact = topicFactFor(current.category, topic);
+  const headings = [
+    ["문제", "먼저 확인할 사실", "확인 순서", "수정과 검증"],
+    ["어떤 상황인가", "판단의 기준", "원인을 좁히는 순서", "바꾼 뒤 확인할 것"],
+    ["보이는 증상", "놓치면 안 되는 동작", "자료를 보는 순서", "최소 수정과 재확인"],
+  ][variant % 3];
+  const problems = [
+    `**${topic}**에서 기대한 결과와 실제 결과, 차이가 나타난 입력·상태·순서를 적습니다. “가끔 실패한다”보다 다시 실행할 수 있는 가장 작은 조건이 먼저입니다.`,
+    `문제가 없던 사례 하나와 **${topic}** 문제가 나타난 사례 하나를 준비합니다. 두 사례에서 달라진 version, 입력, 설정과 직전 동작을 분리합니다.`,
+    `오류 문구나 화면만 기록하지 않고 **${topic}** 전후의 입력과 실제 결과를 남깁니다. 기대 결과가 명확해야 원인 후보도 필요한 범위로 줄일 수 있습니다.`,
+  ][variant % 3];
+  const investigations = [
+    "version, 입력과 실제 적용 설정을 고정하고 정상·실패 사례의 첫 차이를 찾습니다. 각 후보가 맞다면 어떤 결과가 달라져야 하는지 정한 뒤 하나씩 확인합니다.",
+    "같은 조건을 다시 만들고 핵심 사실과 모순되는 후보부터 제외합니다. log나 지표는 많이 모으는 것이 아니라 현재 후보를 판별할 수 있는 것부터 확인합니다.",
+    "성공 사례와 실패 사례를 번갈아 실행하며 한 번에 한 조건만 바꿉니다. 처음 결과가 달라지는 지점과 그때의 실제 설정을 남기고 관련 없는 설정은 그대로 둡니다.",
+  ][variant % 3];
+  const resolutions = [
+    "확인된 원인과 직접 맞닿은 코드·설정·데이터 경계만 수정합니다. 같은 실패 조건에서 문제가 사라지고 기존 정상 사례가 유지되는지 확인한 뒤 가장 작은 재현을 test나 점검 절차로 남깁니다.",
+    "여러 설정을 동시에 바꾸거나 재시작만 해서 잠시 정상화된 결과를 해결로 기록하지 않습니다. 최소 수정 전후를 같은 입력으로 비교하고 예상 가능한 실패 동작도 유지되는지 봅니다.",
+    "수정 범위를 넓히기 전에 원인 가설이 실제 결과로 확인됐는지 점검합니다. 수정 뒤에는 실패 사례, 경계 사례와 기존 정상 사례를 같은 순서로 다시 실행합니다.",
+  ][variant % 3];
   return [
-    `## 문제를 한 문장으로 고정합니다\n\n**${topic}** 문제의 기대 결과와 실제 결과를 먼저 적습니다. “가끔 이상하다” 대신 어떤 입력·상태·순서에서 달라지는지 기록해야 같은 조건을 다시 만들 수 있습니다.`,
-    `## 이 주제에서 먼저 확인할 사실\n\n${fact}`,
-    `## 재현 조건\n\nversion, 입력, 실제 적용 설정과 직전 상태를 고정합니다. 성공 사례 하나와 실패 사례 하나를 준비하고 둘 사이에서 달라지는 조건을 한 번에 하나씩 줄입니다.`,
-    `## 첫 번째 증거\n\n오류 문구만 복사하지 않고 **${topic}**의 전후 값과 실제 결과를 남깁니다. 현재 category의 모든 지표를 모으기보다 가설이 맞다면 달라져야 하는 자료부터 확인합니다.`,
-    `## 원인 후보를 줄이는 순서\n\n핵심 사실과 모순되는 후보를 먼저 제외합니다. 남은 후보마다 “이 원인이 맞다면 어떤 값이 달라져야 하는가”를 적고 관련 없는 설정은 그대로 둡니다.`,
-    `## 수정 범위\n\n증거로 확인된 코드·설정·데이터 경계만 최소한으로 고칩니다. 임시로 제한을 늘리거나 재시작한 결과를 원인 수정으로 기록하지 않습니다.`,
-    `## 수정 확인\n\n수정 전 실패 사례가 같은 조건에서 사라지고 기존 정상 사례가 유지되는지 확인합니다. 결과가 흔들리면 수정 범위를 넓히기 전에 재현 조건부터 다시 고정합니다.`,
-    `## 재발 방지\n\n가장 작은 실패 입력과 기대 결과를 test나 실행 가능한 점검 절차로 남깁니다. version·설정에 의존한 결론이면 적용 범위와 다시 검토할 조건도 기록합니다.`,
-    referenceSection(current),
+    `## ${headings[0]}\n\n${problems}`,
+    `## ${headings[1]}\n\n${fact}`,
+    `## ${headings[2]}\n\n${investigations}`,
+    `## ${headings[3]}\n\n${resolutions}`,
+    referenceSection(current, topic),
   ];
 }
 
-function practiceBody(current: Domain, topic: string) {
+function practiceBody(current: Domain, topic: string, variant: number) {
   const fact = topicFactFor(current.category, topic);
+  const problem = isProblemTopic(topic);
+  const headings = problem
+    ? [
+      ["대응 목표", "시작 전에 확인할 것", "작업 순서", "완료 조건"],
+      ["무엇을 바로잡을까", "수정 전 준비", "최소 변경", "정상화 판단"],
+      ["바꾸려는 범위", "알아둘 사실", "실제 대응", "마무리 확인"],
+    ][variant % 3]
+    : [
+      ["적용 목표", "먼저 알아둘 것", "적용 순서", "완료 조건"],
+      ["어디에 사용할까", "준비할 내용", "구현 흐름", "마지막 점검"],
+      ["바꾸려는 동작", "선택의 기준", "작게 적용하기", "끝났다고 볼 기준"],
+    ][variant % 3];
   return [
-    `## 적용 전에 정할 것\n\n**${withParticle(topic, "을", "를")}** 적용해 얻으려는 결과를 한 문장으로 적습니다. 입력, 실패 시 동작과 기존 사용자가 기대하는 동작을 먼저 고정하면 불필요한 기능까지 함께 바꾸는 일을 줄일 수 있습니다.`,
-    `## 적용 판단의 핵심\n\n${fact}`,
-    `## 적용 전 준비\n\n현재 version의 공식 문서와 실제 설정을 확인하고 되돌릴 기준을 남깁니다. 예제 입력에는 대표 사례뿐 아니라 **${topic}**에서 값이나 동작이 바뀌는 경계 사례를 포함합니다.`,
-    `## 적용 순서\n\n1. 현재 동작을 재현하는 가장 작은 예제를 준비합니다.\n2. 핵심 사실과 직접 연결된 코드나 설정 한 곳만 바꿉니다.\n3. 정상·경계·예상 가능한 실패 사례를 실행합니다.\n4. 예상과 다르면 변경을 더 추가하지 말고 첫 차이를 확인합니다.`,
-    `## 구현에서 지킬 경계\n\n기능 결과, 오류 동작과 기존 사용자가 의존하는 계약을 유지합니다. 성능 개선이라면 같은 결과를 만드는 후보만 비교하고, 보안 변경이라면 client 표시가 아니라 server 경계에서 검증합니다.`,
-    `## 다른 방법을 선택할 때\n\n현재 동작 유지, 최소 변경과 구조 변경의 비용을 비교합니다. **${topic}**에 필요하지 않은 library·cache·비동기 계층을 추가하면 확인해야 할 실패 지점만 늘어납니다.`,
-    `## 완료 조건\n\n의도한 결과가 대표·경계·실패 사례에서 재현되고 되돌리기 절차도 유효해야 합니다. 측정값이나 설정값을 사용했다면 현재 환경에서 얻은 근거와 적용 범위를 함께 남깁니다.`,
-    referenceSection(current),
+    `## ${headings[0]}\n\n**${topic}**에서 바꿀 결과와 유지할 기존 동작을 한 문장으로 정합니다. ${fact}`,
+    `## ${headings[1]}\n\n현재 version의 공식 문서와 실제 설정, 되돌릴 기준을 확인합니다. 대표 사례뿐 아니라 값이나 동작이 바뀌는 경계와 예상 가능한 실패 사례도 준비합니다.`,
+    `## ${headings[2]}\n\n가장 작은 예제에서 핵심 사실과 맞닿은 코드나 설정 한 곳만 바꿉니다. 예상과 다르면 변경을 더 얹지 말고 처음 달라진 결과와 실제 적용값을 확인합니다.`,
+    `## ${headings[3]}\n\n대표·경계·실패 사례를 다시 실행하고 기존 사용자가 의존하는 결과가 유지되는지 봅니다. 되돌리기 절차도 실제로 동작해야 하며 확인하지 않은 개선 효과를 완료 조건에 넣지 않습니다.`,
+    referenceSection(current, topic),
   ];
 }
 
-function verificationBody(current: Domain, topic: string, profile?: PerformanceProfile) {
+function verificationBody(current: Domain, topic: string, variant: number, profile?: PerformanceProfile) {
   if (profile) return performanceBody(current, topic, profile);
   const fact = topicFactFor(current.category, topic);
+  const headings = [
+    ["무엇을 검증할까", "확인할 사례", "통과 기준", "다음 변경을 위한 기록"],
+    ["판정할 동작", "작은 테스트 표", "결과를 읽는 법", "회귀로 남길 것"],
+    ["검증 범위", "대표·경계·실패 조건", "완료 판단", "남겨 둘 안전망"],
+  ][variant % 3];
   return [
-    `## 검증할 계약\n\n**${topic}**의 정상 결과, 빈 입력, 경계 입력과 실패 결과를 각각 적습니다. 화면이 한 번 정상으로 보였다는 사실만으로 완료하지 않습니다.`,
-    `## 검증 전에 확인할 사실\n\n${fact}`,
-    `## 최소 테스트 표\n\n| 조건 | 확인할 내용 |\n| --- | --- |\n| 대표 사례 | 가장 자주 쓰는 조건에서 기대 결과가 나오는가 |\n| 주제의 경계 | **${topic}**에서 값이나 동작이 바뀌는 경계가 안전한가 |\n| 예상 가능한 실패 | 실패가 정해진 방식으로 드러나고 중간 상태가 남지 않는가 |\n| 반복 | 같은 작업을 다시 실행해도 결과가 예측 가능한가 |`,
-    `## 관측할 값\n\n**${topic}**의 주장과 직접 연결되는 결과를 선택합니다. 기능 값, 실제 적용 설정, 실행 계획, resource 또는 접근성 tree 중 관련 없는 지표를 한 표에 억지로 섞지 않습니다.`,
-    `## 통과 기준\n\n수정 전 실패 사례는 사라지고 기존 정상 사례는 유지돼야 합니다. 반복 측정이 필요한 주제는 raw sample과 흔들림을 보관하고 한 번의 가장 좋은 결과로 통과시키지 않습니다.`,
-    `## 회귀 테스트로 남길 것\n\n문제를 만들었던 입력과 기대 결과를 가장 작은 자동 테스트로 남깁니다. **${topic}** 수정과 무관한 대규모 통합 테스트 하나에만 의존하지 않습니다.`,
-    `## 검증에서 피할 것\n\n주제와 관계없는 production rollout, memory 지표나 benchmark 절차를 형식적으로 붙이지 않습니다. 특정 version·입력에서 얻은 결과를 모든 환경의 고정 규칙으로 일반화하지 않습니다.`,
-    referenceSection(current),
+    `## ${headings[0]}\n\n**${topic}**에서 유지해야 할 동작과 바뀌어야 할 결과를 나눠 적습니다. ${fact}`,
+    `## ${headings[1]}\n\n| 조건 | 확인할 내용 |\n| --- | --- |\n| 대표 사례 | 가장 자주 쓰는 조건에서 기대 결과가 나오는가 |\n| 주제의 경계 | 값이나 동작이 바뀌는 경계가 안전한가 |\n| 예상 가능한 실패 | 실패가 정해진 방식으로 드러나고 중간 상태가 남지 않는가 |\n| 반복 | 같은 작업을 다시 실행해도 결과가 예측 가능한가 |`,
+    `## ${headings[2]}\n\n수정 전 실패 사례는 사라지고 기존 정상 사례는 유지돼야 합니다. **${topic}**과 직접 연결되는 값만 보고, 한 번의 가장 좋은 결과나 화면 한 장으로 완료를 선언하지 않습니다.`,
+    `## ${headings[3]}\n\n문제를 만들었던 입력과 기대 결과를 가장 작은 자동 test나 실행 가능한 점검으로 남깁니다. 특정 version이나 설정에 의존한 결론이면 다시 확인할 조건도 함께 기록합니다.`,
+    referenceSection(current, topic),
   ];
 }
 
@@ -1101,38 +1130,49 @@ type ArticleCandidate = {
 
 function noteArticle(item: ArticleCandidate, dayOffset: number): Article {
   const { domain: current, topic, topicIndex, angle } = item;
-  const concern = guidanceFor(current.category, topic);
+  const concernTag = tagFor(current.category, topic);
   const performance = performanceFor(current.category, topic);
   const isSelectStar = current.category === "SQL" && topic === "SELECT star 비용";
+  const isJavaOutOfMemory = current.category === "Java" && topic === "OutOfMemoryError";
   const date = formatDateFromStart(dayOffset);
-  const body = current.category === "Git" && topic === "bisect 회귀 탐색"
+  const body = isJavaOutOfMemory
+    ? javaOutOfMemoryBody(angle)
+    : current.category === "Git" && topic === "bisect 회귀 탐색"
     ? gitBisectBody(angle)
     : isSelectStar
       ? sqlSelectStarBody(angle)
     : angle === "concept"
-      ? conceptBody(current, topic)
+      ? conceptBody(current, topic, topicIndex)
       : angle === "diagnosis"
-        ? diagnosisBody(current, topic)
+        ? diagnosisBody(current, topic, topicIndex)
         : angle === "practice"
-          ? practiceBody(current, topic)
-          : verificationBody(current, topic, performance);
+          ? practiceBody(current, topic, topicIndex)
+          : verificationBody(current, topic, topicIndex, performance);
   const summaries: Record<NoteAngle, string> = {
-    concept: `${current.category}의 ${topic}이 해결하는 문제, 필요한 조건과 자주 생기는 오해를 한 주제 안에서 설명합니다.`,
-    diagnosis: `${topic} 문제가 나타났을 때 기대 결과를 고정하고 증거를 모아 원인을 좁힌 뒤 수정하는 순서를 설명합니다.`,
-    practice: `${topic}을 적용하기 전에 정할 계약, 실제 적용 순서, 피해야 할 변경과 완료 조건을 정리합니다.`,
+    concept: `${current.category}의 ${topic} 주제가 어떤 조건에서 동작하는지, 먼저 알아둘 사실과 실제 확인 기준을 설명합니다.`,
+    diagnosis: `${topic} 문제가 나타났을 때 먼저 확인할 사실, 원인을 좁히는 순서와 수정 결과를 확인하는 방법을 정리합니다.`,
+    practice: isProblemTopic(topic)
+      ? `${topic}에 대응하기 전에 확인할 조건과 최소 수정 범위, 정상화 여부를 판단하는 기준을 정리합니다.`
+      : `${topic}을 적용하기 전에 확인할 조건, 작은 적용 순서와 완료 여부를 판단하는 기준을 정리합니다.`,
     verification: performance || isSelectStar
       ? `${topic}의 후보를 같은 결과와 입력 조건으로 측정하고 실행 환경에 맞게 결과를 해석하는 방법을 설명합니다.`
       : `${topic}의 정상·경계·실패·반복 조건을 확인하고 회귀 테스트로 남기는 방법을 설명합니다.`,
+  };
+  const javaOutOfMemorySummaries: Record<NoteAngle, string> = {
+    concept: "OutOfMemoryError의 detail message별 의미와 OOME가 항상 memory leak을 뜻하지 않는 이유를 설명합니다.",
+    diagnosis: "OutOfMemoryError가 발생했을 때 고갈된 resource를 구분하고 원인을 좁혀 수정하는 순서를 정리합니다.",
+    practice: "OutOfMemoryError가 발생하기 전에 heap·native memory·thread 진단 자료를 안전하게 준비하는 방법을 설명합니다.",
+    verification: "OutOfMemoryError 수정 뒤 같은 workload에서 원인별 memory 지표와 기존 처리량을 확인하는 기준을 정리합니다.",
   };
   const markdownLength = body.join("\n\n").length;
   return {
     category: current.category,
     title: titleFor(current.category, topic, angle, topicIndex),
-    summary: summaries[angle],
+    summary: isJavaOutOfMemory ? javaOutOfMemorySummaries[angle] : summaries[angle],
     date,
     minutes: Math.max(4, Math.min(10, Math.ceil(markdownLength / 650))),
     code: `notes-${current.slug}-${String(topicIndex + 1).padStart(2, "0")}-${angle}`,
-    tags: [current.category, concern.tag, (angle === "verification" && performance) || (angle === "practice" && isSelectStar) ? "Benchmark" : "Engineering Note", angle],
+    tags: [current.category, concernTag, (angle === "verification" && performance) || (angle === "practice" && isSelectStar) ? "Benchmark" : "Engineering Note", angle],
     body,
     focus: topic,
     angle,

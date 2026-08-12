@@ -20,8 +20,10 @@
 - 캐릭터와 반짝임은 작게 움직이며 `prefers-reduced-motion` 환경에서는 애니메이션을 멈춤
 - 494개 강좌의 제목·설명·코드·결과 계약을 `db:setup` 전에 검사해 예외 처리, 정규식, 트랜잭션, 비동기 처리처럼 설명에서 약속한 흐름이 코드에 빠지지 않게 확인
 - 2023.08.13~2026.08.12의 개발 노트 1,000편을 368개 세부 주제와 개념·진단·실습·검증의 네 관점으로 구성. 글이 없는 날과 하루 2~4편인 날을 섞고 카테고리별 글 수도 고정 seed로 불규칙하게 배치
+- 개발 노트 한 편은 공식 문서를 포함해 4~5개 섹션만 사용하고, 관점과 주제에 따라 제목과 흐름을 바꿔 동일한 8단계 문제 해결 template이 반복되지 않게 구성
 - 368개 세부 주제마다 검토된 핵심 기술 사실을 하나씩 두고, JavaScript·Python·Java·SQL·Node.js·React·Vue 성능 글 24편은 제목의 비교 후보와 실제 재현 코드가 일치하도록 검사
 - SQL 성능 글은 DB 제품을 명시하며 PostgreSQL `SELECT *`의 index-only scan·`SERIALIZE`와 MariaDB `ANALYZE FORMAT=JSON` 문법을 서로 섞지 않음
+- Java `OutOfMemoryError`는 detail message를 실제로 고갈된 resource와 연결하고 heap·Metaspace·direct memory·thread 생성 실패를 같은 메모리 영역처럼 설명하지 않음
 - 개발 노트 목록은 선택한 분류의 현재 20편만 읽고, 본문은 상세 화면을 열 때 한 편씩 불러와 전체 본문을 첫 응답이나 단일 cache 항목에 싣지 않음
 - MariaDB 기반 동적 강좌·카테고리·개발 노트 관리
 - JWT를 HttpOnly 쿠키에 저장하는 관리자 인증
@@ -161,7 +163,7 @@ npm run db:setup
 
 `db:setup`은 DB와 `hohyeon_app` 계정을 만들고 [database/schema.sql](database/schema.sql)을 적용한 다음, 494개 강좌와 개발 노트 1,000편의 원본을 먼저 검사합니다. 강좌는 필수 설명·고유 ID·제목·섹션 순서·JavaScript·JSX 문법을 확인하고, `try-with-resources`, `finally`, `watchEffect`, `reduce`, `rollback` 등 설명에서 약속한 개념이 코드에 실제로 있는지 대조합니다. 프레임워크 강좌는 코드의 버튼이 결과에도 있는지, 결과 본문에 소스 코드 조각이 잘못 노출되지 않는지도 검사합니다.
 
-개발 노트는 2023.08.13~2026.08.12 범위 안에서 게시물이 없는 날과 여러 편인 날이 함께 있는지, 카테고리가 지나치게 균등하지 않은지, slug·제목·본문이 중복되지 않는지 검사합니다. 368개 주제와 [data/note-topic-facts.ts](data/note-topic-facts.ts)의 핵심 사실이 정확히 일대일로 맞는지, 개념·진단·실습·검증 관점별 필수 내용이 있는지도 확인합니다. `Benchmark` 글 24편은 동일한 결과 계약, 제목과 같은 비교 후보·재현 코드, runtime에 맞는 반복 측정과 통계 해석이 빠지면 실패합니다. Git bisect 네 편은 `good`·`bad`·`run`·종료 코드 `125`·`reset`과 첫 bad 후보 재검증을 별도로 검사하고, PostgreSQL `SELECT *` 네 편은 index-only scan, visibility map, `SERIALIZE`와 실제 client network 비용의 구분을 검사합니다. 검사가 통과하면 한 트랜잭션에서 다음처럼 동작합니다.
+개발 노트는 2023.08.13~2026.08.12 범위 안에서 게시물이 없는 날과 여러 편인 날이 함께 있는지, 카테고리가 지나치게 균등하지 않은지, slug·제목·본문이 중복되지 않는지 검사합니다. 368개 주제와 [data/note-topic-facts.ts](data/note-topic-facts.ts)의 핵심 사실이 정확히 일대일로 맞는지, 한 편이 4~5개 섹션 안에서 주제에 필요한 내용만 다루는지 확인합니다. 삭제한 8단계 제목이나 관점별 단일 heading template이 반복되어도 검사에 실패합니다. `Benchmark` 글 24편은 동일한 결과 계약, 제목과 같은 비교 후보·재현 코드, runtime에 맞는 반복 측정과 통계 해석이 빠지면 실패합니다. Git bisect 네 편은 `good`·`bad`·`run`·종료 코드 `125`·`reset`과 첫 bad 후보 재검증을 별도로 검사하고, PostgreSQL `SELECT *` 네 편은 index-only scan, visibility map, `SERIALIZE`와 실제 client network 비용의 구분을 검사합니다. Java `OutOfMemoryError` 네 편은 Oracle Java 26 문서에 맞춰 detail message, heap·native memory와 thread 생성 resource를 구분합니다. 검사가 통과하면 한 트랜잭션에서 다음처럼 동작합니다.
 
 - 강좌와 개발 노트가 없으면 파일 원본을 입력합니다.
 - 기존 값이 있으면 공개 카테고리·섹션·강좌와 개발 노트를 모두 삭제하고 파일 원본으로 다시 입력합니다.
@@ -305,11 +307,12 @@ deploy/
 1. `data/yearly-articles.ts`가 2023.08.13~2026.08.12 범위의 통합 개발 노트 1,000편을 생성합니다.
 2. 3년 중 575일에 글이 있고 521일은 비어 있습니다. 295일에는 2~4편이 함께 게시되며, 하루 최대 4편입니다.
 3. 고정 seed로 기술 분야와 게시일을 섞기 때문에 실행할 때마다 값이 달라지지 않으면서도 카테고리별 글 수는 25~60편으로 자연스럽게 다릅니다. 23개 분야의 368개 주제는 적어도 한 번 다루고, 같은 주제의 추가 글은 개념·진단·실습·검증 중 서로 다른 질문을 답합니다.
-4. 368개 주제에는 공통 문구와 별개인 핵심 기술 사실이 하나씩 있습니다. 성능 비교 24편은 고정된 승자를 선언하지 않으며 JavaScript는 `performance.now()`, Python은 `timeit`·`tracemalloc`, Java는 JMH, MariaDB는 `ANALYZE FORMAT=JSON`, PostgreSQL은 `EXPLAIN (ANALYZE, BUFFERS, SERIALIZE)`, React·Vue는 공식 profiler를 질문에 맞게 사용합니다.
-5. 본문에는 생성일·검토일·편성일 같은 내부 메타 문구를 넣지 않습니다.
-6. `npm run db:setup`이 날짜 분포·중복·제목-주제 일치·관점별 본문 계약과 성능 측정 계약을 검사한 뒤 DB의 기존 글을 같은 트랜잭션 안에서 모두 삭제하고 1,000편을 다시 입력합니다.
-7. 관리자는 이후 마크다운 편집기에서 개별 글을 수정할 수 있습니다.
-8. 공개 목록과 상세는 `lib/articles.ts`의 60분 캐시를 사용하고 관리자 저장 시 즉시 무효화합니다.
+4. 글마다 필요한 본문 3~4개와 공식 문서 섹션만 둡니다. 개념·진단·실습·검증 안에서도 여러 heading 흐름을 사용하며 모든 글에 같은 문제 해결 절차를 강제하지 않습니다.
+5. 368개 주제에는 공통 문구와 별개인 핵심 기술 사실이 하나씩 있습니다. 성능 비교 24편은 고정된 승자를 선언하지 않으며 JavaScript는 `performance.now()`, Python은 `timeit`·`tracemalloc`, Java는 JMH, MariaDB는 `ANALYZE FORMAT=JSON`, PostgreSQL은 `EXPLAIN (ANALYZE, BUFFERS, SERIALIZE)`, React·Vue는 공식 profiler를 질문에 맞게 사용합니다.
+6. 본문에는 생성일·검토일·편성일 같은 내부 메타 문구를 넣지 않습니다.
+7. `npm run db:setup`이 날짜 분포·중복·제목-주제 일치·본문 구조와 성능 측정 계약을 검사한 뒤 DB의 기존 글을 같은 트랜잭션 안에서 모두 삭제하고 1,000편을 다시 입력합니다.
+8. 관리자는 이후 마크다운 편집기에서 개별 글을 수정할 수 있습니다.
+9. 공개 목록과 상세는 `lib/articles.ts`의 60분 캐시를 사용하고 관리자 저장 시 즉시 무효화합니다.
 
 새 글을 추가할 때는 기존 글의 날짜와 slug를 유지하고, 겹치지 않는 주제·관점과 자연스러운 게시일을 명시적으로 추가합니다.
 

@@ -216,7 +216,7 @@ export const noteTopicFacts: Record<string, Record<string, string>> = {
     "libuv thread pool 포화": "filesystem, 일부 DNS, crypto와 compression 작업이 기본 libuv pool을 공유하므로 긴 작업이 다른 callback 완료를 지연시킬 수 있습니다.",
   },
   Java: {
-    OutOfMemoryError: "OutOfMemoryError는 Java heap뿐 아니라 metaspace, direct buffer, native thread 같은 서로 다른 영역에서 발생하므로 message와 native memory를 구분해야 합니다.",
+    OutOfMemoryError: "OutOfMemoryError는 Java heap 부족뿐 아니라 Metaspace·direct buffer 같은 메모리 자원이나 native allocation 실패에서도 발생할 수 있으므로, detail message를 실제로 고갈된 자원과 연결해 확인해야 합니다.",
     "for문 객체 대량 생성": "loop 안 단기 객체는 GC가 회수할 수 있지만 allocation rate가 높으면 GC CPU와 pause가 늘 수 있어 escape·JIT 최적화 뒤 실제 할당을 측정해야 합니다.",
     "GC pause 증가": "pause 증가는 heap 크기 하나보다 live-set, allocation rate, collector와 concurrent phase 실패를 GC log·JFR로 확인해야 합니다.",
     deadlock: "Java deadlock은 thread가 서로가 가진 lock을 기다리는 cycle이며 thread dump의 lock owner와 waiter로 확인할 수 있습니다.",
@@ -402,7 +402,7 @@ export const noteTopicFacts: Record<string, Record<string, string>> = {
     "Bean 순환 참조": "Bean cycle은 책임 경계와 초기화 순서를 결합하며 생성자 injection에서는 명확히 드러나므로 공통 책임을 분리하는 것이 우선입니다.",
     "JPA N+1": "entity 목록 뒤 lazy association을 row마다 읽으면 query 수가 증가하므로 fetch join, entity graph나 batch fetch를 결과 중복과 pagination까지 고려해 선택해야 합니다.",
     "lazy loading 오류": "persistence context가 닫힌 뒤 lazy relation에 접근하면 초기화할 수 없으므로 transaction 안에서 필요한 DTO를 완성해야 합니다.",
-    "트랜잭션 rollback 오해": "Spring 기본 rollback 규칙은 unchecked exception 중심이며 exception을 잡아 정상 반환하거나 checked exception만 던지면 기대와 다를 수 있습니다.",
+    "트랜잭션 rollback 오해": "별도 rollback rule이 없는 `@Transactional`은 기본적으로 `RuntimeException`과 `Error`에서 rollback하고 checked exception에서는 rollback하지 않습니다. Spring Framework 6.2 이상은 전역 기본 규칙도 바꿀 수 있으므로 실제 설정을 함께 확인해야 합니다.",
     "스레드 풀 포화": "모든 request thread가 외부 I/O나 하위 future를 기다리면 queue와 latency가 늘어 pool별 active·queue·rejection을 봐야 합니다.",
     "외부 API timeout": "connect·read·overall timeout과 connection pool 대기를 분리하고 retry가 request deadline과 downstream quota를 넘지 않게 해야 합니다.",
     "validation 누락": "Bean Validation annotation은 validation이 호출되는 controller·method 경계를 통과할 때만 적용되며 nested object에는 `@Valid`가 필요할 수 있습니다.",
