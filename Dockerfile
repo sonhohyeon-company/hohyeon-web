@@ -11,7 +11,7 @@
 #   node:22-alpine → Node.js 22가 이미 설치된, alpine(경량 리눅스) 기반 이미지.
 # AS deps: 이 스테이지에 "deps"라는 이름을 붙여서, 나중 스테이지에서 COPY --from=deps로
 #   이 단계의 결과물만 골라 가져다 쓸 수 있게 합니다.
-FROM node:22-alpine AS deps
+FROM node:26-alpine AS deps
 
 # WORKDIR: 컨테이너 안에서 이후 모든 명령(COPY, RUN 등)이 실행될 "현재 디렉터리"를 지정합니다.
 #   /app 폴더가 없으면 자동으로 만들어주고, 그 안으로 이동합니다. (리눅스의 mkdir -p && cd 와 비슷)
@@ -35,7 +35,7 @@ RUN npm ci
 # ============================================================
 # 여기서 새로운 FROM이 시작된다는 건, deps 단계와는 별개의 새 컨테이너에서 다시 시작한다는 뜻입니다.
 # deps 단계에서 설치한 node_modules를 그대로 이어받아 쓰기 위해 아래에서 COPY --from=deps를 사용합니다.
-FROM node:22-alpine AS builder
+FROM node:26-alpine AS builder
 WORKDIR /app
 
 # COPY --from=deps: 다른 스테이지(deps)의 파일 시스템에서 특정 경로만 가져옵니다.
@@ -59,7 +59,7 @@ RUN npm run build
 # 여기서도 새 FROM으로 다시 시작합니다. 즉 deps/builder 단계에서 쌓인
 # devDependencies, 소스코드 원본, 빌드 캐시 등은 전혀 이 이미지에 들어오지 않습니다.
 # builder 단계에서 "완성된 결과물"만 골라서 가져오기 때문에 이미지가 훨씬 가볍고 깨끗합니다.
-FROM node:22-alpine AS runner
+FROM node:26-alpine AS runner
 WORKDIR /app
 
 # ENV: 컨테이너 안에 환경 변수를 설정합니다. (컨테이너가 실행되는 동안 계속 유지됨)
