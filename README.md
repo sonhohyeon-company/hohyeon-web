@@ -24,7 +24,7 @@
 - 368개 세부 주제마다 검토된 핵심 기술 사실을 하나씩 두고, JavaScript·Python·Java·SQL·Node.js·React·Vue 성능 글 24편은 제목의 비교 후보와 실제 재현 코드가 일치하도록 검사
 - SQL 성능 글은 DB 제품을 명시하며 PostgreSQL `SELECT *`의 index-only scan·`SERIALIZE`와 MariaDB `ANALYZE FORMAT=JSON` 문법을 서로 섞지 않음
 - Java `OutOfMemoryError`는 detail message를 실제로 고갈된 resource와 연결하고 heap·Metaspace·direct memory·thread 생성 실패를 같은 메모리 영역처럼 설명하지 않음
-- 개발 노트 목록은 선택한 분류의 현재 20편만 읽고, 본문은 상세 화면을 열 때 한 편씩 불러와 전체 본문을 첫 응답이나 단일 cache 항목에 싣지 않음
+- 개발 노트 목록은 선택한 분류의 현재 20편만 읽고, 분류 집계와 현재 페이지 조회를 동시에 시작함. 상세 본문은 사용자가 글을 열 때 한 편씩 불러오며 스크롤만으로 상세 RSC를 미리 요청하지 않음
 - MariaDB 기반 동적 강좌·카테고리·개발 노트 관리
 - JWT를 HttpOnly 쿠키에 저장하는 관리자 인증
 - 공개 강좌의 잘못된 설명, 오타, 오래된 내용과 예제 문제를 제보하는 기능
@@ -578,7 +578,7 @@ curl --fail https://hohyeon.dev/api/health
 ## 캐시와 변경 반영
 
 - 개발 모드의 강좌 카테고리와 선택한 탭의 강좌는 요청마다 DB에서 읽습니다. `/learn`은 전체 강좌 본문과 코드를 첫 응답에 넣지 않습니다.
-- `/notes`는 분류별 개수와 현재 페이지의 요약 20개를 따로 조회합니다. 상세 화면은 slug에 해당하는 본문 한 편만 읽고, sitemap은 본문이 없는 색인 정보만 사용합니다.
+- `/notes`는 분류별 개수와 현재 페이지의 요약 20개를 두 DB query로 병렬 조회하고, 전체·분류별 글 수는 이미 받은 분류 집계에서 계산해 중복 `COUNT`를 실행하지 않습니다. 공통 header와 목록·분류·페이지 링크의 자동 viewport prefetch는 끄며, 상세 화면은 사용자가 링크를 선택했을 때 slug에 해당하는 본문 한 편만 읽습니다. sitemap은 본문이 없는 색인 정보만 사용합니다.
 - 운영 공개 강좌와 개발 노트는 서버 데이터 캐시를 최대 60분 사용합니다. 현재 공개 route는 동적 RSC 렌더링이므로 이 설정만으로 원본 요청이 사라지지는 않습니다. 원본 부하를 줄이려면 Cloudflare가 HTML과 RSC 변형을 구분하는 cache key를 유지한 상태로 공개 응답을 edge cache해야 합니다.
 - 관리자 API가 저장에 성공하면 관련 cache tag와 공개 경로를 즉시 무효화합니다.
 - Nginx는 build hash가 있는 `/_next/static/`만 장기 캐시하며 공개 HTML의 cache와 revalidation은 Next.js가 담당합니다.

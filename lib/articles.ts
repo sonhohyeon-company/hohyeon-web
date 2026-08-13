@@ -57,11 +57,12 @@ type CategoryCountRow = CountRow & { category: string };
 const SUMMARY_COLUMNS = `id, kind, slug, title, summary, category, tags, reading_minutes,
   is_featured, is_published, published_at, created_at, updated_at, version`;
 const PUBLIC_ORDER = "is_featured DESC, COALESCE(published_at, created_at) DESC, id DESC";
+const articleDateFormatter = new Intl.DateTimeFormat("sv-SE", { timeZone: "Asia/Seoul" });
 
 function formatDate(value: Date | string | null) {
   const date = value instanceof Date ? value : new Date(value ?? Date.now());
   if (Number.isNaN(date.getTime())) return String(value ?? "").slice(0, 10).replaceAll("-", ".");
-  return new Intl.DateTimeFormat("sv-SE", { timeZone: "Asia/Seoul" }).format(date).replaceAll("-", ".");
+  return articleDateFormatter.format(date).replaceAll("-", ".");
 }
 
 function mapArticleSummary(row: ArticleSummaryRow): ArticleSummary {
@@ -118,25 +119,17 @@ const cachedPublishedArticlePage = unstable_cache(
     const offset = (safePage - 1) * safePageSize;
     const categoryClause = category ? " AND category = ?" : "";
     const values = category ? [kind, category] : [kind];
-    const [countRows, rows] = await Promise.all([
-      db().query<CountRow[]>(
-        `SELECT COUNT(*) AS count
-         FROM blog_articles
-         WHERE kind = ? AND is_published = TRUE${categoryClause}`,
-        values,
-      ).then(([result]) => result),
-      db().query<ArticleSummaryRow[]>(
-        `SELECT ${SUMMARY_COLUMNS}
-         FROM blog_articles
-         WHERE kind = ? AND is_published = TRUE${categoryClause}
-         ORDER BY ${PUBLIC_ORDER}
-         LIMIT ${safePageSize} OFFSET ${offset}`,
-        values,
-      ).then(([result]) => result),
-    ]);
-    return { articles: rows.map(mapArticleSummary), total: Number(countRows[0]?.count ?? 0) };
+    const [rows] = await db().query<ArticleSummaryRow[]>(
+      `SELECT ${SUMMARY_COLUMNS}
+       FROM blog_articles
+       WHERE kind = ? AND is_published = TRUE${categoryClause}
+       ORDER BY ${PUBLIC_ORDER}
+       LIMIT ${safePageSize} OFFSET ${offset}`,
+      values,
+    );
+    return rows.map(mapArticleSummary);
   },
-  ["published-blog-article-page-v2"],
+  ["published-blog-article-page-v3"],
   { revalidate: 3600, tags: ["blog-articles"] },
 );
 

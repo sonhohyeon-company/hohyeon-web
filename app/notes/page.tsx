@@ -33,13 +33,18 @@ export async function generateMetadata({ searchParams }: NotesPageProps): Promis
 
 export default async function NotesPage({ searchParams }: NotesPageProps) {
   const query = await searchParams;
-  const categories = await getPublishedArticleCategories("notes");
-  const categoryNames = categories.map(({ category }) => category);
   const requestedCategory = single(query.category)?.trim();
-  if (requestedCategory && !categoryNames.includes(requestedCategory)) redirect("/notes");
-  const activeCategory = requestedCategory && categoryNames.includes(requestedCategory) ? requestedCategory : undefined;
   const requestedPage = pageNumber(single(query.page));
-  const { articles, total } = await getPublishedArticlePage("notes", activeCategory, requestedPage, PAGE_SIZE);
+  const [categories, articles] = await Promise.all([
+    getPublishedArticleCategories("notes"),
+    getPublishedArticlePage("notes", requestedCategory, requestedPage, PAGE_SIZE),
+  ]);
+  const categoryNames = categories.map(({ category }) => category);
+  if (requestedCategory && !categoryNames.includes(requestedCategory)) redirect("/notes");
+  const activeCategory = requestedCategory || undefined;
+  const total = activeCategory
+    ? categories.find(({ category }) => category === activeCategory)?.count ?? 0
+    : categories.reduce((sum, { count }) => sum + count, 0);
   const totalPages = Math.max(1, Math.ceil(total / PAGE_SIZE));
   const rawPage = single(query.page);
   if (rawPage && (!/^\d+$/.test(rawPage) || requestedPage > totalPages)) {

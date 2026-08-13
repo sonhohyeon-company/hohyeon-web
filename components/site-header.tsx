@@ -11,9 +11,9 @@ const links = [
 
 export function SiteHeader({ active }: { active: Section }) {
   return <header className={`site-header ${active === "learn" ? "learn-header" : "section-header"}`}>
-    <Link className="brand" href="/" aria-label="hohyeon.dev 홈"><span className="brand-mark" aria-hidden="true"><Cat size={20} strokeWidth={2.4}/></span><span>hohyeon.dev</span></Link>
+    <Link className="brand" href="/" prefetch={false} aria-label="hohyeon.dev 홈"><span className="brand-mark" aria-hidden="true"><Cat size={20} strokeWidth={2.4}/></span><span>hohyeon.dev</span></Link>
     <nav className="site-nav" aria-label="주요 메뉴">
-      {links.map(({ href, label, id, icon: Icon }) => <Link key={id} href={href} className={active === id ? "active" : ""} aria-current={active === id ? "page" : undefined}><Icon aria-hidden="true" size={18}/><span>{label}</span></Link>)}
+      {links.map(({ href, label, id, icon: Icon }) => <Link key={id} href={href} prefetch={false} className={active === id ? "active" : ""} aria-current={active === id ? "page" : undefined}><Icon aria-hidden="true" size={18}/><span>{label}</span></Link>)}
     </nav>
   </header>;
 }

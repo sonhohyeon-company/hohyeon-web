@@ -34,7 +34,7 @@
 - Java `OutOfMemoryError`는 detail message를 실제로 고갈된 resource와 연결한다. thread 생성 실패를 Metaspace나 direct buffer 같은 메모리 영역으로 나열하지 않고, heap OOME도 증거 없이 memory leak으로 단정하지 않는다.
 - 관리자 개발 노트 편집기는 마크다운 입력, 미리보기, 임시 저장, 공개, 대표 글, 검색과 삭제 지원
 - 공개 데이터는 Next.js server cache를 사용하며 관리자 변경 시 tag revalidation 수행
-- 개발 노트 목록은 분류별 개수와 현재 페이지의 요약 20개만 조회하고, 상세 본문은 slug로 한 편씩 조회한다. sitemap도 본문을 제외한 색인 정보만 조회해 Next.js 단일 cache item 2MB 제한을 넘기지 않는다.
+- 개발 노트 목록은 분류별 개수와 현재 페이지의 요약 20개를 두 DB query로 병렬 조회한다. 전체·분류별 글 수는 분류 집계에서 계산해 별도 `COUNT`를 반복하지 않고, 상세 본문은 slug로 한 편씩 조회한다. 목록·분류·페이지 링크는 automatic viewport prefetch를 끄므로 스크롤만으로 상세 RSC 요청을 만들지 않는다. sitemap도 본문을 제외한 색인 정보만 조회해 Next.js 단일 cache item 2MB 제한을 넘기지 않는다.
 - `/learn`과 `/notes`는 route loading boundary를 제공해 동적 RSC 응답을 기다리는 동안 바텀 navigation과 즉시 보이는 로딩 상태를 유지
 - `/learn` 첫 응답은 공개 카테고리 메타데이터만 조회하고 각 탭을 선택할 때 `/api/learning/categories/[slug]`에서 해당 강좌만 지연 로딩
 - `/learn` 첫 진입은 실제 데스크톱 3열·모바일 상단 bar 크기를 유지하는 스켈레톤을 표시. 카테고리 전환은 기존 강좌를 비우지 않고 응답 후 한 번에 교체하며 160ms 이상 걸릴 때만 작은 진행 상태를 노출
@@ -172,6 +172,7 @@ DB를 변경하는 스크립트는 단순 검사 목적으로 실행하지 않�
 - 공개 카테고리 목록과 카테고리별 강좌 cache는 분리하지만 같은 `learning-catalog` tag로 함께 무효화한다.
 - 공개 글 cache tag: `blog-articles`
 - 개발 노트의 분류 개수, 페이지별 요약, 홈 최근 글, sitemap 색인과 한 편의 상세 본문 cache를 분리한다. 공개 목록을 만들기 위해 전체 `markdown_body`를 한꺼번에 읽거나 Client Component로 직렬화하지 않는다.
+- 공통 header와 개발 노트 목록의 링크는 `prefetch={false}`를 유지한다. 현재 화면에서 다른 공개 route나 상세 항목이 viewport에 들어올 때 자동 RSC를 요청하는 prefetch를 다시 켜지 않으며, hover 전용 prefetch를 추가할 때도 스크롤 중 요청이 발생하지 않는지 확인한다.
 - server data cache revalidate: 3600초. 관리자 저장 시 관련 tag와 path를 즉시 무효화한다.
 - 홈·배우기·개발 노트는 현재 `force-dynamic` route라 데이터 캐시가 적중해도 Next.js RSC/HTML 렌더링은 요청마다 수행한다. Cloudflare에서 공개 응답을 캐시할 때는 `_rsc` query와 `RSC` 변형을 보존하고 `/admin`, `/api`, 인증 cookie 요청을 반드시 우회한다.
 - 개발 모드 강좌 카탈로그는 캐시하지 않고 DB를 직접 읽는다.
