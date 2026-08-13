@@ -151,6 +151,12 @@ const focusedConcerns: Record<string, Concern> = {
     resolution: "결과 계약을 만족하는 가장 단순한 query와 짧은 transaction에서 시작하고 index는 실제 predicate·정렬·데이터 분포를 보고 추가합니다.",
     verification: "대표값, NULL, 중복, 경계 크기와 필요한 동시 실행에서 결과 정합성을 먼저 확인한 뒤 plan, rows와 I/O 비용을 비교합니다.",
   },
+  TransactionRollback: {
+    tag: "Data Correctness",
+    diagnosis: "호출이 Spring transaction proxy를 통과했는지, 밖으로 전달된 예외 타입이 무엇인지, 메서드가 예외를 잡거나 다른 타입으로 바꿨는지와 실제 rollback rule을 순서대로 확인합니다.",
+    resolution: "기본 규칙이 요구와 다를 때만 `rollbackFor`나 `noRollbackFor`로 예외 계약을 명시하고, 원인 예외를 숨기는 catch나 transaction 경계를 우회하는 내부 호출을 함께 바로잡습니다.",
+    verification: "통합 테스트에서 unchecked exception, checked exception과 명시한 예외를 각각 발생시켜 DB 변경이 commit 또는 rollback되는지 실제 저장 결과로 확인합니다.",
+  },
 };
 
 
@@ -684,8 +690,10 @@ const performanceProfiles: PerformanceProfile[] = [
 ];
 
 export const CONTENT_START_DATE = "2023.08.13";
-export const CONTENT_END_DATE = "2026.08.12";
-export const CONTENT_ARTICLE_COUNT = 1_000;
+const ARCHIVE_END_DATE = "2026.08.12";
+const ARCHIVE_ARTICLE_COUNT = 1_000;
+export const CONTENT_END_DATE = "2026.08.14";
+export const CONTENT_ARTICLE_COUNT = 1_010;
 
 const noteAngles: NoteAngle[] = ["concept", "diagnosis", "practice", "verification"];
 const categoryArticleCounts: Record<string, number> = {
@@ -715,6 +723,9 @@ const categoryArticleCounts: Record<string, number> = {
 };
 
 function concernFor(category: string, topic: string) {
+  if (category === "Spring Boot" && topic === "트랜잭션 rollback 오해") {
+    return focusedConcerns.TransactionRollback;
+  }
   if (/파일 핸들|connection leak|listener 누수|타이머 해제|종료 hook|정상 종료|graceful shutdown|SIGTERM/i.test(topic)) {
     return focusedConcerns.ResourceLifecycle;
   }
@@ -880,11 +891,9 @@ function performanceBody(current: Domain, topic: string, profile: PerformancePro
     ? "`timeit.repeat()` 결과 전체를 보관하고, 작은 코드 조각의 하한을 볼 때는 공식 문서가 안내하는 최솟값도 함께 확인합니다. 서비스 지연을 재는 경우에는 median과 p95를 별도로 기록합니다."
     : "warm-up과 측정 구간을 나누고 여러 번 반복합니다. 서비스 지연은 median과 p95를, 처리량 비교는 단위 시간당 완료 수와 오류율을 함께 기록합니다.";
   return [
-    `## 비교 질문과 같은 결과\n\n**${topic}**에서 확인할 질문은 ${profile.question}입니다. ${profile.invariant} 결과값, 순서, 오류 처리와 부수 효과가 다르면 같은 성능 비교가 아닙니다.`,
-    `## 먼저 알아둘 사실\n\n${fact}`,
-    `## 재현 방법\n\n${profile.dataset} runtime version, 운영체제, CPU와 memory 제한도 결과와 함께 기록합니다.${current.category === "SQL" ? " 이 예제의 plan과 문법은 MariaDB 기준이며 다른 DB 제품의 결과로 일반화하지 않습니다." : ""}\n\n${comparisonTable(profile)}\n\n${profile.code}`,
-    `## 결과를 읽고 결정하는 법\n\n${statistics} CPU time, allocation, RSS·heap, GC, I/O 중 이 작업에 직접 관련된 지표만 선택합니다. ${profile.interpretation}\n\n차이가 반복 실행의 흔들림보다 작다면 더 단순하고 읽기 쉬운 구현을 선택합니다. 차이가 충분히 크더라도 실제 요청 전체의 지연과 자원 사용이 개선되는지 확인한 뒤 적용합니다.`,
-    referenceSection(current, topic, profile),
+    `## 비교할 문제\n\n**${topic}**에서 확인할 질문은 ${profile.question}입니다. ${profile.invariant} 결과값, 순서, 오류 처리와 부수 효과가 다르면 같은 성능 비교가 아닙니다. 먼저 두 후보가 같은 일을 하는지 작은 입력으로 확인합니다.`,
+    `## 원인 분석과 재현\n\n${fact}\n\n${profile.dataset} runtime version, 운영체제, CPU와 memory 제한도 결과와 함께 기록합니다.${current.category === "SQL" ? " 이 예제의 plan과 문법은 MariaDB 기준이며 다른 DB 제품의 결과로 일반화하지 않습니다." : ""}\n\n${comparisonTable(profile)}\n\n${profile.code}`,
+    `## 해결 방안과 판정\n\n${statistics} CPU time, allocation, RSS·heap, GC, I/O 중 이 작업에 직접 관련된 지표만 선택합니다. ${profile.interpretation}\n\n차이가 반복 실행의 흔들림보다 작다면 더 단순하고 읽기 쉬운 구현을 선택합니다. 차이가 충분히 크더라도 실제 요청 전체의 지연과 자원 사용이 개선되는지 확인한 뒤 적용합니다.\n\n${referenceSection(current, topic, profile)}`,
   ];
 }
 
@@ -918,7 +927,15 @@ function referenceSection(current: Domain, topic: string, profile?: PerformanceP
   const performanceReference = profile
     ? `\n- [${profile.reference[0]}](${profile.reference[1]})`
     : "";
-  return `## 공식 문서와 적용 범위\n\n- [${current.reference[0]}](${current.reference[1]})${topicReferenceLine}${performanceReference}\n\n문서의 기본값과 동작은 version에 따라 달라질 수 있습니다. ${referenceScope(current.category)}`;
+  return `### 공식 문서와 적용 범위\n\n- [${current.reference[0]}](${current.reference[1]})${topicReferenceLine}${performanceReference}\n\n문서의 기본값과 동작은 version에 따라 달라질 수 있습니다. ${referenceScope(current.category)}`;
+}
+
+function collapseToThreeSections(sections: string[]) {
+  const content = sections.filter((section) => !section.startsWith("## 공식 문서"));
+  const reference = sections.find((section) => section.startsWith("## 공식 문서"))?.replace(/^## /, "### ");
+  const tail = content.slice(2).map((section, index) => index === 0 ? section : section.replace(/^## /, "### "));
+  if (reference) tail.push(reference);
+  return [content[0], content[1], tail.join("\n\n")];
 }
 
 function javaOutOfMemoryBody(angle: NoteAngle) {
@@ -954,7 +971,7 @@ function javaOutOfMemoryBody(angle: NoteAngle) {
       references,
     ],
   };
-  return bodies[angle];
+  return collapseToThreeSections(bodies[angle]);
 }
 
 function gitBisectBody(angle: NoteAngle) {
@@ -985,7 +1002,7 @@ function gitBisectBody(angle: NoteAngle) {
       reference,
     ],
   };
-  return bodies[angle];
+  return collapseToThreeSections(bodies[angle]);
 }
 
 function sqlSelectStarBody(angle: NoteAngle) {
@@ -1016,108 +1033,73 @@ function sqlSelectStarBody(angle: NoteAngle) {
       references,
     ],
   };
-  return bodies[angle];
+  return collapseToThreeSections(bodies[angle]);
 }
 
 function conceptBody(current: Domain, topic: string, variant: number) {
   const fact = topicFactFor(current.category, topic);
+  const concern = concernFor(current.category, topic);
   const headings = [
-    ["핵심부터", "언제 이 내용이 중요한가", "실제로 확인할 것", "헷갈리기 쉬운 부분"],
-    ["무엇을 뜻하는가", "동작하는 경계", "확인할 자료", "선택 기준"],
-    ["먼저 알아둘 내용", "적용되는 조건", "짧은 점검", "기억할 점"],
-  ][variant % 3];
-  const conditions = [
-    `**${topic}**의 기대 동작과 실제 동작이 갈리는 입력·설정·상태를 구분합니다. 기능 의미와 성능 또는 운영 비용은 별도 질문으로 다뤄야 한 사례를 고정 규칙으로 일반화하지 않을 수 있습니다.`,
-    `이 동작은 version, 입력의 경계와 실제 설정에 따라 결과가 달라질 수 있습니다. **${topic}** 자체의 조건과 주변 시스템에서 생긴 효과를 나눠 기록합니다.`,
-    `먼저 **${topic}**이 보장하는 동작과 사용자가 추가로 기대한 동작을 구분합니다. 공식 계약 밖의 관찰 결과는 현재 환경의 조건으로만 남깁니다.`,
-  ][variant % 3];
-  const checks = [
-    `현재 사용하는 version의 공식 문서와 실제 적용 설정을 확인한 뒤 가장 작은 예제로 동작을 봅니다. 정상 입력 하나와 경계 입력 하나에서 **${topic}**과 직접 연결된 결과만 비교합니다.`,
-    `대표 사례, 값이 바뀌는 경계와 예상 가능한 실패를 작은 예제로 확인합니다. 실제 결과와 적용 설정 중에서 이 글의 핵심 사실을 확인할 수 있는 자료만 선택합니다.`,
-    `현재 동작을 저장한 뒤 입력이나 설정을 한 번에 하나만 바꿉니다. 예상한 결과가 달라지는 첫 조건을 찾으면 그 조건을 예제와 함께 기록합니다.`,
-  ][variant % 3];
-  const cautions = [
-    "한 번의 성공이나 특정 환경의 숫자 하나만으로 결론 내리지 않습니다. 적용 조건이 달라졌을 때 같은 설명이 유지되는지도 함께 확인합니다.",
-    "핵심 사실은 모든 상황에 같은 구현을 강제하는 규칙이 아닙니다. 더 단순한 방법이 같은 계약을 만족하면 불필요한 계층을 추가하지 않습니다.",
-    "증상을 가리기 위해 관련 없는 cache·timeout·재시도를 더하지 않습니다. 결론에는 확인한 version과 조건, 아직 확인하지 못한 범위를 구분해 적습니다.",
+    ["어떤 문제가 생길까", "원인을 이해하는 기준", "적용 예시와 확인"],
+    ["왜 알아야 할까", "동작을 나누어 보기", "작게 적용하는 방법"],
+    ["헷갈리기 쉬운 상황", "핵심 원리", "실무에서 확인할 것"],
   ][variant % 3];
   return [
-    `## ${headings[0]}\n\n${fact}`,
-    `## ${headings[1]}\n\n${conditions}`,
-    `## ${headings[2]}\n\n${checks}`,
-    `## ${headings[3]}\n\n${cautions}`,
-    referenceSection(current, topic),
+    `## ${headings[0]}\n\n**${topic}**은 정상처럼 보이는 한 사례만으로 이해하기 어렵습니다. 대표 입력에서는 문제없다가 경계값, 느린 응답, 배포 직후처럼 조건이 달라질 때 결과가 바뀔 수 있습니다.\n\n${fact}`,
+    `## ${headings[1]}\n\n${current.system}에서 어느 경계가 결과를 결정하는지 먼저 봅니다. ${concern.diagnosis}\n\n| 구분 | 짧은 예시 |\n| --- | --- |\n| 기대 결과 | ${topic}의 정상 조건에서 사용자가 받아야 할 결과 |\n| 실제 결과 | 같은 입력에서 처음 달라진 값·상태·오류 |\n| 판별 자료 | ${current.observe} |`,
+    `## ${headings[2]}\n\n${current.action} ${concern.resolution}\n\n대표 사례 하나, 값이 달라지는 경계 하나, 예상 가능한 실패 하나를 같은 순서로 확인합니다. ${current.verify} ${concern.verification}\n\n${referenceSection(current, topic)}`,
   ];
 }
 
 function diagnosisBody(current: Domain, topic: string, variant: number) {
   const fact = topicFactFor(current.category, topic);
+  const concern = concernFor(current.category, topic);
   const headings = [
-    ["문제", "먼저 확인할 사실", "확인 순서", "수정과 검증"],
-    ["어떤 상황인가", "판단의 기준", "원인을 좁히는 순서", "바꾼 뒤 확인할 것"],
-    ["보이는 증상", "놓치면 안 되는 동작", "자료를 보는 순서", "최소 수정과 재확인"],
-  ][variant % 3];
-  const problems = [
-    `**${topic}**에서 기대한 결과와 실제 결과, 차이가 나타난 입력·상태·순서를 적습니다. “가끔 실패한다”보다 다시 실행할 수 있는 가장 작은 조건이 먼저입니다.`,
-    `문제가 없던 사례 하나와 **${topic}** 문제가 나타난 사례 하나를 준비합니다. 두 사례에서 달라진 version, 입력, 설정과 직전 동작을 분리합니다.`,
-    `오류 문구나 화면만 기록하지 않고 **${topic}** 전후의 입력과 실제 결과를 남깁니다. 기대 결과가 명확해야 원인 후보도 필요한 범위로 줄일 수 있습니다.`,
-  ][variant % 3];
-  const investigations = [
-    "version, 입력과 실제 적용 설정을 고정하고 정상·실패 사례의 첫 차이를 찾습니다. 각 후보가 맞다면 어떤 결과가 달라져야 하는지 정한 뒤 하나씩 확인합니다.",
-    "같은 조건을 다시 만들고 핵심 사실과 모순되는 후보부터 제외합니다. log나 지표는 많이 모으는 것이 아니라 현재 후보를 판별할 수 있는 것부터 확인합니다.",
-    "성공 사례와 실패 사례를 번갈아 실행하며 한 번에 한 조건만 바꿉니다. 처음 결과가 달라지는 지점과 그때의 실제 설정을 남기고 관련 없는 설정은 그대로 둡니다.",
-  ][variant % 3];
-  const resolutions = [
-    "확인된 원인과 직접 맞닿은 코드·설정·데이터 경계만 수정합니다. 같은 실패 조건에서 문제가 사라지고 기존 정상 사례가 유지되는지 확인한 뒤 가장 작은 재현을 test나 점검 절차로 남깁니다.",
-    "여러 설정을 동시에 바꾸거나 재시작만 해서 잠시 정상화된 결과를 해결로 기록하지 않습니다. 최소 수정 전후를 같은 입력으로 비교하고 예상 가능한 실패 동작도 유지되는지 봅니다.",
-    "수정 범위를 넓히기 전에 원인 가설이 실제 결과로 확인됐는지 점검합니다. 수정 뒤에는 실패 사례, 경계 사례와 기존 정상 사례를 같은 순서로 다시 실행합니다.",
+    ["문제 발생", "원인 분석", "해결 방안"],
+    ["어떤 증상인가", "원인을 좁히는 순서", "수정하고 확인하기"],
+    ["먼저 재현할 문제", "증거에서 원인 찾기", "최소 수정과 재확인"],
   ][variant % 3];
   return [
-    `## ${headings[0]}\n\n${problems}`,
-    `## ${headings[1]}\n\n${fact}`,
-    `## ${headings[2]}\n\n${investigations}`,
-    `## ${headings[3]}\n\n${resolutions}`,
-    referenceSection(current, topic),
+    `## ${headings[0]}\n\n**${topic}** 문제가 나타난 입력, 직전 동작과 실제 결과를 함께 적습니다. 예를 들어 “가끔 실패”라고 쓰는 대신 정상 사례와 실패 사례를 하나씩 두고, 두 사례에서 달라진 version·설정·데이터를 표로 남깁니다.\n\n| 사례 | 입력과 상태 | 결과 |\n| --- | --- | --- |\n| 정상 | 가장 작은 정상 조건 | 기대한 결과 |\n| 실패 | 한 조건만 달라진 재현 | 실제 오류·값 |`,
+    `## ${headings[1]}\n\n${fact}\n\n${concern.diagnosis} ${current.observe} 정상과 실패를 번갈아 실행하고, 이 원인이 맞다면 달라져야 할 값부터 확인합니다. 관련 없는 로그와 설정을 한꺼번에 바꾸지 않습니다.`,
+    `## ${headings[2]}\n\n${concern.resolution} ${current.action}\n\n수정 전 실패 사례가 사라지고 기존 정상 사례가 유지돼야 합니다. ${current.verify} ${concern.verification} 가장 작은 실패 입력은 자동 테스트나 실행 가능한 점검 명령으로 남깁니다.\n\n${referenceSection(current, topic)}`,
   ];
 }
 
 function practiceBody(current: Domain, topic: string, variant: number) {
   const fact = topicFactFor(current.category, topic);
-  const problem = isProblemTopic(topic);
-  const headings = problem
+  const concern = concernFor(current.category, topic);
+  const headings = isProblemTopic(topic)
     ? [
-      ["대응 목표", "시작 전에 확인할 것", "작업 순서", "완료 조건"],
-      ["무엇을 바로잡을까", "수정 전 준비", "최소 변경", "정상화 판단"],
-      ["바꾸려는 범위", "알아둘 사실", "실제 대응", "마무리 확인"],
+      ["문제와 목표", "원인에 맞는 준비", "해결 순서와 완료 조건"],
+      ["무엇을 바로잡을까", "수정 전에 확인할 것", "작게 고치고 검증하기"],
+      ["대응할 범위", "근거가 되는 동작", "실제 대응 예시"],
     ][variant % 3]
     : [
-      ["적용 목표", "먼저 알아둘 것", "적용 순서", "완료 조건"],
-      ["어디에 사용할까", "준비할 내용", "구현 흐름", "마지막 점검"],
-      ["바꾸려는 동작", "선택의 기준", "작게 적용하기", "끝났다고 볼 기준"],
+      ["적용할 문제", "선택의 기준", "작은 적용과 확인"],
+      ["어디에 사용할까", "준비할 내용", "구현 흐름과 마무리"],
+      ["바꾸려는 동작", "핵심 원리", "단계별 적용 예시"],
     ][variant % 3];
   return [
-    `## ${headings[0]}\n\n**${topic}**에서 바꿀 결과와 유지할 기존 동작을 한 문장으로 정합니다. ${fact}`,
-    `## ${headings[1]}\n\n현재 version의 공식 문서와 실제 설정, 되돌릴 기준을 확인합니다. 대표 사례뿐 아니라 값이나 동작이 바뀌는 경계와 예상 가능한 실패 사례도 준비합니다.`,
-    `## ${headings[2]}\n\n가장 작은 예제에서 핵심 사실과 맞닿은 코드나 설정 한 곳만 바꿉니다. 예상과 다르면 변경을 더 얹지 말고 처음 달라진 결과와 실제 적용값을 확인합니다.`,
-    `## ${headings[3]}\n\n대표·경계·실패 사례를 다시 실행하고 기존 사용자가 의존하는 결과가 유지되는지 봅니다. 되돌리기 절차도 실제로 동작해야 하며 확인하지 않은 개선 효과를 완료 조건에 넣지 않습니다.`,
-    referenceSection(current, topic),
+    `## ${headings[0]}\n\n**${topic}**에서 바꿀 결과와 유지할 기존 동작을 한 문장씩 적습니다. ${fact}`,
+    `## ${headings[1]}\n\n${concern.diagnosis} 현재 version의 공식 문서와 실제 설정을 확인하고 대표·경계·실패 사례를 준비합니다. ${current.observe}\n\n| 순서 | 할 일 |\n| --- | --- |\n| 1 | 수정 전 결과와 되돌릴 기준 저장 |\n| 2 | 핵심 사실과 맞닿은 한 곳만 변경 |\n| 3 | 같은 입력으로 수정 전후 비교 |`,
+    `## ${headings[2]}\n\n${concern.resolution} ${current.action} 예상과 다르면 변경을 더 얹지 말고 처음 달라진 값으로 돌아갑니다. ${current.verify} ${concern.verification}\n\n${referenceSection(current, topic)}`,
   ];
 }
 
 function verificationBody(current: Domain, topic: string, variant: number, profile?: PerformanceProfile) {
   if (profile) return performanceBody(current, topic, profile);
   const fact = topicFactFor(current.category, topic);
+  const concern = concernFor(current.category, topic);
   const headings = [
-    ["무엇을 검증할까", "확인할 사례", "통과 기준", "다음 변경을 위한 기록"],
-    ["판정할 동작", "작은 테스트 표", "결과를 읽는 법", "회귀로 남길 것"],
-    ["검증 범위", "대표·경계·실패 조건", "완료 판단", "남겨 둘 안전망"],
+    ["검증할 문제", "원인과 테스트 조건", "통과 기준과 안전망"],
+    ["판정할 동작", "작은 테스트 표", "결과를 읽고 남길 것"],
+    ["검증 범위", "대표·경계·실패 조건", "완료 판단"],
   ][variant % 3];
   return [
     `## ${headings[0]}\n\n**${topic}**에서 유지해야 할 동작과 바뀌어야 할 결과를 나눠 적습니다. ${fact}`,
-    `## ${headings[1]}\n\n| 조건 | 확인할 내용 |\n| --- | --- |\n| 대표 사례 | 가장 자주 쓰는 조건에서 기대 결과가 나오는가 |\n| 주제의 경계 | 값이나 동작이 바뀌는 경계가 안전한가 |\n| 예상 가능한 실패 | 실패가 정해진 방식으로 드러나고 중간 상태가 남지 않는가 |\n| 반복 | 같은 작업을 다시 실행해도 결과가 예측 가능한가 |`,
-    `## ${headings[2]}\n\n수정 전 실패 사례는 사라지고 기존 정상 사례는 유지돼야 합니다. **${topic}**과 직접 연결되는 값만 보고, 한 번의 가장 좋은 결과나 화면 한 장으로 완료를 선언하지 않습니다.`,
-    `## ${headings[3]}\n\n문제를 만들었던 입력과 기대 결과를 가장 작은 자동 test나 실행 가능한 점검으로 남깁니다. 특정 version이나 설정에 의존한 결론이면 다시 확인할 조건도 함께 기록합니다.`,
-    referenceSection(current, topic),
+    `## ${headings[1]}\n\n${concern.diagnosis}\n\n| 조건 | 확인할 내용 |\n| --- | --- |\n| 대표 사례 | 자주 쓰는 조건에서 기대 결과가 나오는가 |\n| 경계 | 값이나 동작이 바뀌는 지점이 안전한가 |\n| 실패 | 오류가 정해진 방식으로 드러나고 중간 상태가 남지 않는가 |\n| 반복 | 다시 실행해도 결과가 예측 가능한가 |`,
+    `## ${headings[2]}\n\n수정 전 실패 사례는 사라지고 기존 정상 사례는 유지돼야 합니다. ${current.verify} ${concern.verification} 한 번의 가장 좋은 결과나 화면 한 장으로 완료를 선언하지 않습니다. 실패 입력과 기대 결과를 자동 test나 실행 가능한 점검으로 남깁니다.\n\n${referenceSection(current, topic)}`,
   ];
 }
 
@@ -1179,6 +1161,168 @@ function noteArticle(item: ArticleCandidate, dayOffset: number): Article {
   };
 }
 
+function recentReference(name: string, url: string, scope: string) {
+  return `### 공식 문서\n\n- [${name}](${url})\n\n${scope}`;
+}
+
+function recentArticle(input: Omit<Article, "minutes">): Article {
+  const markdownLength = input.body.join("\n\n").length;
+  return { ...input, minutes: Math.max(4, Math.min(10, Math.ceil(markdownLength / 650))) };
+}
+
+const recentArticles: Article[] = [
+  recentArticle({
+    category: "Next.js",
+    title: "Next.js 서버 컴포넌트 waterfall, 독립 요청부터 동시에 시작하기",
+    summary: "서버 컴포넌트에서 서로 독립인 조회가 순서대로 기다리는 원인을 찾고, Promise를 일찍 시작해 안전하게 병렬 처리하는 방법을 예제로 설명합니다.",
+    date: "2026.08.14",
+    code: "notes-nextjs-server-component-waterfall-parallel-20260814",
+    tags: ["Next.js", "Performance", "Server Components", "Engineering Note"],
+    focus: "서버 컴포넌트 waterfall",
+    angle: "practice",
+    body: [
+      `## 문제 발생\n\n**서버 컴포넌트 waterfall** 때문에 상품과 추천 목록을 각각 300ms에 조회하는 페이지 응답이 600ms 이상 걸립니다. 첫 조회를 \`await\`한 뒤 두 번째 조회를 시작하면 두 작업이 독립이어도 대기 시간이 더해집니다.\n\n${topicFactFor("Next.js", "서버 컴포넌트 waterfall")}`,
+      "## 원인 분석\n\n아래 코드는 `getProduct()`가 끝난 뒤에야 `getRecommendations()`를 호출합니다. 두 번째 함수가 첫 번째 결과를 사용하지 않는다면 불필요한 순차 실행입니다. 반대로 추천 조회에 `product.categoryId`가 필요하다면 실제 의존성이므로 억지로 병렬화하면 안 됩니다.\n\n```tsx\nconst product = await getProduct(id);\nconst recommendations = await getRecommendations(id);\n```\n\n서버 trace나 함수 시작·종료 시각을 같은 요청 ID로 남기면 두 막대가 겹치는지 이어지는지 확인할 수 있습니다.",
+      `## 해결 방안\n\n독립 요청은 Promise를 먼저 만들고 함께 기다립니다. 오류 처리 계약도 기존과 같아야 합니다.\n\n\`\`\`tsx\nconst productPromise = getProduct(id);\nconst recommendationsPromise = getRecommendations(id);\n\nconst [product, recommendations] = await Promise.all([\n  productPromise,\n  recommendationsPromise,\n]);\n\`\`\`\n\n수정 전후에 반환 데이터와 오류 응답이 같은지 확인하고, trace에서 두 조회가 실제로 겹쳤는지 봅니다. DB connection pool이 작은데 병렬 조회만 늘리면 대기열이 다른 곳으로 옮겨갈 수 있으므로 pool 대기와 p95도 함께 확인합니다.\n\n${recentReference("Next.js: Fetching Data", "https://nextjs.org/docs/app/getting-started/fetching-data", "현재 Next.js version과 실제 데이터 의존 관계에서 다시 확인합니다.")}`,
+    ],
+  }),
+  recentArticle({
+    category: "React",
+    title: "React 요청 경쟁 상태, 늦게 도착한 이전 응답 막기",
+    summary: "검색어가 빠르게 바뀔 때 이전 요청이 나중에 도착해 최신 화면을 덮는 이유와 Effect cleanup으로 오래된 결과를 무시하는 방법을 설명합니다.",
+    date: "2026.08.14",
+    code: "notes-react-request-race-cleanup-20260814",
+    tags: ["React", "UI State", "useEffect", "Engineering Note"],
+    focus: "요청 경쟁 상태",
+    angle: "diagnosis",
+    body: [
+      `## 문제 발생\n\n**요청 경쟁 상태**는 사용자가 검색어를 ‘자바’에서 ‘자바스크립트’로 빠르게 바꿀 때 드러납니다. 먼저 보낸 ‘자바’ 응답이 늦게 도착하면 최신 결과를 덮을 수 있으며, 요청 순서와 응답 순서는 같다고 보장되지 않습니다.\n\n${topicFactFor("React", "요청 경쟁 상태")}`,
+      "## 원인 분석\n\nEffect가 다시 실행돼도 이미 시작한 비동기 작업은 자동 취소되지 않습니다. cleanup 없이 모든 응답에서 `setResults`를 호출하면 마지막으로 **도착한** 응답이 화면을 결정합니다. React 개발 환경의 Strict Mode가 setup과 cleanup을 한 번 더 실행하는 것은 이 수명주기 오류를 찾는 데 도움이 되며 운영 중복 요청의 원인으로 단정하면 안 됩니다.",
+      `## 해결 방안\n\n지원되는 API라면 \`AbortController\`로 이전 요청을 취소하고, 취소만으로 서버 작업이 되돌아간다고 가정하지 않습니다.\n\n\`\`\`tsx\nuseEffect(() => {\n  const controller = new AbortController();\n\n  fetch(\`/api/search?q=\${encodeURIComponent(query)}\`, {\n    signal: controller.signal,\n  })\n    .then((response) => {\n      if (!response.ok) throw new Error("검색 실패");\n      return response.json();\n    })\n    .then(setResults)\n    .catch((error) => {\n      if (error.name !== "AbortError") setError(error);\n    });\n\n  return () => controller.abort();\n}, [query]);\n\`\`\`\n\n느린 이전 응답과 빠른 최신 응답을 의도적으로 만들어 최신 결과만 남는지, unmount 뒤 상태 변경이 없는지 확인합니다. framework의 데이터 조회 기능이 있다면 캐시·중복 제거·서버 렌더링을 위해 그것을 먼저 검토합니다.\n\n${recentReference("React: useEffect", "https://react.dev/reference/react/useEffect", "현재 React와 사용 중인 framework의 데이터 fetching 계약에서 다시 확인합니다.")}`,
+    ],
+  }),
+  recentArticle({
+    category: "Java",
+    title: "Java GC pause 증가, heap 크기보다 먼저 볼 세 가지",
+    summary: "응답 지연을 GC 탓으로 단정하지 않고 pause 시각, allocation rate와 GC 뒤 live set을 연결해 원인을 좁히는 방법을 설명합니다.",
+    date: "2026.08.14",
+    code: "notes-java-gc-pause-evidence-20260814",
+    tags: ["Java", "Memory", "GC", "Engineering Note"],
+    focus: "GC pause 증가",
+    angle: "diagnosis",
+    body: [
+      `## 문제 발생\n\n평소 100ms 안에 끝나던 요청이 간헐적으로 2초 이상 걸리고 같은 시각에 GC log가 보입니다. 시간대가 겹친다는 사실만으로 GC가 원인이라고 확정할 수는 없습니다. CPU 포화나 safepoint, 외부 I/O 대기도 같은 지연을 만들 수 있습니다.\n\n${topicFactFor("Java", "GC pause 증가")}`,
+      "## 원인 분석\n\n세 값을 같은 시간축에 놓습니다. 첫째, 실제 pause 시간과 원인입니다. 둘째, 단위 시간당 새 객체가 만들어지는 allocation rate입니다. 셋째, GC 뒤에도 남는 live set입니다. allocation rate만 높고 live set이 안정적이면 임시 객체가 많을 가능성이 있고, live set이 계속 증가하면 오래 보유되는 참조를 더 살펴야 합니다. heap 사용률 한 장이나 평균 latency만으로 둘을 구분할 수 없습니다.\n\n```bash\njava -Xlog:gc*:file=gc.log:time,uptime,level,tags \\\n  -XX:StartFlightRecording=filename=app.jfr,dumponexit=true \\\n  -jar app.jar\n```",
+      `## 해결 방안\n\nJFR과 GC log에서 pause가 실제 느린 요청과 일치하는지 먼저 확인합니다. allocation이 원인이면 반복문 안 임시 collection, 큰 문자열·배열 복사처럼 가장 큰 할당 지점을 줄입니다. live set 증가라면 class histogram과 heap dump의 GC root 보유 경로를 확인합니다. collector나 \`-Xmx\` 변경은 같은 workload에서 p95·p99, 처리량, pause, live set과 전체 RSS가 함께 나아질 때만 채택합니다.\n\n${recentReference("Oracle Java 26: Garbage Collection Tuning Guide", "https://docs.oracle.com/en/java/javase/26/gctuning/", "JDK version, collector, container memory limit과 실제 workload에서 다시 측정합니다.")}`,
+    ],
+  }),
+  recentArticle({
+    category: "SQL",
+    title: "SQL NULL 비교, = NULL이 행을 찾지 못하는 이유",
+    summary: "SQL의 NULL이 빈 문자열이나 0과 다른 값인 이유를 이해하고 IS NULL과 IS DISTINCT FROM을 상황에 맞게 사용하는 방법을 예제로 설명합니다.",
+    date: "2026.08.14",
+    code: "notes-sql-null-comparison-three-valued-logic-20260814",
+    tags: ["SQL", "Data Correctness", "NULL", "Engineering Note"],
+    focus: "NULL 비교",
+    angle: "concept",
+    body: [
+      `## 문제 발생\n\n` + "`deleted_at = NULL` 조건을 넣었는데 삭제되지 않은 행이 한 건도 나오지 않습니다. NULL은 빈 문자열이나 0이 아니라 ‘알 수 없음’을 나타내므로 일반 동등 비교 결과도 true가 아닌 unknown이 됩니다.\n\n" + `${topicFactFor("SQL", "NULL 비교")}`,
+      "## 원인 분석\n\n`WHERE`는 조건이 true인 행만 남깁니다. `deleted_at = NULL`과 `deleted_at <> NULL`은 모두 unknown이므로 행이 제외됩니다. NULL 포함 동등성을 직접 다뤄야 할 때는 DB 제품이 지원하는 `IS DISTINCT FROM`의 의미를 확인합니다.\n\n```sql\nSELECT\n  NULL = NULL AS ordinary_equal,\n  NULL IS NULL AS is_null,\n  NULL IS NOT DISTINCT FROM NULL AS null_safe_equal;\n```\n\nPostgreSQL에서는 결과가 각각 NULL, true, true입니다. 다른 DB 제품의 NULL-safe 연산자 문법은 다를 수 있습니다.",
+      `## 해결 방안\n\nNULL 여부는 \`IS NULL\`과 \`IS NOT NULL\`로 표현합니다. 두 nullable 값을 NULL까지 같은 값으로 비교하려면 PostgreSQL의 \`IS NOT DISTINCT FROM\`을 사용할 수 있습니다.\n\n\`\`\`sql\nSELECT id, email\nFROM users\nWHERE deleted_at IS NULL;\n\nSELECT *\nFROM changes\nWHERE before_value IS DISTINCT FROM after_value;\n\`\`\`\n\nNULL, 빈 문자열, 0, 실제 값이 각각 들어간 테스트를 만들고 기대 행 수를 확인합니다. application에서 NULL을 임의의 빈 문자열로 바꾸면 의미가 달라질 수 있으므로 schema와 API 계약도 함께 맞춥니다.\n\n${recentReference("PostgreSQL: Comparison Functions and Operators", "https://www.postgresql.org/docs/current/functions-comparison.html", "사용 중인 DB 제품과 version의 three-valued logic 및 NULL-safe 비교 문법을 확인합니다.")}`,
+    ],
+  }),
+  recentArticle({
+    category: "Git",
+    title: "Git reflog 활용, 사라진 것처럼 보이는 커밋 찾기",
+    summary: "reset이나 rebase 뒤 branch에서 보이지 않는 로컬 커밋을 reflog로 찾고, 확인용 branch를 만들어 안전하게 복구하는 순서를 설명합니다.",
+    date: "2026.08.14",
+    code: "notes-git-reflog-recover-commit-20260814",
+    tags: ["Git", "Git History", "reflog", "Engineering Note"],
+    focus: "reflog 활용",
+    angle: "practice",
+    body: [
+      `## 문제 발생\n\n` + "`git reset --hard`나 rebase 뒤 작업한 커밋이 `git log`에서 보이지 않습니다. commit object가 즉시 삭제됐다고 단정하기 전에 local reference가 어디를 가리켰는지 확인해야 합니다.\n\n" + `${topicFactFor("Git", "reflog 활용")}`,
+      "## 원인 분석\n\n`git log`는 현재 branch에서 도달 가능한 history를 보여 주지만 reflog는 HEAD와 local ref가 이동한 기록을 보관합니다. reflog는 기본적으로 로컬 저장소 자료이므로 다른 clone이나 remote 복구 기록으로 기대하면 안 됩니다. 만료나 garbage collection 뒤에는 object가 남아 있지 않을 수도 있습니다.\n\n```bash\ngit status\ngit reflog --date=iso\ngit show --stat <candidate-sha>\n```",
+      `## 해결 방안\n\n후보 SHA의 내용과 부모를 확인한 뒤 현재 branch를 바로 움직이지 말고 복구용 branch부터 만듭니다.\n\n\`\`\`bash\ngit branch recovery/lost-work <candidate-sha>\ngit log --oneline --decorate recovery/lost-work\ngit diff main...recovery/lost-work\n\`\`\`\n\n필요한 commit만 원래 branch에 merge하거나 cherry-pick합니다. 복구 전 작업 트리에 변경이 있다면 먼저 안전하게 보관하고, 확인되지 않은 SHA를 대상으로 다시 \`reset --hard\`를 실행하지 않습니다.\n\n${recentReference("Git reflog", "https://git-scm.com/docs/git-reflog", "reflog 보존 기간과 object 정리 설정은 저장소마다 다를 수 있으므로 실제 설정을 확인합니다.")}`,
+    ],
+  }),
+  recentArticle({
+    category: "Node.js",
+    title: "Node.js stream backpressure, write 반환값을 무시하면 생기는 일",
+    summary: "느린 저장 대상에 데이터를 계속 쓸 때 메모리가 증가하는 이유와 pipeline 또는 drain으로 backpressure를 지키는 방법을 예제로 설명합니다.",
+    date: "2026.08.13",
+    code: "notes-nodejs-stream-backpressure-pipeline-20260813",
+    tags: ["Node.js", "Performance", "Streams", "Engineering Note"],
+    focus: "stream backpressure",
+    angle: "practice",
+    body: [
+      `## 문제 발생\n\n큰 파일을 전송할 때 CPU는 높지 않은데 RSS가 계속 증가합니다. 생산자가 디스크나 socket 소비 속도보다 빠르게 chunk를 만들고 \`write()\`가 \`false\`를 반환해도 계속 쓰면 내부 buffer가 쌓입니다.\n\n${topicFactFor("Node.js", "stream backpressure")}`,
+      "## 원인 분석\n\n`highWaterMark`는 전체 메모리 상한이 아니라 backpressure가 필요하다는 신호를 내기 위한 buffer 기준입니다. `writable.write()`가 `false`를 반환하면 `'drain'` 전까지 추가 쓰기를 멈춰야 합니다. 한 번의 heap snapshot보다 전송량을 늘릴 때 `writableLength`, RSS와 GC가 어떻게 변하는지 봅니다.",
+      `## 해결 방안\n\n읽기와 쓰기를 연결할 수 있다면 \`pipeline()\`이 backpressure와 오류 전파를 함께 다루므로 직접 event를 조합하는 것보다 단순합니다.\n\n\`\`\`js\nimport { createReadStream, createWriteStream } from "node:fs";\nimport { pipeline } from "node:stream/promises";\n\nawait pipeline(\n  createReadStream("large-input.csv"),\n  createWriteStream("copy.csv"),\n);\n\`\`\`\n\n직접 \`write()\`해야 한다면 반환값이 false일 때 \`'drain'\`을 기다립니다. 정상 완료, 대상 쓰기 오류와 중간 취소에서 file descriptor가 닫히는지 확인하고, 파일 크기를 키워도 RSS가 입력 전체 크기에 비례해 증가하지 않는지 검증합니다.\n\n${recentReference("Node.js Streams", "https://nodejs.org/api/stream.html", "현재 Node.js version의 stream API와 실제 source·destination 속도에서 확인합니다.")}`,
+    ],
+  }),
+  recentArticle({
+    category: "Docker",
+    title: "Docker Compose 의존 서비스 준비, depends_on만으로 부족한 이유",
+    summary: "컨테이너 시작과 서비스 준비 완료의 차이를 이해하고 healthcheck와 제한된 애플리케이션 재시도로 초기 연결 실패를 줄이는 방법을 설명합니다.",
+    date: "2026.08.13",
+    code: "notes-docker-compose-service-ready-healthcheck-20260813",
+    tags: ["Docker", "Reliability", "Compose", "Engineering Note"],
+    focus: "Compose 의존 서비스 준비",
+    angle: "concept",
+    body: [
+      `## 문제 발생\n\nCompose를 실행하면 DB 컨테이너가 먼저 시작됐는데 web은 첫 연결에서 실패합니다. process가 시작된 시점과 실제 요청을 받을 준비가 끝난 시점은 다릅니다.\n\n${topicFactFor("Docker", "Compose 의존 서비스 준비")}`,
+      "## 원인 분석\n\n짧은 `depends_on`은 생성 순서를 표현하지만 dependency의 application-level readiness까지 자동으로 보장하지 않습니다. `service_healthy` 조건을 쓰려면 dependency에 의미 있는 healthcheck가 있어야 합니다. 단순히 port가 열렸는지보다 실제로 필요한 최소 작업이 가능한지를 검사하되, 너무 많은 외부 dependency를 묶어 일시 장애마다 정상 컨테이너를 unhealthy로 만들지 않습니다.",
+      `## 해결 방안\n\nDB가 연결을 받을 준비가 됐는지 healthcheck로 확인하고 web이 그 상태를 기다리게 합니다.\n\n\`\`\`yaml\nservices:\n  web:\n    build: .\n    depends_on:\n      db:\n        condition: service_healthy\n  db:\n    image: postgres:18\n    healthcheck:\n      test: ["CMD-SHELL", "pg_isready -U $\${POSTGRES_USER} -d $\${POSTGRES_DB}"]\n      interval: 5s\n      timeout: 3s\n      retries: 10\n      start_period: 20s\n\`\`\`\n\nCompose 밖의 재시작·network 흔들림도 있으므로 application 연결에는 총 deadline이 있는 제한 재시도를 둡니다. DB 준비 지연과 영구적인 비밀번호 오류를 구분해 후자는 빠르게 실패하게 합니다.\n\n${recentReference("Docker: Control startup and shutdown order in Compose", "https://docs.docker.com/compose/how-tos/startup-order/", "사용 중인 Compose version과 실제 healthcheck command의 권한·DB 이름을 확인합니다.")}`,
+    ],
+  }),
+  recentArticle({
+    category: "Spring Boot",
+    title: "Spring Transactional self invocation, 같은 객체 호출에서 트랜잭션이 빠지는 이유",
+    summary: "같은 객체 안에서 @Transactional 메서드를 호출할 때 기본 proxy를 지나지 않는 이유와 transaction 경계를 별도 서비스로 분리하는 방법을 설명합니다.",
+    date: "2026.08.13",
+    code: "notes-spring-transactional-self-invocation-boundary-20260813",
+    tags: ["Spring Boot", "Concurrency", "Transaction", "Engineering Note"],
+    focus: "Transactional self invocation",
+    angle: "diagnosis",
+    body: [
+      `## 문제 발생\n\n` + "`checkout()` 안에서 `savePayment()`를 호출했는데 `savePayment()`의 `@Transactional`이 기대한 새 transaction 경계를 만들지 않습니다. annotation이 붙었다는 사실만으로 모든 Java method call이 가로채지는 것은 아닙니다.\n\n" + `${topicFactFor("Spring Boot", "Transactional self invocation")}`,
+      "## 원인 분석\n\nSpring의 기본 proxy mode에서는 외부 호출이 proxy를 통과할 때 transaction interceptor가 실행됩니다. `this.savePayment()`처럼 target 객체 내부에서 자기 메서드를 호출하면 proxy를 거치지 않습니다. 먼저 실제 bean class, proxy mode, 호출 방향과 현재 transaction 활성 여부를 확인합니다. `private` method에 annotation을 옮기거나 self injection을 추가해 구조 문제를 가리는 방식은 우선 해법이 아닙니다.",
+      `## 해결 방안\n\ntransaction 경계를 다른 Spring bean의 public method로 분리해 호출이 proxy를 지나게 합니다.\n\n\`\`\`java\n@Service\nclass CheckoutService {\n    private final PaymentTransaction paymentTransaction;\n\n    CheckoutService(PaymentTransaction paymentTransaction) {\n        this.paymentTransaction = paymentTransaction;\n    }\n\n    void checkout(Order order) {\n        paymentTransaction.save(order);\n    }\n}\n\n@Service\nclass PaymentTransaction {\n    @Transactional\n    public void save(Order order) {\n        // DB 변경\n    }\n}\n\`\`\`\n\n실패를 의도적으로 발생시켜 rollback 여부를 integration test로 확인합니다. propagation과 rollback rule은 별도 계약이므로 self invocation 수정과 한꺼번에 바꾸지 않습니다.\n\n${recentReference("Spring: Using @Transactional", "https://docs.spring.io/spring-framework/reference/data-access/transaction/declarative/annotations.html", "현재 Spring Framework version, proxy mode와 실제 bean 호출 경계에서 확인합니다.")}`,
+    ],
+  }),
+  recentArticle({
+    category: "Python",
+    title: "Python 파일 핸들 누수, with가 오류 경로까지 닫아 주는 범위",
+    summary: "반복 작업 중 파일 descriptor가 늘어나는 원인을 찾고 with 문으로 정상·예외 경로의 파일 수명주기를 한곳에 두는 방법을 설명합니다.",
+    date: "2026.08.13",
+    code: "notes-python-file-handle-with-context-manager-20260813",
+    tags: ["Python", "Resource Lifecycle", "Context Manager", "Engineering Note"],
+    focus: "파일 핸들 누수",
+    angle: "practice",
+    body: [
+      `## 문제 발생\n\n**파일 핸들 누수**가 생기면 수천 개 파일을 처리하다 ` + "`Too many open files`가 발생할 수 있습니다. 정상 경로에서는 `close()`를 호출하지만 decode 오류나 조기 `return` 경로에서 파일이 닫히지 않으면 descriptor가 반복마다 남습니다.\n\n" + `${topicFactFor("Python", "파일 핸들 누수")}`,
+      "## 원인 분석\n\nPython 객체가 언젠가 수거될 것이라는 기대와 OS 자원이 필요한 시점에 닫힌다는 보장은 다릅니다. 열린 파일 수를 작업 전후와 예외 뒤에 비교하고, 파일을 만든 코드와 닫는 코드가 여러 함수로 흩어져 있는지 확인합니다. `with`는 context manager의 `__exit__`를 호출해 block이 정상 종료되거나 예외로 빠져나갈 때 정리 지점을 제공합니다.",
+      `## 해결 방안\n\n파일 수명주기를 사용하는 block에 묶고 encoding을 명시합니다.\n\n\`\`\`python\nfrom pathlib import Path\n\ndef first_line(path: Path) -> str:\n    with path.open("r", encoding="utf-8") as handle:\n        return handle.readline().rstrip("\\n")\n\`\`\`\n\n여러 context manager를 동적으로 관리해야 할 때는 \`contextlib.ExitStack\`을 검토합니다. 정상 처리, decode 오류와 중간 취소를 반복한 뒤 열린 descriptor 수가 기준선으로 돌아오는지 확인합니다.\n\n${recentReference("Python: The with statement", "https://docs.python.org/3/reference/compound_stmts.html#the-with-statement", "현재 Python version과 사용하는 자원이 context manager 계약을 제공하는지 확인합니다.")}`,
+    ],
+  }),
+  recentArticle({
+    category: "Nginx",
+    title: "Nginx SSE 응답 버퍼링, 이벤트가 한꺼번에 도착할 때 확인할 것",
+    summary: "서버는 이벤트를 즉시 보냈는데 브라우저에는 모여서 도착하는 원인을 찾고 SSE 경로에서만 proxy buffering을 조정하는 방법을 설명합니다.",
+    date: "2026.08.13",
+    code: "notes-nginx-sse-proxy-buffering-20260813",
+    tags: ["Nginx", "Networking", "SSE", "Engineering Note"],
+    focus: "SSE 응답 버퍼링",
+    angle: "diagnosis",
+    body: [
+      `## 문제 발생\n\n서버 log에는 1초마다 SSE event를 기록하지만 브라우저에는 여러 event가 한꺼번에 나타납니다. application flush만 확인하고 끝내면 reverse proxy나 압축 계층에서 응답을 모으는 상황을 놓칠 수 있습니다.\n\n${topicFactFor("Nginx", "SSE 응답 버퍼링")}`,
+      "## 원인 분석\n\nNginx의 `proxy_buffering` 기본값은 `on`입니다. 켜져 있으면 upstream 응답을 buffer에 저장하고 필요하면 임시 파일도 사용할 수 있습니다. upstream이 작은 chunk를 보냈다는 사실과 client가 즉시 받았다는 사실은 다릅니다. `curl -N`으로 proxy 전후 endpoint를 각각 호출하고 event 시각, response header와 실제 도착 시각을 비교합니다. CDN이나 다른 proxy가 앞에 있다면 그 계층도 따로 봅니다.",
+      `## 해결 방안\n\n일반 API 전체가 아니라 SSE location에서만 buffering을 끕니다.\n\n\`\`\`nginx\nlocation /api/events {\n    proxy_pass http://app;\n    proxy_http_version 1.1;\n    proxy_buffering off;\n    proxy_read_timeout 1h;\n}\n\`\`\`\n\napplication이 \`X-Accel-Buffering: no\`를 보내 경로별로 제어할 수도 있지만 \`proxy_ignore_headers\` 설정에 따라 무시될 수 있습니다. 수정 뒤 event 간격, 연결 종료, 재연결과 동시 연결 수를 확인하고 장기 timeout이 worker connection 예산에 미치는 영향도 봅니다.\n\n${recentReference("Nginx ngx_http_proxy_module", "https://nginx.org/en/docs/http/ngx_http_proxy_module.html#proxy_buffering", "실제 nginx -T 결과와 앞단 CDN·load balancer의 buffering 설정까지 확인합니다.")}`,
+    ],
+  }),
+];
+
 const selectedCandidates = domains.flatMap((current, domainIndex) => {
   const candidates: ArticleCandidate[] = current.topics.flatMap((topic, topicIndex) =>
     noteAngles.map((angle) => ({ domain: current, topic, topicIndex, angle })),
@@ -1204,7 +1348,7 @@ const selectedCandidates = domains.flatMap((current, domainIndex) => {
 const randomizedCandidates = shuffled(selectedCandidates, 0x7c31b5e2);
 
 const startTime = utcTime(CONTENT_START_DATE);
-const endTime = utcTime(CONTENT_END_DATE);
+const endTime = utcTime(ARCHIVE_END_DATE);
 const rangeDayCount = Math.round((endTime - startTime) / 86_400_000) + 1;
 const activeDayCount = 575;
 const quadrupleDayCount = 20;
@@ -1222,9 +1366,9 @@ const publishOffsets = activeOffsets.flatMap((offset) =>
 
 const scheduledArticles = randomizedCandidates.map((item, index) => noteArticle(item, publishOffsets[index]));
 
-export const noteArticles = scheduledArticles.reverse();
+export const noteArticles = [...recentArticles, ...scheduledArticles.reverse()];
 
-if (noteArticles.length !== CONTENT_ARTICLE_COUNT || publishOffsets.length !== CONTENT_ARTICLE_COUNT) {
+if (noteArticles.length !== CONTENT_ARTICLE_COUNT || publishOffsets.length !== ARCHIVE_ARTICLE_COUNT) {
   throw new Error(`3년 개발 노트 데이터는 정확히 ${CONTENT_ARTICLE_COUNT}편이어야 합니다.`);
 }
 

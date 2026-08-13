@@ -192,6 +192,29 @@ function validateArticleSource() {
   const endTime = utcArticleDate(CONTENT_END_DATE);
   let previousTime = Number.POSITIVE_INFINITY;
   let benchmarkCount = 0;
+  const officialReferenceHosts = new Set([
+    "developer.mozilla.org",
+    "docs.aws.amazon.com",
+    "docs.docker.com",
+    "docs.github.com",
+    "docs.gitlab.com",
+    "docs.nestjs.com",
+    "docs.oracle.com",
+    "docs.python.org",
+    "docs.spring.io",
+    "git-scm.com",
+    "kubernetes.io",
+    "mariadb.com",
+    "nextjs.org",
+    "nginx.org",
+    "nodejs.org",
+    "nuxt.com",
+    "openjdk.org",
+    "opentelemetry.io",
+    "react.dev",
+    "vuejs.org",
+    "www.postgresql.org",
+  ]);
 
   if (noteArticles.length !== CONTENT_ARTICLE_COUNT || noteArticles.length < 1_000) {
     problems.push(`글 수는 ${CONTENT_ARTICLE_COUNT}편이며 최소 1,000편 이상이어야 합니다 (${noteArticles.length}편).`);
@@ -227,8 +250,12 @@ function validateArticleSource() {
     if (article.summary.length < 45 || article.summary.length > 180) problems.push(`${label}: 요약이 충분히 구체적이지 않습니다.`);
     if (article.minutes < 3 || article.minutes > 12) problems.push(`${label}: 읽기 시간이 범위를 벗어납니다.`);
     if (article.tags.length < 4 || new Set(article.tags).size !== article.tags.length) problems.push(`${label}: tag가 부족하거나 중복됩니다.`);
-    if (article.body.length < 4 || article.body.length > 5 || markdown.length < 500 || markdown.length > 4_000) {
-      problems.push(`${label}: 개발 노트는 공식 문서를 포함해 4~5개 절과 필요한 설명 길이로 작성해야 합니다.`);
+    const topLevelHeadings = markdown.match(/^## .+$/gm) ?? [];
+    if (article.body.length !== 3 || topLevelHeadings.length !== 3 || markdown.length < 500 || markdown.length > 4_000) {
+      problems.push(`${label}: 개발 노트는 3개 핵심 절과 필요한 설명 길이로 작성해야 합니다.`);
+    }
+    if (!/```|^\|.+\|$|예를 들어|예시|`[^`]+`/m.test(markdown)) {
+      problems.push(`${label}: 독자가 따라갈 수 있는 예시, 표 또는 코드가 없습니다.`);
     }
     const focusTerms = article.focus.split(/\s+/).filter((term) => term.length >= 3);
     if (!article.title.includes(article.focus) && !focusTerms.some((term) => article.title.includes(term))) {
@@ -242,12 +269,20 @@ function validateArticleSource() {
     if (/## (?:문제를 한 문장으로 고정합니다|재현 조건|첫 번째 증거|원인 후보를 줄이는 순서|수정 범위|수정 확인|재발 방지)/.test(markdown)) {
       problems.push(`${label}: 삭제하기로 한 8단계 문제 해결 template 제목이 남아 있습니다.`);
     }
-    if (!/\]\(https:\/\//.test(markdown)) problems.push(`${label}: 공식 HTTPS 참고 문서가 없습니다.`);
+    const referenceUrls = [...markdown.matchAll(/\]\((https:\/\/[^)]+)\)/g)].map((match) => match[1]);
+    if (referenceUrls.length === 0) {
+      problems.push(`${label}: 공식 HTTPS 참고 문서가 없습니다.`);
+    } else {
+      for (const referenceUrl of referenceUrls) {
+        const host = new URL(referenceUrl).hostname;
+        if (!officialReferenceHosts.has(host)) problems.push(`${label}: 공식 문서로 확인되지 않은 출처입니다 (${host}).`);
+      }
+    }
 
     const angleRequirements: Record<string, Array<[RegExp, string]>> = {
       concept: [[/확인|자료|점검|기준|결정/, "실제 확인 범위"], [/오해|기억|선택|일반화|경계|조건|memory leak/, "적용 경계"]],
-      diagnosis: [[/문제|상황|증상|어긋나는/, "문제 상황"], [/확인|원인|자료|판정/, "원인 확인"], [/수정|바꾼|정상|다시 시작/, "수정과 검증"]],
-      practice: [[/목표|바꾸려는|사용|대응|준비|계약/, "작업 목적"], [/순서|흐름|변경|준비|적용|실행|자료|확인/, "작업 흐름"]],
+      diagnosis: [[/문제|상황|증상|어긋나는/, "문제 상황"], [/확인|원인|자료|판정/, "원인 확인"], [/수정|바꾼|정상|다시 시작|해결/, "수정과 검증"]],
+      practice: [[/문제|목표|바꾸려는|사용|대응|준비|계약/, "작업 목적"], [/순서|흐름|변경|준비|적용|실행|자료|확인/, "작업 흐름"]],
       verification: [[/검증|판정|비교 질문|첫 bad|기능과 비용/, "검증 대상"], [/기준|결정|완료|통과|결과/, "판정 기준"]],
     };
     const requirements = angleRequirements[article.angle];
@@ -285,8 +320,9 @@ function validateArticleSource() {
           [/```sql/, "재현 SQL"],
         ]
         : [
-          [/## 비교 질문과 같은 결과/, "동일한 결과 계약"],
-          [/## 재현 방법/, "입력과 환경 조건"],
+          [/## 비교할 문제/, "동일한 결과 계약"],
+          [/## 원인 분석과 재현/, "입력과 환경 조건"],
+          [/## 해결 방안과 판정/, "결과 판정 기준"],
           [/warm-up|timeit\.repeat|JMH/i, "runtime에 맞는 반복 측정"],
           [/median|p95|최솟값|min/, "측정값 해석 기준"],
           [/runtime version/, "runtime version"],
@@ -320,8 +356,11 @@ function validateArticleSource() {
   const dailyCounts = [...dateCounts.values()];
   const emptyDayCount = rangeDayCount - dateCounts.size;
   const multipleDayCount = dailyCounts.filter((count) => count > 1).length;
-  if (emptyDayCount < 300 || multipleDayCount < 150 || Math.max(...dailyCounts) > 4) {
-    problems.push("게시일에는 충분히 많은 빈 날과 여러 편인 날이 함께 있어야 하며 하루 최대 4편이어야 합니다.");
+  if (emptyDayCount < 300 || multipleDayCount < 150 || Math.max(...dailyCounts) > 5) {
+    problems.push("게시일에는 충분히 많은 빈 날과 여러 편인 날이 함께 있어야 하며 하루 최대 5편이어야 합니다.");
+  }
+  if (dateCounts.get("2026.08.13") !== 5 || dateCounts.get("2026.08.14") !== 5) {
+    problems.push("어제와 오늘의 새 개발 노트는 각각 5편이어야 합니다.");
   }
   if (benchmarkCount < 20) {
     problems.push(`언어·프레임워크별 성능 비교 글이 부족합니다 (${benchmarkCount}편).`);
