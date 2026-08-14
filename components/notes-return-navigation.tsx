@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, type MouseEvent } from "react";
+import { useEffect, useLayoutEffect, type MouseEvent } from "react";
 import Link from "next/link";
 import { ArrowLeft } from "lucide-react";
 
@@ -80,6 +80,14 @@ export function NotesReturnRecorder() {
       if (restoreFrame !== undefined) window.cancelAnimationFrame(restoreFrame);
       if (settleFrame !== undefined) window.cancelAnimationFrame(settleFrame);
     };
+  }, []);
+
+  return null;
+}
+
+export function NotesDetailScrollTop() {
+  useLayoutEffect(() => {
+    window.scrollTo({ top: 0, left: 0, behavior: "auto" });
   }, []);
 
   return null;

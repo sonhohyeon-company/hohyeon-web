@@ -36,6 +36,7 @@
 - 공개 데이터는 Next.js server cache를 사용하며 관리자 변경 시 tag revalidation 수행
 - 개발 노트 목록은 분류별 개수와 현재 페이지의 요약 20개를 두 DB query로 병렬 조회한다. 전체·분류별 글 수는 분류 집계에서 계산해 별도 `COUNT`를 반복하지 않고, 상세 본문은 slug로 한 편씩 조회한다. 목록·분류·페이지 링크는 automatic viewport prefetch를 끄므로 스크롤만으로 상세 RSC 요청을 만들지 않는다. sitemap도 본문을 제외한 색인 정보만 조회해 Next.js 단일 cache item 2MB 제한을 넘기지 않는다.
 - 목록에서 연 상세 글의 `목록으로`는 browser history를 사용해 기존 분류·page·scroll을 복원한다. 직접 열거나 복원 기록이 만료된 상세 글은 일반 `/notes` link로 이동한다.
+- 목록의 스크롤 위치와 관계없이 개발 노트 상세가 mount되면 document scroll을 맨 위로 이동한다. 이 동작과 `목록으로`의 목록 scroll 복원은 서로 분리해 유지한다.
 - `/learn`과 `/notes`는 route loading boundary를 제공해 동적 RSC 응답을 기다리는 동안 바텀 navigation과 즉시 보이는 로딩 상태를 유지
 - `/notes/[slug]`는 목록의 공통 로딩 UI를 상속하지 않고 실제 상세 카드의 폭·여백·메타·제목·요약·태그·본문·code block과 같은 전용 스켈레톤을 사용한다. 1199px 이하에서도 실제 상세 카드의 20px 좌우 여백과 제목 크기에 맞춘다.
 - `/learn` 첫 응답은 공개 카테고리 메타데이터만 조회하고 각 탭을 선택할 때 `/api/learning/categories/[slug]`에서 해당 강좌만 지연 로딩

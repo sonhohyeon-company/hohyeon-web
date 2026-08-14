@@ -1,5 +1,5 @@
 import { Clock } from "lucide-react";
-import { NotesBackLink } from "@/components/notes-return-navigation";
+import { NotesBackLink, NotesDetailScrollTop } from "@/components/notes-return-navigation";
 import type { Article } from "@/lib/articles";
 import { MarkdownContent } from "@/components/markdown-content";
 import { isoDate } from "@/lib/site";
@@ -11,6 +11,7 @@ export function ArticleDetail({
 }) {
   return (
     <main id="article-main" className="article-detail" tabIndex={-1}>
+      <NotesDetailScrollTop/>
       <NotesBackLink/>
       <article>
         <div className="article-detail-meta">
