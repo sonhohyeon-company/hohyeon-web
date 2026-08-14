@@ -799,6 +799,13 @@ function isProblemTopic(topic: string) {
   return /오류|실패|누락|유실|오염|고갈|누수|급증|증가|지연|느린|병목|포화|충돌|불일치|오해|오용|오판|오탐|오매칭|미작동|위험|우회|무한|회귀|정지|끊김|깨짐|고착|노출|불안정|진동|eviction|overflow|404|deadlock|starvation|OutOfMemoryError|OOMKilled|502|504|413|ECONNRESET|socket hang up/i.test(topic);
 }
 
+function displayTopic(category: string, topic: string) {
+  if (category === "Next.js" && topic === "서버 컴포넌트 waterfall") return "Server Component waterfall";
+  if (category === "Spring Boot" && topic === "Transactional self invocation") return "@Transactional self-invocation";
+  if (category === "SQL" && topic === "SELECT star 비용") return "SELECT * 비용";
+  return topic;
+}
+
 function titleFor(category: string, topic: string, angle: NoteAngle, index: number) {
   if (category === "Java" && topic === "OutOfMemoryError") {
     return {
@@ -822,36 +829,38 @@ function titleFor(category: string, topic: string, angle: NoteAngle, index: numb
     return {
       concept: "SQL SELECT *가 항상 느린 것은 아닌 이유",
       diagnosis: "SQL SELECT * 비용이 어디에서 생기는지 확인하는 법",
-      practice: "SQL SELECT star 비용, 같은 조건에서 직접 비교하는 법",
+      practice: "SQL SELECT * 비용, 같은 조건에서 직접 비교하는 법",
       verification: "SQL SELECT * 비교 결과를 해석하는 기준",
     }[angle];
   }
 
   if (angle === "verification" && performanceFor(category, topic)) {
-    const label = category === "SQL" ? `MariaDB ${topic}` : `${category} ${topic}`;
+    const label = category === "SQL" ? `MariaDB ${topic}` : `${category} ${displayTopic(category, topic)}`;
     return `${label}, 같은 조건에서 직접 비교하는 법`;
   }
 
+  const label = displayTopic(category, topic);
+
   const variants: Record<NoteAngle, string[]> = {
     concept: [
-      `${category} ${topic}: 핵심 범위와 확인 기준`,
-      `${category} ${topic}, 먼저 구분해야 할 것`,
-      `${category} ${topic} 이해하기`,
+      `${category} ${label}: 핵심 범위와 확인 기준`,
+      `${category} ${label}, 먼저 구분해야 할 것`,
+      `${category} ${label} 이해하기`,
     ],
     diagnosis: [
-      `${category} ${topic} 문제, 어디부터 확인할까`,
-      `${category} ${topic}: 원인을 좁히는 순서`,
-      `${category}: ${topic} 결과가 예상과 다를 때 확인할 것`,
+      `${category} ${label} 문제, 어디부터 확인할까`,
+      `${category} ${label}: 원인을 좁히는 순서`,
+      `${category}: ${label} 결과가 예상과 다를 때 확인할 것`,
     ],
     practice: [
-      `${category} ${topic}, 실제로 다룰 때 확인할 순서`,
-      `${category} ${topic}: 작업 전에 확인할 것`,
-      `${category}: ${topic} 작업에서 놓치기 쉬운 부분`,
+      `${category} ${label}, 실제로 다룰 때 확인할 순서`,
+      `${category} ${label}: 작업 전에 확인할 것`,
+      `${category}: ${label} 작업에서 놓치기 쉬운 부분`,
     ],
     verification: [
-      `${category} ${topic}, 완료를 판단하는 검증 기준`,
-      `${category} ${topic}: 정상·경계·실패 조건 확인하기`,
-      `${category}: ${topic} 동작을 검증하는 법`,
+      `${category} ${label}, 완료를 판단하는 검증 기준`,
+      `${category} ${label}: 정상·경계·실패 조건 확인하기`,
+      `${category}: ${label} 동작을 검증하는 법`,
     ],
   };
   if (isProblemTopic(topic) && angle === "practice") {
@@ -928,6 +937,11 @@ function referenceSection(current: Domain, topic: string, profile?: PerformanceP
     ? `\n- [${profile.reference[0]}](${profile.reference[1]})`
     : "";
   return `### 공식 문서와 적용 범위\n\n- [${current.reference[0]}](${current.reference[1]})${topicReferenceLine}${performanceReference}\n\n문서의 기본값과 동작은 version에 따라 달라질 수 있습니다. ${referenceScope(current.category)}`;
+}
+
+function sentence(value: string) {
+  const text = value.trim();
+  return /[.!?]$/.test(text) ? text : `${text}.`;
 }
 
 function collapseToThreeSections(sections: string[]) {
@@ -1039,36 +1053,39 @@ function sqlSelectStarBody(angle: NoteAngle) {
 function conceptBody(current: Domain, topic: string, variant: number) {
   const fact = topicFactFor(current.category, topic);
   const concern = concernFor(current.category, topic);
+  const label = displayTopic(current.category, topic);
   const headings = [
     ["어떤 문제가 생길까", "원인을 이해하는 기준", "적용 예시와 확인"],
     ["왜 알아야 할까", "동작을 나누어 보기", "작게 적용하는 방법"],
     ["헷갈리기 쉬운 상황", "핵심 원리", "실무에서 확인할 것"],
   ][variant % 3];
   return [
-    `## ${headings[0]}\n\n**${topic}**은 정상처럼 보이는 한 사례만으로 이해하기 어렵습니다. 대표 입력에서는 문제없다가 경계값, 느린 응답, 배포 직후처럼 조건이 달라질 때 결과가 바뀔 수 있습니다.\n\n${fact}`,
-    `## ${headings[1]}\n\n${current.system}에서 어느 경계가 결과를 결정하는지 먼저 봅니다. ${concern.diagnosis}\n\n| 구분 | 짧은 예시 |\n| --- | --- |\n| 기대 결과 | ${topic}의 정상 조건에서 사용자가 받아야 할 결과 |\n| 실제 결과 | 같은 입력에서 처음 달라진 값·상태·오류 |\n| 판별 자료 | ${current.observe} |`,
-    `## ${headings[2]}\n\n${current.action} ${concern.resolution}\n\n대표 사례 하나, 값이 달라지는 경계 하나, 예상 가능한 실패 하나를 같은 순서로 확인합니다. ${current.verify} ${concern.verification}\n\n${referenceSection(current, topic)}`,
+    `## ${headings[0]}\n\n**${label}**: 정상처럼 보이는 한 사례만으로는 동작 범위를 이해하기 어렵습니다. 대표 입력에서는 문제없다가 경계값, 느린 응답, 배포 직후처럼 조건이 달라질 때 결과가 바뀔 수 있습니다.\n\n${fact}`,
+    `## ${headings[1]}\n\n${current.system}에서 어느 경계가 결과를 결정하는지 먼저 봅니다. ${concern.diagnosis}\n\n| 구분 | 짧은 예시 |\n| --- | --- |\n| 기대 결과 | ${label}: 정상 조건에서 사용자가 받아야 할 결과 |\n| 실제 결과 | 같은 입력에서 처음 달라진 값·상태·오류 |\n| 판별 자료 | ${current.observe} |`,
+    `## ${headings[2]}\n\n${sentence(current.action)} ${sentence(concern.resolution)}\n\n대표 사례 하나, 값이 달라지는 경계 하나, 예상 가능한 실패 하나를 같은 순서로 확인합니다. ${sentence(current.verify)} ${sentence(concern.verification)}\n\n${referenceSection(current, topic)}`,
   ];
 }
 
 function diagnosisBody(current: Domain, topic: string, variant: number) {
   const fact = topicFactFor(current.category, topic);
   const concern = concernFor(current.category, topic);
+  const label = displayTopic(current.category, topic);
   const headings = [
     ["문제 발생", "원인 분석", "해결 방안"],
     ["어떤 증상인가", "원인을 좁히는 순서", "수정하고 확인하기"],
     ["먼저 재현할 문제", "증거에서 원인 찾기", "최소 수정과 재확인"],
   ][variant % 3];
   return [
-    `## ${headings[0]}\n\n**${topic}** 문제가 나타난 입력, 직전 동작과 실제 결과를 함께 적습니다. 예를 들어 “가끔 실패”라고 쓰는 대신 정상 사례와 실패 사례를 하나씩 두고, 두 사례에서 달라진 version·설정·데이터를 표로 남깁니다.\n\n| 사례 | 입력과 상태 | 결과 |\n| --- | --- | --- |\n| 정상 | 가장 작은 정상 조건 | 기대한 결과 |\n| 실패 | 한 조건만 달라진 재현 | 실제 오류·값 |`,
-    `## ${headings[1]}\n\n${fact}\n\n${concern.diagnosis} ${current.observe} 정상과 실패를 번갈아 실행하고, 이 원인이 맞다면 달라져야 할 값부터 확인합니다. 관련 없는 로그와 설정을 한꺼번에 바꾸지 않습니다.`,
-    `## ${headings[2]}\n\n${concern.resolution} ${current.action}\n\n수정 전 실패 사례가 사라지고 기존 정상 사례가 유지돼야 합니다. ${current.verify} ${concern.verification} 가장 작은 실패 입력은 자동 테스트나 실행 가능한 점검 명령으로 남깁니다.\n\n${referenceSection(current, topic)}`,
+    `## ${headings[0]}\n\n**${label}** 문제가 나타난 입력, 직전 동작과 실제 결과를 함께 적습니다. 예를 들어 “가끔 실패”라고 쓰는 대신 정상 사례와 실패 사례를 하나씩 두고, 두 사례에서 달라진 version·설정·데이터를 표로 남깁니다.\n\n| 사례 | 입력과 상태 | 결과 |\n| --- | --- | --- |\n| 정상 | 가장 작은 정상 조건 | 기대한 결과 |\n| 실패 | 한 조건만 달라진 재현 | 실제 오류·값 |`,
+    `## ${headings[1]}\n\n${fact}\n\n${sentence(concern.diagnosis)} ${sentence(current.observe)} 정상과 실패를 번갈아 실행하고, 이 원인이 맞다면 달라져야 할 값부터 확인합니다. 관련 없는 로그와 설정을 한꺼번에 바꾸지 않습니다.`,
+    `## ${headings[2]}\n\n${sentence(concern.resolution)} ${sentence(current.action)}\n\n수정 전 실패 사례가 사라지고 기존 정상 사례가 유지돼야 합니다. ${sentence(current.verify)} ${sentence(concern.verification)} 가장 작은 실패 입력은 자동 테스트나 실행 가능한 점검 명령으로 남깁니다.\n\n${referenceSection(current, topic)}`,
   ];
 }
 
 function practiceBody(current: Domain, topic: string, variant: number) {
   const fact = topicFactFor(current.category, topic);
   const concern = concernFor(current.category, topic);
+  const label = displayTopic(current.category, topic);
   const headings = isProblemTopic(topic)
     ? [
       ["문제와 목표", "원인에 맞는 준비", "해결 순서와 완료 조건"],
@@ -1081,9 +1098,9 @@ function practiceBody(current: Domain, topic: string, variant: number) {
       ["바꾸려는 동작", "핵심 원리", "단계별 적용 예시"],
     ][variant % 3];
   return [
-    `## ${headings[0]}\n\n**${topic}**에서 바꿀 결과와 유지할 기존 동작을 한 문장씩 적습니다. ${fact}`,
-    `## ${headings[1]}\n\n${concern.diagnosis} 현재 version의 공식 문서와 실제 설정을 확인하고 대표·경계·실패 사례를 준비합니다. ${current.observe}\n\n| 순서 | 할 일 |\n| --- | --- |\n| 1 | 수정 전 결과와 되돌릴 기준 저장 |\n| 2 | 핵심 사실과 맞닿은 한 곳만 변경 |\n| 3 | 같은 입력으로 수정 전후 비교 |`,
-    `## ${headings[2]}\n\n${concern.resolution} ${current.action} 예상과 다르면 변경을 더 얹지 말고 처음 달라진 값으로 돌아갑니다. ${current.verify} ${concern.verification}\n\n${referenceSection(current, topic)}`,
+    `## ${headings[0]}\n\n**${label}**에서 바꿀 결과와 유지할 기존 동작을 한 문장씩 적습니다. ${fact}`,
+    `## ${headings[1]}\n\n${sentence(concern.diagnosis)} 현재 version의 공식 문서와 실제 설정을 확인하고 대표·경계·실패 사례를 준비합니다. ${sentence(current.observe)}\n\n| 순서 | 할 일 |\n| --- | --- |\n| 1 | 수정 전 결과와 되돌릴 기준 저장 |\n| 2 | 핵심 사실과 맞닿은 한 곳만 변경 |\n| 3 | 같은 입력으로 수정 전후 비교 |`,
+    `## ${headings[2]}\n\n${sentence(concern.resolution)} ${sentence(current.action)} 예상과 다르면 변경을 더 얹지 말고 처음 달라진 값으로 돌아갑니다. ${sentence(current.verify)} ${sentence(concern.verification)}\n\n${referenceSection(current, topic)}`,
   ];
 }
 
@@ -1091,15 +1108,16 @@ function verificationBody(current: Domain, topic: string, variant: number, profi
   if (profile) return performanceBody(current, topic, profile);
   const fact = topicFactFor(current.category, topic);
   const concern = concernFor(current.category, topic);
+  const label = displayTopic(current.category, topic);
   const headings = [
     ["검증할 문제", "원인과 테스트 조건", "통과 기준과 안전망"],
     ["판정할 동작", "작은 테스트 표", "결과를 읽고 남길 것"],
     ["검증 범위", "대표·경계·실패 조건", "완료 판단"],
   ][variant % 3];
   return [
-    `## ${headings[0]}\n\n**${topic}**에서 유지해야 할 동작과 바뀌어야 할 결과를 나눠 적습니다. ${fact}`,
+    `## ${headings[0]}\n\n**${label}**에서 유지해야 할 동작과 바뀌어야 할 결과를 나눠 적습니다. ${fact}`,
     `## ${headings[1]}\n\n${concern.diagnosis}\n\n| 조건 | 확인할 내용 |\n| --- | --- |\n| 대표 사례 | 자주 쓰는 조건에서 기대 결과가 나오는가 |\n| 경계 | 값이나 동작이 바뀌는 지점이 안전한가 |\n| 실패 | 오류가 정해진 방식으로 드러나고 중간 상태가 남지 않는가 |\n| 반복 | 다시 실행해도 결과가 예측 가능한가 |`,
-    `## ${headings[2]}\n\n수정 전 실패 사례는 사라지고 기존 정상 사례는 유지돼야 합니다. ${current.verify} ${concern.verification} 한 번의 가장 좋은 결과나 화면 한 장으로 완료를 선언하지 않습니다. 실패 입력과 기대 결과를 자동 test나 실행 가능한 점검으로 남깁니다.\n\n${referenceSection(current, topic)}`,
+    `## ${headings[2]}\n\n수정 전 실패 사례는 사라지고 기존 정상 사례는 유지돼야 합니다. ${sentence(current.verify)} ${sentence(concern.verification)} 한 번의 가장 좋은 결과나 화면 한 장으로 완료를 선언하지 않습니다. 실패 입력과 기대 결과를 자동 test나 실행 가능한 점검으로 남깁니다.\n\n${referenceSection(current, topic)}`,
   ];
 }
 
@@ -1117,6 +1135,7 @@ function noteArticle(item: ArticleCandidate, dayOffset: number): Article {
   const isSelectStar = current.category === "SQL" && topic === "SELECT star 비용";
   const isJavaOutOfMemory = current.category === "Java" && topic === "OutOfMemoryError";
   const date = formatDateFromStart(dayOffset);
+  const label = displayTopic(current.category, topic);
   const body = isJavaOutOfMemory
     ? javaOutOfMemoryBody(angle)
     : current.category === "Git" && topic === "bisect 회귀 탐색"
@@ -1131,14 +1150,14 @@ function noteArticle(item: ArticleCandidate, dayOffset: number): Article {
           ? practiceBody(current, topic, topicIndex)
           : verificationBody(current, topic, topicIndex, performance);
   const summaries: Record<NoteAngle, string> = {
-    concept: `${current.category}의 ${topic} 주제가 어떤 조건에서 동작하는지, 먼저 알아둘 사실과 실제 확인 기준을 설명합니다.`,
-    diagnosis: `${topic} 문제가 나타났을 때 먼저 확인할 사실, 원인을 좁히는 순서와 수정 결과를 확인하는 방법을 정리합니다.`,
+    concept: `${current.category} / ${label}: 어떤 조건에서 동작하는지와 먼저 알아둘 사실, 실제 확인 기준을 설명합니다.`,
+    diagnosis: `${label} 문제가 나타났을 때 먼저 확인할 사실, 원인을 좁히는 순서와 수정 결과를 확인하는 방법을 정리합니다.`,
     practice: isProblemTopic(topic)
-      ? `${topic}에 대응하기 전에 확인할 조건과 최소 수정 범위, 정상화 여부를 판단하는 기준을 정리합니다.`
-      : `${topic}을 적용하기 전에 확인할 조건, 작은 적용 순서와 완료 여부를 판단하는 기준을 정리합니다.`,
+      ? `${label}: 대응 전에 확인할 조건과 최소 수정 범위, 정상화 여부를 판단하는 기준을 정리합니다.`
+      : `${label}: 적용 전에 확인할 조건, 작은 적용 순서와 완료 여부를 판단하는 기준을 정리합니다.`,
     verification: performance || isSelectStar
-      ? `${topic}의 후보를 같은 결과와 입력 조건으로 측정하고 실행 환경에 맞게 결과를 해석하는 방법을 설명합니다.`
-      : `${topic}의 정상·경계·실패·반복 조건을 확인하고 회귀 테스트로 남기는 방법을 설명합니다.`,
+      ? `${label}: 후보를 같은 결과와 입력 조건으로 측정하고 실행 환경에 맞게 결과를 해석하는 방법을 설명합니다.`
+      : `${label}: 정상·경계·실패·반복 조건을 확인하고 회귀 테스트로 남기는 방법을 설명합니다.`,
   };
   const javaOutOfMemorySummaries: Record<NoteAngle, string> = {
     concept: "OutOfMemoryError의 detail message별 의미와 OOME가 항상 memory leak을 뜻하지 않는 이유를 설명합니다.",
@@ -1161,8 +1180,11 @@ function noteArticle(item: ArticleCandidate, dayOffset: number): Article {
   };
 }
 
-function recentReference(name: string, url: string, scope: string) {
-  return `### 공식 문서\n\n- [${name}](${url})\n\n${scope}`;
+function recentReference(name: string, url: string, scope: string, additional: Array<[string, string]> = []) {
+  const links = [[name, url] as [string, string], ...additional]
+    .map(([label, href]) => `- [${label}](${href})`)
+    .join("\n");
+  return `### 공식 문서\n\n${links}\n\n${scope}`;
 }
 
 function recentArticle(input: Omit<Article, "minutes">): Article {
@@ -1173,15 +1195,15 @@ function recentArticle(input: Omit<Article, "minutes">): Article {
 const recentArticles: Article[] = [
   recentArticle({
     category: "Next.js",
-    title: "Next.js 서버 컴포넌트 waterfall, 독립 요청부터 동시에 시작하기",
-    summary: "서버 컴포넌트에서 서로 독립인 조회가 순서대로 기다리는 원인을 찾고, Promise를 일찍 시작해 안전하게 병렬 처리하는 방법을 예제로 설명합니다.",
+    title: "Next.js Server Component waterfall, 독립 요청부터 동시에 시작하기",
+    summary: "Server Component에서 서로 독립인 조회가 순서대로 기다리는 원인을 찾고, Promise를 일찍 시작해 안전하게 병렬 처리하는 방법을 예제로 설명합니다.",
     date: "2026.08.14",
     code: "notes-nextjs-server-component-waterfall-parallel-20260814",
     tags: ["Next.js", "Performance", "Server Components", "Engineering Note"],
     focus: "서버 컴포넌트 waterfall",
     angle: "practice",
     body: [
-      `## 문제 발생\n\n**서버 컴포넌트 waterfall** 때문에 상품과 추천 목록을 각각 300ms에 조회하는 페이지 응답이 600ms 이상 걸립니다. 첫 조회를 \`await\`한 뒤 두 번째 조회를 시작하면 두 작업이 독립이어도 대기 시간이 더해집니다.\n\n${topicFactFor("Next.js", "서버 컴포넌트 waterfall")}`,
+      `## 문제 발생\n\n**Server Component waterfall** 때문에 상품과 추천 목록을 각각 300ms에 조회하는 페이지 응답이 600ms 이상 걸립니다. 첫 조회를 \`await\`한 뒤 두 번째 조회를 시작하면 두 작업이 독립이어도 대기 시간이 더해집니다.\n\n${topicFactFor("Next.js", "서버 컴포넌트 waterfall")}`,
       "## 원인 분석\n\n아래 코드는 `getProduct()`가 끝난 뒤에야 `getRecommendations()`를 호출합니다. 두 번째 함수가 첫 번째 결과를 사용하지 않는다면 불필요한 순차 실행입니다. 반대로 추천 조회에 `product.categoryId`가 필요하다면 실제 의존성이므로 억지로 병렬화하면 안 됩니다.\n\n```tsx\nconst product = await getProduct(id);\nconst recommendations = await getRecommendations(id);\n```\n\n서버 trace나 함수 시작·종료 시각을 같은 요청 ID로 남기면 두 막대가 겹치는지 이어지는지 확인할 수 있습니다.",
       `## 해결 방안\n\n독립 요청은 Promise를 먼저 만들고 함께 기다립니다. 오류 처리 계약도 기존과 같아야 합니다.\n\n\`\`\`tsx\nconst productPromise = getProduct(id);\nconst recommendationsPromise = getRecommendations(id);\n\nconst [product, recommendations] = await Promise.all([\n  productPromise,\n  recommendationsPromise,\n]);\n\`\`\`\n\n수정 전후에 반환 데이터와 오류 응답이 같은지 확인하고, trace에서 두 조회가 실제로 겹쳤는지 봅니다. DB connection pool이 작은데 병렬 조회만 늘리면 대기열이 다른 곳으로 옮겨갈 수 있으므로 pool 대기와 p95도 함께 확인합니다.\n\n${recentReference("Next.js: Fetching Data", "https://nextjs.org/docs/app/getting-started/fetching-data", "현재 Next.js version과 실제 데이터 의존 관계에서 다시 확인합니다.")}`,
     ],
@@ -1198,7 +1220,7 @@ const recentArticles: Article[] = [
     body: [
       `## 문제 발생\n\n**요청 경쟁 상태**는 사용자가 검색어를 ‘자바’에서 ‘자바스크립트’로 빠르게 바꿀 때 드러납니다. 먼저 보낸 ‘자바’ 응답이 늦게 도착하면 최신 결과를 덮을 수 있으며, 요청 순서와 응답 순서는 같다고 보장되지 않습니다.\n\n${topicFactFor("React", "요청 경쟁 상태")}`,
       "## 원인 분석\n\nEffect가 다시 실행돼도 이미 시작한 비동기 작업은 자동 취소되지 않습니다. cleanup 없이 모든 응답에서 `setResults`를 호출하면 마지막으로 **도착한** 응답이 화면을 결정합니다. React 개발 환경의 Strict Mode가 setup과 cleanup을 한 번 더 실행하는 것은 이 수명주기 오류를 찾는 데 도움이 되며 운영 중복 요청의 원인으로 단정하면 안 됩니다.",
-      `## 해결 방안\n\n지원되는 API라면 \`AbortController\`로 이전 요청을 취소하고, 취소만으로 서버 작업이 되돌아간다고 가정하지 않습니다.\n\n\`\`\`tsx\nuseEffect(() => {\n  const controller = new AbortController();\n\n  fetch(\`/api/search?q=\${encodeURIComponent(query)}\`, {\n    signal: controller.signal,\n  })\n    .then((response) => {\n      if (!response.ok) throw new Error("검색 실패");\n      return response.json();\n    })\n    .then(setResults)\n    .catch((error) => {\n      if (error.name !== "AbortError") setError(error);\n    });\n\n  return () => controller.abort();\n}, [query]);\n\`\`\`\n\n느린 이전 응답과 빠른 최신 응답을 의도적으로 만들어 최신 결과만 남는지, unmount 뒤 상태 변경이 없는지 확인합니다. framework의 데이터 조회 기능이 있다면 캐시·중복 제거·서버 렌더링을 위해 그것을 먼저 검토합니다.\n\n${recentReference("React: useEffect", "https://react.dev/reference/react/useEffect", "현재 React와 사용 중인 framework의 데이터 fetching 계약에서 다시 확인합니다.")}`,
+      `## 해결 방안\n\n오래된 결과가 state를 바꾸지 못하도록 cleanup에서 request identity를 무효화합니다. 지원되는 API라면 \`AbortController\`도 함께 사용해 불필요한 전송을 줄이되, abort가 서버에서 이미 반영된 작업까지 되돌린다고 가정하지 않습니다.\n\n\`\`\`tsx\nuseEffect(() => {\n  let ignore = false;\n  const controller = new AbortController();\n\n  fetch(\`/api/search?q=\${encodeURIComponent(query)}\`, {\n    signal: controller.signal,\n  })\n    .then((response) => {\n      if (!response.ok) throw new Error("검색 실패");\n      return response.json();\n    })\n    .then((data) => {\n      if (!ignore) setResults(data);\n    })\n    .catch((error) => {\n      if (!ignore && error.name !== "AbortError") setError(error);\n    });\n\n  return () => {\n    ignore = true;\n    controller.abort();\n  };\n}, [query]);\n\`\`\`\n\n느린 이전 응답과 빠른 최신 응답을 의도적으로 만들어 최신 결과만 남는지, unmount 뒤 state 변경이 없는지 확인합니다. framework가 제공하는 data fetching 기능이 있다면 cache, request deduplication과 Server Rendering 지원도 함께 검토합니다.\n\n${recentReference("React: useEffect", "https://react.dev/reference/react/useEffect", "현재 React와 사용 중인 framework의 data fetching 계약에서 다시 확인합니다.", [["MDN: AbortController", "https://developer.mozilla.org/en-US/docs/Web/API/AbortController"]])}`,
     ],
   }),
   recentArticle({
@@ -1248,7 +1270,7 @@ const recentArticles: Article[] = [
   }),
   recentArticle({
     category: "Node.js",
-    title: "Node.js stream backpressure, write 반환값을 무시하면 생기는 일",
+    title: "Node.js stream backpressure, write() 반환값을 무시하면 생기는 일",
     summary: "느린 저장 대상에 데이터를 계속 쓸 때 메모리가 증가하는 이유와 pipeline 또는 drain으로 backpressure를 지키는 방법을 예제로 설명합니다.",
     date: "2026.08.13",
     code: "notes-nodejs-stream-backpressure-pipeline-20260813",
@@ -1272,23 +1294,23 @@ const recentArticles: Article[] = [
     angle: "concept",
     body: [
       `## 문제 발생\n\nCompose를 실행하면 DB 컨테이너가 먼저 시작됐는데 web은 첫 연결에서 실패합니다. process가 시작된 시점과 실제 요청을 받을 준비가 끝난 시점은 다릅니다.\n\n${topicFactFor("Docker", "Compose 의존 서비스 준비")}`,
-      "## 원인 분석\n\n짧은 `depends_on`은 생성 순서를 표현하지만 dependency의 application-level readiness까지 자동으로 보장하지 않습니다. `service_healthy` 조건을 쓰려면 dependency에 의미 있는 healthcheck가 있어야 합니다. 단순히 port가 열렸는지보다 실제로 필요한 최소 작업이 가능한지를 검사하되, 너무 많은 외부 dependency를 묶어 일시 장애마다 정상 컨테이너를 unhealthy로 만들지 않습니다.",
+      "## 원인 분석\n\n짧은 `depends_on`은 dependency의 시작 순서를 표현하지만 application-level readiness까지 기다리지는 않습니다. `service_healthy` 조건을 쓰려면 dependency에 의미 있는 healthcheck가 있어야 합니다. 단순히 port가 열렸는지보다 실제로 필요한 최소 작업이 가능한지를 검사하되, 너무 많은 외부 dependency를 묶어 일시 장애마다 정상 컨테이너를 unhealthy로 만들지 않습니다.",
       `## 해결 방안\n\nDB가 연결을 받을 준비가 됐는지 healthcheck로 확인하고 web이 그 상태를 기다리게 합니다.\n\n\`\`\`yaml\nservices:\n  web:\n    build: .\n    depends_on:\n      db:\n        condition: service_healthy\n  db:\n    image: postgres:18\n    healthcheck:\n      test: ["CMD-SHELL", "pg_isready -U $\${POSTGRES_USER} -d $\${POSTGRES_DB}"]\n      interval: 5s\n      timeout: 3s\n      retries: 10\n      start_period: 20s\n\`\`\`\n\nCompose 밖의 재시작·network 흔들림도 있으므로 application 연결에는 총 deadline이 있는 제한 재시도를 둡니다. DB 준비 지연과 영구적인 비밀번호 오류를 구분해 후자는 빠르게 실패하게 합니다.\n\n${recentReference("Docker: Control startup and shutdown order in Compose", "https://docs.docker.com/compose/how-tos/startup-order/", "사용 중인 Compose version과 실제 healthcheck command의 권한·DB 이름을 확인합니다.")}`,
     ],
   }),
   recentArticle({
     category: "Spring Boot",
-    title: "Spring Transactional self invocation, 같은 객체 호출에서 트랜잭션이 빠지는 이유",
-    summary: "같은 객체 안에서 @Transactional 메서드를 호출할 때 기본 proxy를 지나지 않는 이유와 transaction 경계를 별도 서비스로 분리하는 방법을 설명합니다.",
+    title: "Spring @Transactional self-invocation, 같은 객체 호출이 적용되지 않는 이유",
+    summary: "같은 객체 안에서 @Transactional 메서드를 호출할 때 기본 proxy를 지나지 않는 이유와 트랜잭션 경계를 별도 서비스로 분리하는 방법을 설명합니다.",
     date: "2026.08.13",
     code: "notes-spring-transactional-self-invocation-boundary-20260813",
     tags: ["Spring Boot", "Concurrency", "Transaction", "Engineering Note"],
     focus: "Transactional self invocation",
     angle: "diagnosis",
     body: [
-      `## 문제 발생\n\n` + "`checkout()` 안에서 `savePayment()`를 호출했는데 `savePayment()`의 `@Transactional`이 기대한 새 transaction 경계를 만들지 않습니다. annotation이 붙었다는 사실만으로 모든 Java method call이 가로채지는 것은 아닙니다.\n\n" + `${topicFactFor("Spring Boot", "Transactional self invocation")}`,
-      "## 원인 분석\n\nSpring의 기본 proxy mode에서는 외부 호출이 proxy를 통과할 때 transaction interceptor가 실행됩니다. `this.savePayment()`처럼 target 객체 내부에서 자기 메서드를 호출하면 proxy를 거치지 않습니다. 먼저 실제 bean class, proxy mode, 호출 방향과 현재 transaction 활성 여부를 확인합니다. `private` method에 annotation을 옮기거나 self injection을 추가해 구조 문제를 가리는 방식은 우선 해법이 아닙니다.",
-      `## 해결 방안\n\ntransaction 경계를 다른 Spring bean의 public method로 분리해 호출이 proxy를 지나게 합니다.\n\n\`\`\`java\n@Service\nclass CheckoutService {\n    private final PaymentTransaction paymentTransaction;\n\n    CheckoutService(PaymentTransaction paymentTransaction) {\n        this.paymentTransaction = paymentTransaction;\n    }\n\n    void checkout(Order order) {\n        paymentTransaction.save(order);\n    }\n}\n\n@Service\nclass PaymentTransaction {\n    @Transactional\n    public void save(Order order) {\n        // DB 변경\n    }\n}\n\`\`\`\n\n실패를 의도적으로 발생시켜 rollback 여부를 integration test로 확인합니다. propagation과 rollback rule은 별도 계약이므로 self invocation 수정과 한꺼번에 바꾸지 않습니다.\n\n${recentReference("Spring: Using @Transactional", "https://docs.spring.io/spring-framework/reference/data-access/transaction/declarative/annotations.html", "현재 Spring Framework version, proxy mode와 실제 bean 호출 경계에서 확인합니다.")}`,
+      `## 문제 발생\n\n` + "`checkout()` 안에서 `savePayment()`를 호출했는데 `savePayment()`의 `@Transactional`이 기대한 새 트랜잭션 경계를 만들지 않습니다. annotation이 붙었다는 사실만으로 모든 Java 메서드 호출이 가로채지는 것은 아닙니다.\n\n" + `${topicFactFor("Spring Boot", "Transactional self invocation")}`,
+      "## 원인 분석\n\nSpring의 기본 proxy mode에서는 외부 호출이 proxy를 통과할 때 transaction interceptor가 실행됩니다. `this.savePayment()`처럼 target 객체 내부에서 자기 메서드를 호출하면 proxy를 거치지 않습니다. 먼저 실제 bean class, proxy mode, 호출 방향과 현재 transaction 활성 여부를 확인합니다. `private` 메서드에 annotation을 옮기거나 self-injection을 추가해 구조 문제를 가리는 방식은 우선 해법이 아닙니다.",
+      `## 해결 방안\n\n트랜잭션 경계를 다른 Spring bean의 public 메서드로 분리해 호출이 proxy를 지나게 합니다.\n\n\`\`\`java\n@Service\nclass CheckoutService {\n    private final PaymentTransaction paymentTransaction;\n\n    CheckoutService(PaymentTransaction paymentTransaction) {\n        this.paymentTransaction = paymentTransaction;\n    }\n\n    void checkout(Order order) {\n        paymentTransaction.save(order);\n    }\n}\n\n@Service\nclass PaymentTransaction {\n    @Transactional\n    public void save(Order order) {\n        // DB 변경\n    }\n}\n\`\`\`\n\n실패를 의도적으로 발생시켜 rollback 여부를 integration test로 확인합니다. propagation과 rollback rule은 별도 계약이므로 self-invocation 수정과 한꺼번에 바꾸지 않습니다.\n\n${recentReference("Spring: Using @Transactional", "https://docs.spring.io/spring-framework/reference/data-access/transaction/declarative/annotations.html", "현재 Spring Framework version, proxy mode와 실제 bean 호출 경계에서 확인합니다.")}`,
     ],
   }),
   recentArticle({
@@ -1308,8 +1330,8 @@ const recentArticles: Article[] = [
   }),
   recentArticle({
     category: "Nginx",
-    title: "Nginx SSE 응답 버퍼링, 이벤트가 한꺼번에 도착할 때 확인할 것",
-    summary: "서버는 이벤트를 즉시 보냈는데 브라우저에는 모여서 도착하는 원인을 찾고 SSE 경로에서만 proxy buffering을 조정하는 방법을 설명합니다.",
+    title: "Nginx SSE proxy buffering, 이벤트가 한꺼번에 도착할 때 확인할 것",
+    summary: "서버는 이벤트를 즉시 보냈는데 브라우저에는 모여서 도착하는 원인을 찾고, SSE 경로에서만 proxy buffering을 조정하는 방법을 설명합니다.",
     date: "2026.08.13",
     code: "notes-nginx-sse-proxy-buffering-20260813",
     tags: ["Nginx", "Networking", "SSE", "Engineering Note"],

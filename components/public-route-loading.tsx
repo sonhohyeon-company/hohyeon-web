@@ -42,3 +42,38 @@ export function PublicRouteLoading({ active }: { active: PublicSection }) {
     </main>
   </div>;
 }
+
+export function ArticleRouteLoading() {
+  return <div className="public-shell">
+    <SiteHeader active="notes"/>
+    <main className="article-detail article-route-loading" aria-busy="true" aria-live="polite">
+      <span className="sr-only">개발 노트 내용을 불러오는 중입니다.</span>
+      <div className="loading-block article-loading-back" aria-hidden="true"/>
+      <article aria-hidden="true">
+        <div className="article-loading-meta">
+          <i className="loading-block"/>
+          <i className="loading-block"/>
+          <i className="loading-block"/>
+        </div>
+        <div className="loading-block article-loading-title"/>
+        <div className="loading-block article-loading-title short"/>
+        <div className="article-loading-lead">
+          <i className="loading-block"/>
+          <i className="loading-block"/>
+        </div>
+        <div className="article-loading-tags">
+          <i className="loading-block"/>
+          <i className="loading-block"/>
+          <i className="loading-block"/>
+        </div>
+        <section className="article-loading-section">
+          <div className="loading-block article-loading-heading"/>
+          <i className="loading-block"/>
+          <i className="loading-block"/>
+          <i className="loading-block short"/>
+          <div className="loading-block article-loading-code"/>
+        </section>
+      </article>
+    </main>
+  </div>;
+}

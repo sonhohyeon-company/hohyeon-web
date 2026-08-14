@@ -266,6 +266,14 @@ function validateArticleSource() {
     }
     const prohibitedMetadata = ["편집" + " 기준", "콘텐츠 " + "편성일"];
     if (prohibitedMetadata.some((text) => markdown.includes(text))) problems.push(`${label}: 요청에서 제외한 내부 메타 문구가 남아 있습니다.`);
+    const awkwardTechnicalTerms = ["서버 컴포넌트 waterfall", "Transactional self invocation", "SELECT star", "write 반환값"];
+    const publicText = `${article.title}\n${article.summary}\n${markdown}`;
+    if (awkwardTechnicalTerms.some((text) => publicText.includes(text))) {
+      problems.push(`${label}: 표준 영문 표기가 필요한 기술 용어가 어색하게 혼용됐습니다.`);
+    }
+    if (/[가-힣](?:한다|본다|된다|있다|없다|합니다|봅니다|됩니다|있습니다|없습니다)\s+[A-Za-z@`]/.test(markdown)) {
+      problems.push(`${label}: 문장 부호 없이 한국어 문장과 영문 기술 용어가 이어집니다.`);
+    }
     if (/## (?:문제를 한 문장으로 고정합니다|재현 조건|첫 번째 증거|원인 후보를 줄이는 순서|수정 범위|수정 확인|재발 방지)/.test(markdown)) {
       problems.push(`${label}: 삭제하기로 한 8단계 문제 해결 template 제목이 남아 있습니다.`);
     }
@@ -396,7 +404,7 @@ function validateArticleSource() {
   const expectedSelectStarTitles = new Set([
     "SQL SELECT *가 항상 느린 것은 아닌 이유",
     "SQL SELECT * 비용이 어디에서 생기는지 확인하는 법",
-    "SQL SELECT star 비용, 같은 조건에서 직접 비교하는 법",
+    "SQL SELECT * 비용, 같은 조건에서 직접 비교하는 법",
     "SQL SELECT * 비교 결과를 해석하는 기준",
   ]);
   if (selectStarArticles.length !== 4 || selectStarArticles.some((article) => !expectedSelectStarTitles.has(article.title))) {

@@ -6,6 +6,8 @@
 
 글은 자연스러운 표준어와 부드러운 존댓말로 작성합니다. 어려운 개념도 짧고 명확한 문장으로 풀어 쓰며, 옆자리 개발자가 차분하게 경험을 설명해주는 듯한 편안한 분위기를 지향합니다.
 
+API·annotation·runtime처럼 번역하면 의미가 흐려지는 표준 기술 용어는 공식 문서의 영문 표기를 유지합니다. 한국어 설명과 영문 용어가 문장 부호 없이 이어지거나 `SELECT star`, `Transactional self invocation`처럼 표기가 어색해지지 않도록 원본 검사에서도 확인합니다.
+
 ## 주요 기능
 
 - HTML, CSS, JavaScript 코드를 Monaco Editor에서 수정하고 격리된 `iframe`에서 즉시 확인
@@ -25,6 +27,7 @@
 - SQL 성능 글은 DB 제품을 명시하며 PostgreSQL `SELECT *`의 index-only scan·`SERIALIZE`와 MariaDB `ANALYZE FORMAT=JSON` 문법을 서로 섞지 않음
 - Java `OutOfMemoryError`는 detail message를 실제로 고갈된 resource와 연결하고 heap·Metaspace·direct memory·thread 생성 실패를 같은 메모리 영역처럼 설명하지 않음
 - 개발 노트 목록은 선택한 분류의 현재 20편만 읽고, 분류 집계와 현재 페이지 조회를 동시에 시작함. 상세 본문은 사용자가 글을 열 때 한 편씩 불러오며 스크롤만으로 상세 RSC를 미리 요청하지 않음
+- 개발 노트 상세 로딩은 목록용 공통 placeholder가 아니라 실제 상세 카드의 폭·여백·메타 정보·제목·요약·태그·본문과 code block 배치를 그대로 따르는 전용 스켈레톤을 사용하며, 1199px 이하에서는 실제 모바일 상세 여백과 글자 크기에 맞춰 축소
 - 목록에서 연 개발 노트의 `목록으로`를 누르면 브라우저 history를 사용해 기존 분류·페이지·스크롤 위치를 그대로 복원하고, 직접 연 상세 글은 `/notes`로 안전하게 이동
 - MariaDB 기반 동적 강좌·카테고리·개발 노트 관리
 - JWT를 HttpOnly 쿠키에 저장하는 관리자 인증
@@ -164,7 +167,7 @@ npm run db:setup
 
 `db:setup`은 DB와 `hohyeon_app` 계정을 만들고 [database/schema.sql](database/schema.sql)을 적용한 다음, 494개 강좌와 개발 노트 1,010편의 원본을 먼저 검사합니다. 강좌는 필수 설명·고유 ID·제목·섹션 순서·JavaScript·JSX 문법을 확인하고, `try-with-resources`, `finally`, `watchEffect`, `reduce`, `rollback` 등 설명에서 약속한 개념이 코드에 실제로 있는지 대조합니다. 프레임워크 강좌는 코드의 버튼이 결과에도 있는지, 결과 본문에 소스 코드 조각이 잘못 노출되지 않는지도 검사합니다.
 
-개발 노트는 2023.08.13~2026.08.14 범위 안에서 게시물이 없는 날과 여러 편인 날이 함께 있는지, 카테고리가 지나치게 균등하지 않은지, slug·제목·본문이 중복되지 않는지 검사합니다. 368개 주제와 [data/note-topic-facts.ts](data/note-topic-facts.ts)의 핵심 사실이 정확히 맞는지, 한 편이 3개 핵심 절 안에서 주제에 필요한 내용만 다루는지 확인합니다. 예시·표·코드가 없거나 허용된 공식 문서가 아닌 출처를 사용해도 검사에 실패합니다. `Benchmark` 글 24편은 동일한 결과 계약, 제목과 같은 비교 후보·재현 코드, runtime에 맞는 반복 측정과 통계 해석이 빠지면 실패합니다. Git bisect 네 편은 `good`·`bad`·`run`·종료 코드 `125`·`reset`과 첫 bad 후보 재검증을 별도로 검사하고, PostgreSQL `SELECT *` 네 편은 index-only scan, visibility map, `SERIALIZE`와 실제 client network 비용의 구분을 검사합니다. Java `OutOfMemoryError` 네 편은 Oracle Java 26 문서에 맞춰 detail message, heap·native memory와 thread 생성 resource를 구분합니다. 검사가 통과하면 한 트랜잭션에서 다음처럼 동작합니다.
+개발 노트는 2023.08.13~2026.08.14 범위 안에서 게시물이 없는 날과 여러 편인 날이 함께 있는지, 카테고리가 지나치게 균등하지 않은지, slug·제목·본문이 중복되지 않는지 검사합니다. 368개 주제와 [data/note-topic-facts.ts](data/note-topic-facts.ts)의 핵심 사실이 정확히 맞는지, 한 편이 3개 핵심 절 안에서 주제에 필요한 내용만 다루는지 확인합니다. 예시·표·코드가 없거나 허용된 공식 문서가 아닌 출처를 사용해도 검사에 실패합니다. 문장 부호 없이 한국어 문장과 영문 용어가 붙는 경우와 `Server Component`, `@Transactional self-invocation`, `SELECT *`, `write()`의 어색한 대체 표기도 차단합니다. `Benchmark` 글 24편은 동일한 결과 계약, 제목과 같은 비교 후보·재현 코드, runtime에 맞는 반복 측정과 통계 해석이 빠지면 실패합니다. Git bisect 네 편은 `good`·`bad`·`run`·종료 코드 `125`·`reset`과 첫 bad 후보 재검증을 별도로 검사하고, PostgreSQL `SELECT *` 네 편은 index-only scan, visibility map, `SERIALIZE`와 실제 client network 비용의 구분을 검사합니다. Java `OutOfMemoryError` 네 편은 Oracle Java 26 문서에 맞춰 detail message, heap·native memory와 thread 생성 resource를 구분합니다. 검사가 통과하면 한 트랜잭션에서 다음처럼 동작합니다.
 
 - 강좌와 개발 노트가 없으면 파일 원본을 입력합니다.
 - 기존 값이 있으면 공개 카테고리·섹션·강좌와 개발 노트를 모두 삭제하고 파일 원본으로 다시 입력합니다.
@@ -308,7 +311,7 @@ deploy/
 1. `data/yearly-articles.ts`가 2023.08.13~2026.08.14 범위의 통합 개발 노트 1,010편을 생성합니다. 2026.08.13과 2026.08.14에는 공식 문서를 다시 확인해 작성한 최신 글이 각각 5편 있습니다.
 2. 전체 기간 중 577일에 글이 있고 521일은 비어 있습니다. 297일에는 여러 편이 함께 게시되며, 하루 최대 5편입니다.
 3. 고정 seed로 기술 분야와 게시일을 섞기 때문에 실행할 때마다 값이 달라지지 않으면서도 카테고리별 글 수는 25~61편으로 자연스럽게 다릅니다. 23개 분야의 368개 주제는 적어도 한 번 다루고, 같은 주제의 추가 글은 개념·진단·실습·검증 중 서로 다른 질문을 답합니다.
-4. 모든 글은 문제를 이해하고 원인을 확인한 뒤 해결·검증으로 이어지는 3개 핵심 절로 제한합니다. 주제에 따라 heading은 자연스럽게 바꾸며 표, 짧은 예시 또는 실행 가능한 코드를 포함합니다. 출처는 제품·언어·프레임워크의 공식 문서만 사용합니다.
+4. 모든 글은 문제를 이해하고 원인을 확인한 뒤 해결·검증으로 이어지는 3개 핵심 절로 제한합니다. 주제에 따라 heading은 자연스럽게 바꾸며 표, 짧은 예시 또는 실행 가능한 코드를 포함합니다. 출처는 제품·언어·framework의 공식 문서만 사용하고, 표준 기술 용어는 의미를 억지로 번역하지 않습니다.
 5. 368개 주제에는 공통 문구와 별개인 핵심 기술 사실이 하나씩 있습니다. 성능 비교 24편은 고정된 승자를 선언하지 않으며 JavaScript는 `performance.now()`, Python은 `timeit`·`tracemalloc`, Java는 JMH, MariaDB는 `ANALYZE FORMAT=JSON`, PostgreSQL은 `EXPLAIN (ANALYZE, BUFFERS, SERIALIZE)`, React·Vue는 공식 profiler를 질문에 맞게 사용합니다.
 6. 본문에는 생성일·검토일·편성일 같은 내부 메타 문구를 넣지 않습니다.
 7. `npm run db:setup`이 날짜 분포·중복·제목-주제 일치·3개 핵심 절·예시·공식 출처와 성능 측정 계약을 검사한 뒤 DB의 기존 글을 같은 트랜잭션 안에서 모두 삭제하고 1,010편을 다시 입력합니다.
