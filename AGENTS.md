@@ -16,7 +16,7 @@
 
 ## 현재 구현 상태
 
-기준일: 2026-08-14
+기준일: 2026-08-15
 
 - Next.js 16 App Router + React 19 + TypeScript 6 단일 애플리케이션
 - MariaDB가 강좌, 카테고리, 개발 노트, 관리자, 제보와 감사 로그의 source of truth
@@ -34,13 +34,16 @@
 - Java `OutOfMemoryError`는 detail message를 실제로 고갈된 resource와 연결한다. thread 생성 실패를 Metaspace나 direct buffer 같은 메모리 영역으로 나열하지 않고, heap OOME도 증거 없이 memory leak으로 단정하지 않는다.
 - 관리자 개발 노트 편집기는 마크다운 입력, 미리보기, 임시 저장, 공개, 대표 글, 검색과 삭제 지원
 - 공개 데이터는 Next.js server cache를 사용하며 관리자 변경 시 tag revalidation 수행
-- 개발 노트 목록은 분류별 개수와 현재 페이지의 요약 20개를 두 DB query로 병렬 조회한다. 전체·분류별 글 수는 분류 집계에서 계산해 별도 `COUNT`를 반복하지 않고, 상세 본문은 slug로 한 편씩 조회한다. 목록·분류·페이지 링크는 automatic viewport prefetch를 끄므로 스크롤만으로 상세 RSC 요청을 만들지 않는다. sitemap도 본문을 제외한 색인 정보만 조회해 Next.js 단일 cache item 2MB 제한을 넘기지 않는다.
+- 개발 노트 목록은 분류별 개수와 현재 페이지의 요약 20개를 두 DB query로 병렬 조회한다. 전체·분류별 글 수는 분류 집계에서 계산해 별도 `COUNT`를 반복하지 않고, 상세 본문은 slug로 한 편씩 조회한다. 목록·분류·페이지 링크는 automatic viewport prefetch를 끄고 hover·focus·pointer down이 생긴 한 링크만 prefetch하므로 스크롤만으로 상세 RSC 요청을 만들지 않는다. sitemap도 본문을 제외한 색인 정보만 조회해 Next.js 단일 cache item 2MB 제한을 넘기지 않는다.
 - 목록에서 연 상세 글의 `목록으로`는 browser history를 사용해 기존 분류·page·scroll을 복원한다. 직접 열거나 복원 기록이 만료된 상세 글은 일반 `/notes` link로 이동한다.
 - 목록의 스크롤 위치와 관계없이 개발 노트 상세가 mount되면 document scroll을 맨 위로 이동한다. 이 동작과 `목록으로`의 목록 scroll 복원은 서로 분리해 유지한다.
 - `/learn`과 `/notes`는 route loading boundary를 제공해 동적 RSC 응답을 기다리는 동안 바텀 navigation과 즉시 보이는 로딩 상태를 유지
 - `/notes/[slug]`는 목록의 공통 로딩 UI를 상속하지 않고 실제 상세 카드의 폭·여백·메타·제목·요약·태그·본문·code block과 같은 전용 스켈레톤을 사용한다. 1199px 이하에서도 실제 상세 카드의 20px 좌우 여백과 제목 크기에 맞춘다.
 - `/learn` 첫 응답은 공개 카테고리 메타데이터만 조회하고 각 탭을 선택할 때 `/api/learning/categories/[slug]`에서 해당 강좌만 지연 로딩
 - `/learn` 첫 진입은 실제 데스크톱 3열·모바일 상단 bar 크기를 유지하는 스켈레톤을 표시. 카테고리 전환은 기존 강좌를 비우지 않고 응답 후 한 번에 교체하며 160ms 이상 걸릴 때만 작은 진행 상태를 노출
+- 같은 browser tab에서 성공한 카테고리 응답은 `/learn`을 나갔다 돌아와도 최대 5분 재사용한다. 실패한 promise와 관리자 변경 storage event에서는 이 client cache를 즉시 비운다.
+- 공통 header는 현재 route를 제외한 공개 route 두 개만 full prefetch한다. 홈의 주요 CTA도 같은 세 route만 미리 준비하고, 홈 최근 글과 개발 노트의 긴 상세 목록에는 의도 기반 prefetch를 사용한다.
+- 홈의 정적 히어로·주요 CTA는 최근 글 DB 조회와 분리해 먼저 streaming하고, 최근 글 fallback은 실제 desktop 3열·mobile 1열 카드 자리를 유지한다.
 - 사용자가 만든 흰색 태비 고양이가 공개 사이트의 대표 캐릭터다. 홈 히어로, 포즈 소개, 브랜드 mark에서 같은 큰 올리브색 눈·회색 무늬·분홍 볼의 인상을 유지
 - 공개 홈·배우기·개발 노트는 크림 바탕에 라벤더·분홍·민트를 사용하는 파스텔 디자인으로 통일하고, 캐릭터·반짝임의 작은 움직임은 reduced motion에서 정지
 - `npm run db:setup`은 파일 원본 494강의 필수 설명, 고유 ID·제목, 섹션 정렬, JavaScript·JSX 문법과 설명-코드 계약을 먼저 검사
@@ -133,6 +136,7 @@ DB 설정과 파일 콘텐츠 반영에는 `npm run db:setup` 하나만 사용�
 - dialog와 모바일 drawer는 열 때 내부로 focus를 옮기고 `Esc`로 닫으며, 닫은 뒤 실행 버튼으로 focus를 돌려준다. 화면에서 숨긴 제어는 `inert`, `tabIndex` 등으로 keyboard 순서에서도 제외한다.
 - 애니메이션 추가 시 `prefers-reduced-motion`을 지원한다. 색만으로 상태를 전달하지 않고 본문과 상호작용 요소는 WCAG 대비를 유지한다.
 - 모든 색인 가능한 페이지에 고유한 title, description과 self canonical을 둔다. 공개 URL을 바꾸면 기존 URL은 영구 redirect하고 redirect chain을 만들지 않는다.
+- `pageMetadata()`에서 개별 title이 없을 때 `title: undefined`를 반환하지 않는다. key를 생략해 root layout의 default title이 실제 `<head>`에 하나만 생성되게 유지하고 production DOM과 Lighthouse에서 확인한다.
 - 구조화 데이터는 화면에 실제 보이는 내용과 일치해야 한다. 홈은 `WebSite`·`WebPage`, 노트 목록은 `CollectionPage`·`ItemList`, 노트 상세는 `BlogPosting`을 유지한다.
 - 개발 노트 상세 상단에는 breadcrumb 메뉴를 표시하지 않는다. 간결한 `목록으로` 링크만 유지한다.
 - 목록에서 들어온 상세의 `목록으로`는 history entry가 맞을 때만 뒤로 이동해 분류·page·scroll과 router cache를 재사용한다. direct entry는 실제 `/notes` href를 사용하는 일반 link로 동작해 crawl과 keyboard 사용을 해치지 않는다.
@@ -178,7 +182,7 @@ DB를 변경하는 스크립트는 단순 검사 목적으로 실행하지 않�
 - 공개 카테고리 목록과 카테고리별 강좌 cache는 분리하지만 같은 `learning-catalog` tag로 함께 무효화한다.
 - 공개 글 cache tag: `blog-articles`
 - 개발 노트의 분류 개수, 페이지별 요약, 홈 최근 글, sitemap 색인과 한 편의 상세 본문 cache를 분리한다. 공개 목록을 만들기 위해 전체 `markdown_body`를 한꺼번에 읽거나 Client Component로 직렬화하지 않는다.
-- 공통 header와 개발 노트 목록의 링크는 `prefetch={false}`를 유지한다. 현재 화면에서 다른 공개 route나 상세 항목이 viewport에 들어올 때 자동 RSC를 요청하는 prefetch를 다시 켜지 않으며, hover 전용 prefetch를 추가할 때도 스크롤 중 요청이 발생하지 않는지 확인한다.
+- 공통 header는 현재 route를 제외한 홈·배우기·개발 노트 두 route에만 `prefetch={true}`를 사용한다. 개발 노트 목록·분류·pagination과 홈 최근 글은 기본값을 `false`로 두고 hover·focus·pointer down에서 선택한 링크만 `true`로 바꾼다. 긴 목록의 automatic viewport prefetch를 다시 켜지 않으며 스크롤 중 상세 RSC 요청이 발생하지 않는지 확인한다.
 - server data cache revalidate: 3600초. 관리자 저장 시 관련 tag와 path를 즉시 무효화한다.
 - 홈·배우기·개발 노트는 현재 `force-dynamic` route라 데이터 캐시가 적중해도 Next.js RSC/HTML 렌더링은 요청마다 수행한다. Cloudflare에서 공개 응답을 캐시할 때는 `_rsc` query와 `RSC` 변형을 보존하고 `/admin`, `/api`, 인증 cookie 요청을 반드시 우회한다.
 - 개발 모드 강좌 카탈로그는 캐시하지 않고 DB를 직접 읽는다.

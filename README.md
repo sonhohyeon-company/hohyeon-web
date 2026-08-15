@@ -20,13 +20,15 @@ API·annotation·runtime처럼 번역하면 의미가 흐려지는 표준 기술
 - 이전·다음 버튼이나 강좌 목록으로 다른 강좌를 열면 데스크톱은 설명 영역, 작은 화면은 페이지를 맨 위로 되돌려 새 강좌의 첫 설명부터 표시
 - 사용자가 만든 흰색 고양이 캐릭터를 공통 브랜드로 사용하고, 홈·배우기·개발 노트를 크림·라벤더·분홍·민트 중심의 파스텔 디자인으로 통일
 - 캐릭터와 반짝임은 작게 움직이며 `prefers-reduced-motion` 환경에서는 애니메이션을 멈춤
+- 상단의 홈·배우기·개발 노트 세 route는 화면이 열린 동안 미리 준비해 메뉴를 누른 뒤 RSC 응답을 처음부터 기다리지 않음
+- 홈의 히어로와 주요 이동 버튼은 최근 글 DB 조회와 분리해 먼저 streaming하고, 최근 글 영역은 같은 높이의 카드 스켈레톤으로 교체
 - 494개 강좌의 제목·설명·코드·결과 계약을 `db:setup` 전에 검사해 예외 처리, 정규식, 트랜잭션, 비동기 처리처럼 설명에서 약속한 흐름이 코드에 빠지지 않게 확인
 - 2023.08.13~2026.08.14의 개발 노트 1,010편을 368개 세부 주제와 개념·진단·실습·검증의 네 관점으로 구성. 글이 없는 날과 하루 2~5편인 날을 섞고 카테고리별 글 수도 고정 seed로 불규칙하게 배치
 - 개발 노트 한 편은 문제·원인·해결의 흐름을 바탕으로 주제에 맞는 3개 핵심 절만 사용하고, 표·예시·재현 코드와 공식 문서 출처를 함께 제공
 - 368개 세부 주제마다 검토된 핵심 기술 사실을 하나씩 두고, JavaScript·Python·Java·SQL·Node.js·React·Vue 성능 글 24편은 제목의 비교 후보와 실제 재현 코드가 일치하도록 검사
 - SQL 성능 글은 DB 제품을 명시하며 PostgreSQL `SELECT *`의 index-only scan·`SERIALIZE`와 MariaDB `ANALYZE FORMAT=JSON` 문법을 서로 섞지 않음
 - Java `OutOfMemoryError`는 detail message를 실제로 고갈된 resource와 연결하고 heap·Metaspace·direct memory·thread 생성 실패를 같은 메모리 영역처럼 설명하지 않음
-- 개발 노트 목록은 선택한 분류의 현재 20편만 읽고, 분류 집계와 현재 페이지 조회를 동시에 시작함. 상세 본문은 사용자가 글을 열 때 한 편씩 불러오며 스크롤만으로 상세 RSC를 미리 요청하지 않음
+- 개발 노트 목록은 선택한 분류의 현재 20편만 읽고, 분류 집계와 현재 페이지 조회를 동시에 시작함. 상세·분류·pagination 링크는 viewport 자동 prefetch를 끄고 hover·keyboard focus·touch 의도가 생긴 한 링크만 준비하므로 스크롤만으로 상세 RSC를 요청하지 않음
 - 개발 노트 상세 로딩은 목록용 공통 placeholder가 아니라 실제 상세 카드의 폭·여백·메타 정보·제목·요약·태그·본문과 code block 배치를 그대로 따르는 전용 스켈레톤을 사용하며, 1199px 이하에서는 실제 모바일 상세 여백과 글자 크기에 맞춰 축소
 - 개발 노트 목록에서 상세 글을 열면 이전 목록의 스크롤 위치와 관계없이 상세 화면 맨 위에서 시작함
 - 목록에서 연 개발 노트의 `목록으로`를 누르면 브라우저 history를 사용해 기존 분류·페이지·스크롤 위치를 그대로 복원하고, 직접 연 상세 글은 `/notes`로 안전하게 이동
@@ -234,7 +236,7 @@ npm run dev
 
 - 문서 언어, 한 페이지 하나의 주 제목, `header`·`nav`·`main`·`article`·`time` 등 의미에 맞는 HTML을 사용합니다.
 - 본문 건너뛰기 링크, 키보드 포커스 표시, 44px 조작 영역, 작은 화면 drawer 포커스 관리, `Esc` 닫기와 움직임 줄이기 설정을 지원합니다.
-- 페이지마다 고유한 title, description, canonical, Open Graph와 Twitter 메타데이터를 생성합니다.
+- 페이지마다 고유한 title, description, canonical, Open Graph와 Twitter 메타데이터를 생성합니다. 홈처럼 개별 title을 생략한 route는 metadata helper가 `title: undefined`를 반환하지 않고 root layout의 기본 title을 상속합니다.
 - 홈은 `WebSite`·`WebPage`, 개발 노트 목록은 `CollectionPage`·`ItemList`, 상세는 `BlogPosting` JSON-LD를 제공합니다.
 - `/sitemap.xml`, `/robots.txt`, `/manifest.webmanifest`, `/opengraph-image`를 Next.js metadata route로 생성합니다.
 - `/admin`과 `/api`는 robots와 관리자 layout의 `noindex` 정책으로 검색 대상에서 제외합니다.
@@ -302,7 +304,7 @@ deploy/
 3. `lib/catalog.ts`가 공개 카테고리, 섹션과 강좌를 조회합니다.
 4. `/learn` 첫 응답에는 카테고리 메타데이터만 포함하고, 브라우저가 선택한 탭의 강좌만 `/api/learning/categories/[slug]`에서 요청합니다.
 5. 첫 강좌를 기다리는 동안 실제 작업 공간과 같은 스켈레톤으로 높이와 열 너비를 유지합니다. 다른 탭을 처음 열 때는 현재 설명과 실습실을 지우지 않고, 160ms 이상 걸릴 때만 작은 진행 표시를 띄운 뒤 응답이 끝나면 새 강좌로 한 번에 바꿉니다.
-6. 이미 연 탭은 클라이언트에서 재사용하며 운영에서는 카테고리와 탭별 강좌 응답을 `unstable_cache`가 60분 캐시합니다. 관리자 변경 시 같은 tag를 즉시 무효화합니다.
+6. 이미 연 탭은 클라이언트에서 재사용합니다. `/learn`을 나갔다 돌아와도 같은 browser tab에서는 성공한 카테고리 응답을 최대 5분 재사용하며, 관리자 변경 storage event와 실패한 요청은 즉시 client cache에서 제거합니다. 운영 server에서는 카테고리와 탭별 강좌 응답을 `unstable_cache`가 60분 캐시하고 관리자 변경 시 같은 tag를 즉시 무효화합니다.
 7. `LearningStudio`가 선택한 카테고리의 runtime에 따라 편집기와 실행기를 결정합니다.
 
 실행 중 공개 화면의 데이터는 MariaDB가 기준입니다. 다만 `npm run db:setup`을 실행하면 관리자에서 수정한 내용까지 지우고 `data/*-lessons.ts`를 기준으로 다시 만듭니다. 파일 원본을 DB에 반영하는 별도 강좌 동기화 명령은 만들지 않습니다.
@@ -583,7 +585,9 @@ curl --fail https://hohyeon.dev/api/health
 ## 캐시와 변경 반영
 
 - 개발 모드의 강좌 카테고리와 선택한 탭의 강좌는 요청마다 DB에서 읽습니다. `/learn`은 전체 강좌 본문과 코드를 첫 응답에 넣지 않습니다.
-- `/notes`는 분류별 개수와 현재 페이지의 요약 20개를 두 DB query로 병렬 조회하고, 전체·분류별 글 수는 이미 받은 분류 집계에서 계산해 중복 `COUNT`를 실행하지 않습니다. 공통 header와 목록·분류·페이지 링크의 자동 viewport prefetch는 끄며, 상세 화면은 사용자가 링크를 선택했을 때 slug에 해당하는 본문 한 편만 읽습니다. sitemap은 본문이 없는 색인 정보만 사용합니다.
+- 공통 header는 현재 route를 제외한 홈·배우기·개발 노트 두 곳만 full prefetch합니다. 공개 메뉴 수가 세 개로 제한되어 있어 작은 고정 비용으로 다음 route의 RSC를 준비하며, 긴 목록 전체에는 같은 정책을 적용하지 않습니다.
+- `/notes`는 분류별 개수와 현재 페이지의 요약 20개를 두 DB query로 병렬 조회하고, 전체·분류별 글 수는 이미 받은 분류 집계에서 계산해 중복 `COUNT`를 실행하지 않습니다. 목록·분류·페이지 링크는 automatic viewport prefetch를 끄고 hover·focus·pointer down이 발생한 한 링크만 full prefetch합니다. 따라서 단순 스크롤은 상세 RSC 요청을 만들지 않으며, 실제 상세 화면은 slug에 해당하는 본문 한 편만 읽습니다. sitemap은 본문이 없는 색인 정보만 사용합니다.
+- 홈의 최근 글 조회는 `<Suspense>` 경계 안에서 실행해 DB 응답을 기다리는 동안 히어로·주요 버튼·학습 경로를 먼저 보냅니다. fallback은 실제 최근 글 카드와 같은 3열·모바일 1열 자리를 예약해 layout shift를 줄입니다.
 - 운영 공개 강좌와 개발 노트는 서버 데이터 캐시를 최대 60분 사용합니다. 현재 공개 route는 동적 RSC 렌더링이므로 이 설정만으로 원본 요청이 사라지지는 않습니다. 원본 부하를 줄이려면 Cloudflare가 HTML과 RSC 변형을 구분하는 cache key를 유지한 상태로 공개 응답을 edge cache해야 합니다.
 - 관리자 API가 저장에 성공하면 관련 cache tag와 공개 경로를 즉시 무효화합니다.
 - Nginx는 build hash가 있는 `/_next/static/`만 장기 캐시하며 공개 HTML의 cache와 revalidation은 Next.js가 담당합니다.

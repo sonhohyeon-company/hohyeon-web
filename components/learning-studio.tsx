@@ -26,6 +26,7 @@ const JAVA_STARTUP_LIMIT_MS = 75_000;
 const SQL_CODE_LIMIT = 20_000;
 const SQL_EXECUTION_LIMIT_MS = 3_000;
 const SQL_STARTUP_LIMIT_MS = 30_000;
+const CATEGORY_CLIENT_CACHE_MS = 5 * 60 * 1_000;
 const DEFAULT_RUNTIME_OUTPUT = "실행 버튼을 누르면 결과가 여기에 표시됩니다.";
 const PYTHON_STARTER_CODE = `name = "Python"
 print(f"안녕하세요, {name}!")
@@ -46,6 +47,32 @@ const CodeEditor = dynamic(() => import("@monaco-editor/react"), {
 });
 
 const EMPTY_CODE = { html: "", css: "", javascript: "" };
+
+type CategoryRequestCacheEntry = {
+  expiresAt: number;
+  request: Promise<PublicCategoryLessons>;
+};
+
+const categoryRequestCache = new Map<string, CategoryRequestCacheEntry>();
+
+function loadCategoryLessons(slug: string) {
+  const now = Date.now();
+  const cached = categoryRequestCache.get(slug);
+  if (cached && cached.expiresAt > now) return cached.request;
+  if (cached) categoryRequestCache.delete(slug);
+
+  const request = fetch(`/api/learning/categories/${encodeURIComponent(slug)}`, {
+    headers: { Accept: "application/json" },
+  }).then(async (response) => {
+    if (!response.ok) throw new Error(`강좌 요청 실패 (${response.status})`);
+    return response.json() as Promise<PublicCategoryLessons>;
+  });
+  categoryRequestCache.set(slug, { expiresAt: now + CATEGORY_CLIENT_CACHE_MS, request });
+  void request.catch(() => {
+    if (categoryRequestCache.get(slug)?.request === request) categoryRequestCache.delete(slug);
+  });
+  return request;
+}
 
 export function LearningStudio({ categories }: { categories: PublicCategory[] }) {
   const router = useRouter();
@@ -135,6 +162,7 @@ export function LearningStudio({ categories }: { categories: PublicCategory[] })
   useEffect(() => {
     function refreshWhenCatalogChanges(event: StorageEvent) {
       if (event.key === CATALOG_UPDATED_STORAGE_KEY) {
+        categoryRequestCache.clear();
         lessonsByTrackRef.current = {};
         setLessonsByTrack({});
         setReloadRequest((request) => request + 1);
@@ -195,16 +223,10 @@ export function LearningStudio({ categories }: { categories: PublicCategory[] })
     const cached = lessonsByTrackRef.current[activeTrack];
     if (!cached && displayTrackRef.current === activeTrack) setCatalogState("loading");
 
-    const controller = new AbortController();
-    void fetch(`/api/learning/categories/${encodeURIComponent(category.slug)}`, {
-      signal: controller.signal,
-      headers: { Accept: "application/json" },
-    })
-      .then(async (response) => {
-        if (!response.ok) throw new Error(`강좌 요청 실패 (${response.status})`);
-        return response.json() as Promise<PublicCategoryLessons>;
-      })
+    let cancelled = false;
+    void loadCategoryLessons(category.slug)
       .then((result) => {
+        if (cancelled) return;
         lessonsByTrackRef.current = { ...lessonsByTrackRef.current, [activeTrack]: result.lessons };
         setLessonsByTrack(lessonsByTrackRef.current);
         if (activeTrackRef.current !== activeTrack) return;
@@ -240,7 +262,7 @@ export function LearningStudio({ categories }: { categories: PublicCategory[] })
         setCatalogState("ready");
       })
       .catch((error: unknown) => {
-        if (controller.signal.aborted || activeTrackRef.current !== activeTrack) return;
+        if (cancelled || activeTrackRef.current !== activeTrack) return;
         console.error(error);
         if (!cached && displayTrackRef.current !== activeTrack && lessonsByTrackRef.current[displayTrackRef.current]) {
           const previousTrack = displayTrackRef.current;
@@ -254,7 +276,9 @@ export function LearningStudio({ categories }: { categories: PublicCategory[] })
         if (!cached) setCatalogState("error");
       });
 
-    return () => controller.abort();
+    return () => {
+      cancelled = true;
+    };
   }, [activeTrack, categories, reloadRequest]);
 
   useEffect(() => () => {

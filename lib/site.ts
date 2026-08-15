@@ -34,7 +34,7 @@ export function pageMetadata({
 }): Metadata {
   const canonical = absoluteUrl(path);
   return {
-    title,
+    ...(title ? { title } : {}),
     description,
     alternates: { canonical },
     robots: noIndex
