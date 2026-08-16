@@ -22,6 +22,7 @@ export async function audit(
     revalidateTag("blog-articles", { expire: 0 });
     revalidatePath("/");
     revalidatePath("/notes");
+    revalidatePath("/notes/[slug]", "page");
   } else {
     revalidateTag("learning-catalog", { expire: 0 });
     revalidatePath("/learn");

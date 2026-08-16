@@ -692,8 +692,8 @@ const performanceProfiles: PerformanceProfile[] = [
 export const CONTENT_START_DATE = "2023.08.13";
 const ARCHIVE_END_DATE = "2026.08.12";
 const ARCHIVE_ARTICLE_COUNT = 1_000;
-export const CONTENT_END_DATE = "2026.08.14";
-export const CONTENT_ARTICLE_COUNT = 1_010;
+export const CONTENT_END_DATE = "2026.08.15";
+export const CONTENT_ARTICLE_COUNT = 1_020;
 
 const noteAngles: NoteAngle[] = ["concept", "diagnosis", "practice", "verification"];
 const categoryArticleCounts: Record<string, number> = {
@@ -1195,6 +1195,156 @@ function recentArticle(input: Omit<Article, "minutes">): Article {
 const recentArticles: Article[] = [
   recentArticle({
     category: "Next.js",
+    title: "Next.js metadata title 상속, template이 적용되지 않을 때 확인할 것",
+    summary: "App Router에서 문서 title이 빠지거나 예상한 suffix가 붙지 않을 때 layout과 page의 metadata 상속 경계를 확인하는 방법을 설명합니다.",
+    date: "2026.08.15",
+    code: "notes-nextjs-metadata-title-inheritance-20260815",
+    tags: ["Next.js", "SEO", "Metadata", "Engineering Note"],
+    focus: "metadata title 상속",
+    angle: "diagnosis",
+    body: [
+      `## title이 비는 상황\n\nLighthouse가 \`<title>\` 누락을 보고하거나, 하위 page의 title에 사이트 이름이 붙지 않는 문제가 생깁니다. 화면에 보이는 heading과 문서 title은 별개이므로 \`<h1>\`이 있어도 이 검사를 통과하지 못합니다.\n\n${topicFactFor("Next.js", "metadata title 상속")}`,
+      "## metadata가 합쳐지는 규칙\n\nApp Router에서는 root layout에 기본 title을 두고 child page가 자신의 title을 제공하는 구성이 가장 분명합니다. `title.template`은 그것을 선언한 layout보다 아래 segment에 적용됩니다. 같은 route segment의 page까지 꾸민다고 생각하거나 page에서 template만 선언하면 기대한 결과가 나오지 않습니다.\n\n```tsx\n// app/layout.tsx\nexport const metadata = {\n  title: {\n    default: \"호현의 개발 노트\",\n    template: \"%s | 호현의 개발 노트\",\n  },\n};\n\n// app/notes/page.tsx\nexport const metadata = { title: \"개발 노트\" };\n// <title>개발 노트 | 호현의 개발 노트</title>\n```",
+      `## 안전한 수정과 확인\n\n부모 template을 무시해야 하는 page만 \`title.absolute\`를 사용합니다. 동적 title은 \`generateMetadata\`가 실제 record를 찾지 못한 경우에도 어떤 fallback을 반환할지 정합니다. 수정 뒤에는 browser Elements panel만 보지 말고 production build의 HTML과 각 canonical page를 직접 확인합니다. root, 목록, 정상 상세, not-found에서 title이 하나씩 존재하고 서로 구별되는지가 완료 기준입니다.\n\n${recentReference("Next.js: generateMetadata", "https://nextjs.org/docs/app/api-reference/functions/generate-metadata", "현재 Next.js version에서 layout과 page의 실제 segment 관계를 기준으로 확인합니다.")}`,
+    ],
+  }),
+  recentArticle({
+    category: "Git",
+    title: "Git rerere로 반복 충돌을 줄이되 자동 해결을 그대로 믿지 않는 법",
+    summary: "긴 작업 branch에서 같은 충돌을 여러 번 해결할 때 rerere가 무엇을 기록하고, 재사용된 결과를 어떻게 검토해야 하는지 설명합니다.",
+    date: "2026.08.15",
+    code: "notes-git-rerere-reuse-conflict-resolution-20260815",
+    tags: ["Git", "Merge Conflict", "rerere", "Engineering Note"],
+    focus: "rerere 충돌 해결 재사용",
+    angle: "practice",
+    body: [
+      `## 반복 충돌이 생기는 문제\n\n오래 유지한 topic branch에 main을 여러 번 반영하거나 rebase를 다시 하면 비슷한 충돌을 반복해서 풀게 됩니다. 매번 기억에 의존하면 같은 파일을 서로 다르게 해결할 수 있습니다. 이때 **rerere 충돌 해결 재사용**을 켜면 이전 선택을 후보로 다시 적용할 수 있습니다.\n\n${topicFactFor("Git", "rerere 충돌 해결 재사용")}`,
+      "## 기록하고 재사용하는 흐름\n\n저장소별로 기능을 켠 뒤 첫 충돌은 평소처럼 직접 해결합니다. `git add`로 해결 결과를 index에 올리고 merge나 rebase를 완료하면 Git이 대응 관계를 기록합니다. 다음에 같은 형태의 충돌이 생기면 working tree에 이전 해결을 적용합니다.\n\n```bash\ngit config rerere.enabled true\ngit merge main\n# 파일을 직접 해결\ngit diff --check\ngit add src/order.ts\ngit commit\n\n# 다음 충돌에서 기록 상태 확인\ngit rerere status\ngit rerere diff\n```",
+      `## 적용 뒤 검증\n\nrerere는 과거의 의도가 지금도 맞는지 판단하지 않습니다. 양쪽 branch의 코드가 달라졌다면 문법상 충돌이 사라져도 동작은 틀릴 수 있습니다. \`git diff\`와 \`git diff --cached\`로 실제 내용을 읽고 관련 test를 통과시킨 뒤에만 \`git add\`합니다. 잘못 학습한 path는 현재 충돌을 원하는 방식으로 되돌린 다음 \`git rerere forget <path>\`로 해당 기록을 다시 만들 수 있습니다.\n\n${recentReference("Git: git-rerere", "https://git-scm.com/docs/git-rerere", "현재 Git version과 저장소의 rerere 설정을 확인한 뒤 사용합니다.")}`,
+    ],
+  }),
+  recentArticle({
+    category: "Python",
+    title: "Python asyncio TaskGroup에서 하나의 실패가 나머지 작업에 미치는 영향",
+    summary: "여러 coroutine을 함께 실행할 때 TaskGroup의 실패 전파와 cancellation 규칙을 이해하고 부분 결과를 잘못 성공 처리하지 않는 방법을 설명합니다.",
+    date: "2026.08.15",
+    code: "notes-python-asyncio-taskgroup-failure-propagation-20260815",
+    tags: ["Python", "asyncio", "Structured Concurrency", "Engineering Note"],
+    focus: "asyncio TaskGroup 실패 전파",
+    angle: "concept",
+    body: [
+      `## 함께 끝나는 작업 단위\n\n주문 하나를 처리하며 가격과 재고를 동시에 조회했는데 재고 조회만 실패했다고 가정합니다. 다른 task를 background에 남긴 채 성공 응답을 만들면 한 요청의 수명주기가 갈라집니다. **asyncio TaskGroup 실패 전파**를 이해하면 함께 시작한 작업이 어떤 조건에서 함께 종료되는지 기준을 세울 수 있습니다.\n\n${topicFactFor("Python", "asyncio TaskGroup 실패 전파")}`,
+      "## 실패와 cancellation의 경계\n\n`async with`가 끝날 때 TaskGroup은 모든 child task를 기다립니다. 일반 예외가 처음 발생하면 남은 task에 cancellation을 요청합니다. cancellation은 다음 await 지점에서 전달되므로 coroutine이 CPU loop를 오래 돌거나 `CancelledError`를 삼키면 종료가 늦어질 수 있습니다. 정리 코드는 `finally`에 두고, 특별한 이유 없이 `CancelledError`를 숨기지 않습니다.\n\n```python\nimport asyncio\n\nasync def load_price():\n    await asyncio.sleep(0.1)\n    return 12000\n\nasync def load_stock():\n    await asyncio.sleep(0.05)\n    raise RuntimeError(\"재고 조회 실패\")\n\nasync def load_order():\n    async with asyncio.TaskGroup() as group:\n        price = group.create_task(load_price())\n        stock = group.create_task(load_stock())\n    return price.result(), stock.result()\n```",
+      `## 오류 계약을 확인하는 법\n\n호출자는 Python 3.11 이상에서 \`except* RuntimeError\`로 묶인 실패를 처리할 수 있습니다. 다만 모든 실패를 한 문장으로 바꾸기보다 어느 dependency가 실패했는지 log와 cause를 남깁니다. test에서는 하나가 즉시 실패하고 다른 하나는 \`finally\`에서 resource를 닫게 만들어, 바깥으로 예외가 전달되기 전에 cleanup이 끝나는지 확인합니다. 부분 성공을 허용해야 한다면 TaskGroup의 기본 실패 계약을 우회하지 말고 각 coroutine이 명시적인 result type을 반환하도록 설계를 바꿉니다.\n\n${recentReference("Python: asyncio Task Groups", "https://docs.python.org/3/library/asyncio-task.html#task-groups", "Python version별 TaskGroup 변경 사항과 cancellation 규칙을 공식 문서에서 확인합니다.")}`,
+    ],
+  }),
+  recentArticle({
+    category: "Java",
+    title: "Java CompletableFuture orTimeout이 작업 취소는 아닌 이유",
+    summary: "응답 timeout 뒤에도 executor 작업이 계속되는 이유를 CompletableFuture의 완료 상태와 실제 작업 중단으로 나누어 설명합니다.",
+    date: "2026.08.15",
+    code: "notes-java-completablefuture-ortimeout-not-cancellation-20260815",
+    tags: ["Java", "Concurrency", "CompletableFuture", "Engineering Note"],
+    focus: "CompletableFuture orTimeout 경계",
+    angle: "diagnosis",
+    body: [
+      `## timeout 뒤에도 작업이 남는 문제\n\n외부 API 호출에 \`orTimeout(200, MILLISECONDS)\`를 붙였더니 사용자는 빠르게 오류를 받지만 executor thread와 외부 요청은 계속 사용됩니다. timeout 응답을 만들었다는 사실과 실행 중인 작업을 멈췄다는 사실을 같게 보면 resource 사용량을 잘못 판단하게 됩니다.\n\n${topicFactFor("Java", "CompletableFuture orTimeout 경계")}`,
+      "## 완료 상태와 실행 수명 분석\n\n`orTimeout`은 새 wrapper가 아니라 같은 `CompletableFuture`를 반환합니다. 제한 시간이 먼저 오면 그 future의 결과는 exceptional completion으로 결정되고 `join()`은 cause가 `TimeoutException`인 `CompletionException`을 던집니다. 그러나 supplier를 실행하는 thread에 interrupt를 보내거나 HTTP 요청을 취소한다는 계약은 없습니다.\n\n```java\nCompletableFuture<String> future = CompletableFuture\n    .supplyAsync(() -> slowRemoteCall(), executor)\n    .orTimeout(200, TimeUnit.MILLISECONDS);\n\ntry {\n    future.join();\n} catch (CompletionException error) {\n    if (error.getCause() instanceof TimeoutException) {\n        metrics.increment(\"price.timeout\");\n    }\n}\n```",
+      `## 실제 resource까지 제한하는 해결 방법\n\nHTTP client, JDBC driver처럼 하위 API가 제공하는 connect·read·query timeout을 함께 설정합니다. 직접 만든 작업이라면 interrupt나 cancellation token을 정기적으로 확인하고, 취소 시 socket·connection을 닫는 경계를 명시합니다. 같은 future에 \`cancel(true)\`를 호출해도 \`CompletableFuture\` 문서상 \`mayInterruptIfRunning\`은 실행 제어에 영향을 주지 않으므로 executor queue와 active thread가 기준선으로 돌아오는지 별도로 확인해야 합니다.\n\n${recentReference("Oracle Java 26: CompletableFuture", "https://docs.oracle.com/en/java/javase/26/docs/api/java.base/java/util/concurrent/CompletableFuture.html", "JDK version과 실제 하위 client의 cancellation 계약을 함께 확인합니다.")}`,
+    ],
+  }),
+  recentArticle({
+    category: "SQL",
+    title: "PostgreSQL SKIP LOCKED로 작업 큐를 나눌 때 지켜야 할 경계",
+    summary: "여러 worker가 같은 작업을 집어 갈 때 SKIP LOCKED가 대기를 줄이는 방식과 일반 조회에 사용하면 안 되는 이유를 예제로 설명합니다.",
+    date: "2026.08.15",
+    code: "notes-postgresql-skip-locked-worker-queue-20260815",
+    tags: ["SQL", "PostgreSQL", "Concurrency", "Engineering Note"],
+    focus: "PostgreSQL SKIP LOCKED 작업 큐",
+    angle: "practice",
+    body: [
+      `## 여러 worker가 같은 row를 기다리는 문제\n\n여러 worker가 \`ready\` 작업을 \`FOR UPDATE\`로 가져가면 앞 transaction이 잡은 row 때문에 뒤 worker가 기다릴 수 있습니다. 처리 가능한 다른 row가 있는데도 queue 전체 처리량이 낮아지는 상황입니다. 이때 **PostgreSQL SKIP LOCKED 작업 큐** 패턴을 사용할 수 있습니다.\n\n${topicFactFor("SQL", "PostgreSQL SKIP LOCKED 작업 큐")}`,
+      "## 선택과 상태 변경을 묶는 흐름\n\n잠근 row를 고른 뒤 같은 transaction에서 담당자와 상태를 바꿉니다. 안정적인 우선순위를 위해 `ORDER BY`도 명시합니다. 다른 worker가 잠근 row는 결과에서 빠지므로 이 query를 전체 미처리 건수나 감사 조회에 재사용하면 안 됩니다.\n\n```sql\nBEGIN;\n\nWITH picked AS (\n  SELECT id\n  FROM jobs\n  WHERE status = 'ready'\n  ORDER BY priority DESC, id\n  FOR UPDATE SKIP LOCKED\n  LIMIT 10\n)\nUPDATE jobs AS job\nSET status = 'running', worker_id = 'worker-3', started_at = now()\nFROM picked\nWHERE job.id = picked.id\nRETURNING job.id, job.payload;\n\nCOMMIT;\n```",
+      `## 장애 복구까지 포함한 해결\n\n\`SKIP LOCKED\`만으로 exactly-once 처리가 보장되지는 않습니다. 상태를 commit한 뒤 worker가 죽을 수 있으므로 \`started_at\` lease와 재시도 횟수, idempotent한 side effect 또는 고유 제약을 별도로 설계합니다. 두 worker를 동시에 실행해 같은 ID를 받지 않는지, 하나를 강제 종료한 뒤 lease가 지난 작업이 회수되는지 확인합니다. queue depth를 세는 일반 조회는 lock을 건너뛰지 않는 별도 query로 둡니다.\n\n${recentReference("PostgreSQL 18: SELECT locking clause", "https://www.postgresql.org/docs/current/sql-select.html#SQL-FOR-UPDATE-SHARE", "사용 중인 PostgreSQL version과 transaction isolation, index, 실제 worker 실패 계약에서 검증합니다.")}`,
+    ],
+  }),
+  recentArticle({
+    category: "Nginx",
+    title: "Nginx upstream 재시도에서 POST 중복을 피하는 설정 기준",
+    summary: "proxy_next_upstream이 언제 다음 server로 요청을 넘기는지 확인하고, non_idempotent option이 쓰기 중복을 만들 수 있는 이유를 설명합니다.",
+    date: "2026.08.11",
+    code: "notes-nginx-upstream-retry-non-idempotent-20260811",
+    tags: ["Nginx", "Reliability", "HTTP Retry", "Engineering Note"],
+    focus: "non-idempotent upstream 재시도",
+    angle: "diagnosis",
+    body: [
+      `## 결제가 두 번 처리될 수 있는 상황\n\nupstream 하나가 timeout 나면 다른 server로 자동 재시도하도록 설정한 뒤 간헐적으로 POST side effect가 중복됩니다. client retry만 확인하면 proxy가 같은 요청을 한 번 더 보낸 경로를 놓칠 수 있습니다.\n\n${topicFactFor("Nginx", "non-idempotent upstream 재시도")}`,
+      "## 실제 적용 설정 분석\n\n기본 `proxy_next_upstream` 조건은 `error timeout`입니다. 연결 자체가 되지 않아 request가 전송되지 않은 경우에는 다음 upstream을 시도할 수 있습니다. 반면 request가 이미 전송된 POST·LOCK·PATCH를 다시 보내려면 설정에 `non_idempotent`를 명시해야 합니다. 먼저 `nginx -T` 결과와 access log의 `$upstream_addr`, `$upstream_status`, `$upstream_response_time`을 한 request ID로 확인합니다.\n\n```nginx\nlog_format upstream '$request_id $request_method $uri $upstream_addr $upstream_status $upstream_response_time';\n\nlocation /api/payments {\n    proxy_next_upstream error timeout http_502 http_503;\n    proxy_next_upstream_tries 2;\n    proxy_next_upstream_timeout 2s;\n    proxy_pass http://payment_api;\n}\n```",
+      `## 중복을 막는 해결 기준\n\n쓰기 endpoint에는 이유 없이 \`non_idempotent\`를 추가하지 않습니다. 재시도가 꼭 필요하면 application이 idempotency key와 DB unique constraint로 같은 요청의 결과를 재사용하도록 먼저 만듭니다. connect 실패, request 전송 뒤 응답 header timeout, 502를 각각 재현해 upstream 주소 수와 DB row 수를 확인합니다. Nginx는 client에 response 일부를 보낸 뒤 발생한 오류를 다음 server로 넘겨 복구할 수 없다는 경계도 함께 문서화합니다.\n\n${recentReference("Nginx: proxy_next_upstream", "https://nginx.org/en/docs/http/ngx_http_proxy_module.html#proxy_next_upstream", "배포된 Nginx version의 최종 설정과 endpoint의 idempotency 계약을 기준으로 확인합니다.")}`,
+    ],
+  }),
+  recentArticle({
+    category: "HTML",
+    title: "HTML inert로 drawer 배경을 막을 때 focus까지 확인해야 하는 이유",
+    summary: "모바일 drawer나 custom modal을 열었을 때 배경 link가 keyboard와 screen reader에 남는 문제를 inert와 focus 관리로 해결합니다.",
+    date: "2026.08.09",
+    code: "notes-html-inert-drawer-background-focus-20260809",
+    tags: ["HTML", "Accessibility", "Focus Management", "Engineering Note"],
+    focus: "inert 배경 상호작용 차단",
+    angle: "practice",
+    body: [
+      `## 보이지 않는 배경이 조작되는 문제\n\n모바일 drawer를 화면 위에 올렸지만 Tab을 누르면 뒤쪽 main의 link로 focus가 이동합니다. CSS로 가리거나 \`pointer-events: none\`만 적용하면 pointer는 막아도 keyboard와 접근성 API의 상태는 그대로일 수 있습니다.\n\n${topicFactFor("HTML", "inert 배경 상호작용 차단")}`,
+      "## interaction 경계를 만드는 흐름\n\ncustom drawer가 열릴 때 header·main·footer를 묶은 background shell에 `inert`를 적용하고 닫을 때 제거합니다. drawer 자신을 포함한 공통 ancestor에 inert를 설정하면 drawer도 사용할 수 없으므로 두 영역을 sibling으로 둡니다.\n\n```js\nconst background = document.querySelector('#page-shell');\nconst drawer = document.querySelector('#course-drawer');\nconst openButton = document.querySelector('#open-courses');\n\nfunction openDrawer() {\n  background.inert = true;\n  drawer.hidden = false;\n  drawer.querySelector('button, a')?.focus();\n}\n\nfunction closeDrawer() {\n  drawer.hidden = true;\n  background.inert = false;\n  openButton.focus();\n}\n```",
+      `## 보이는 상태와 focus 검증\n\ninert에는 기본 시각 표현이 없으므로 overlay나 off-canvas 위치로 사용할 수 없는 영역임을 sighted user에게도 보여 줍니다. 닫힌 drawer는 \`hidden\` 등으로 접근성 트리와 layout에서 제외하고, 열린 동안 Esc 닫기와 focus 복귀를 구현합니다. modal 요구에 맞는 화면이라면 수동 inert 조합보다 browser가 바깥 문서를 inert로 만드는 \`dialog.showModal()\`을 먼저 검토합니다. keyboard, screen reader와 200% 확대에서 배경 조작이 차단되는지 확인합니다.\n\n${recentReference("WHATWG HTML: inert subtrees", "https://html.spec.whatwg.org/multipage/interaction.html#inert-subtrees", "현재 지원 browser에서 inert, hidden과 focus 복귀를 실제 보조 기술로 확인합니다.", [["MDN: inert", "https://developer.mozilla.org/en-US/docs/Web/HTML/Reference/Global_attributes/inert"]])}`,
+    ],
+  }),
+  recentArticle({
+    category: "웹개발",
+    title: "bfcache로 돌아온 화면에서 오래된 로그인 상태를 갱신하는 법",
+    summary: "뒤로가기로 즉시 복원된 page가 새 요청 없이 이전 JavaScript 상태를 보여 줄 때 pageshow로 복원 여부를 확인하는 방법을 설명합니다.",
+    date: "2026.08.05",
+    code: "notes-web-bfcache-pageshow-stale-session-20260805",
+    tags: ["Web", "Performance", "bfcache", "Engineering Note"],
+    focus: "bfcache 복원 상태",
+    angle: "diagnosis",
+    body: [
+      `## 뒤로가기에 오래된 상태가 보이는 문제\n\n로그아웃한 뒤 이전 page로 돌아갔는데 사용자 이름과 작성 중 form이 즉시 나타납니다. network panel에 문서 요청이 없다는 이유로 browser 오류라고 판단하기 전에 bfcache 복원인지 확인해야 합니다.\n\n${topicFactFor("웹개발", "bfcache 복원 상태")}`,
+      "## HTTP cache와 다른 복원 방식\n\nbfcache hit에서는 기존 document와 JavaScript 상태가 통째로 재개될 수 있습니다. `pageshow`는 최초 load와 history 복원에서 모두 발생하고, `PageTransitionEvent.persisted`로 cache에서 복원됐는지 구분할 수 있습니다. `unload` handler는 bfcache 사용을 막을 수 있으며, `pagehide`도 mobile에서 항상 발생한다고 보장되지 않으므로 중요한 저장의 유일한 수단으로 쓰면 안 됩니다.\n\n```js\nwindow.addEventListener('pageshow', async (event) => {\n  if (!event.persisted) return;\n\n  const response = await fetch('/api/session', { cache: 'no-store' });\n  if (response.status === 401) location.replace('/login');\n});\n```",
+      `## 필요한 데이터만 갱신하는 해결 방법\n\n복원될 때 전체 page를 무조건 reload하면 bfcache의 장점을 잃고 form 입력까지 지울 수 있습니다. 인증·잔액·재고처럼 freshness가 중요한 값만 다시 조회하고, 실패했을 때 기존 값을 최신값처럼 표시하지 않습니다. browser DevTools의 back/forward cache 검사와 \`pageshow\` log로 hit 여부를 확인한 뒤, 로그인 상태 변경·form 작성 중 이동·여러 tab 시나리오를 각각 검증합니다.\n\n${recentReference("MDN: bfcache", "https://developer.mozilla.org/en-US/docs/Glossary/bfcache", "browser별 eligibility와 실제 session freshness 계약을 확인합니다.", [["MDN: pageshow event", "https://developer.mozilla.org/en-US/docs/Web/API/Window/pageshow_event"]])}`,
+    ],
+  }),
+  recentArticle({
+    category: "Node.js",
+    title: "Node.js diagnostic report로 멈춘 process의 상태를 남기는 법",
+    summary: "장애 직후 stack과 handle 정보를 잃지 않도록 diagnostic report를 수집하고, report에 포함될 수 있는 민감정보를 안전하게 다루는 방법을 설명합니다.",
+    date: "2026.07.31",
+    code: "notes-nodejs-diagnostic-report-production-evidence-20260731",
+    tags: ["Node.js", "Diagnostics", "Operations", "Engineering Note"],
+    focus: "diagnostic report 수집",
+    angle: "practice",
+    body: [
+      `## 재시작 전에 증거가 사라지는 문제\n\nNode.js process가 응답하지 않아 재시작했지만 당시 JavaScript stack, 열린 socket과 heap 상태를 남기지 못했습니다. 일반 application log만으로 event loop와 native resource 상태를 복원하기 어려울 때 **diagnostic report 수집**을 준비할 수 있습니다.\n\n${topicFactFor("Node.js", "diagnostic report 수집")}`,
+      "## 안전하게 수집하는 흐름\n\n운영에서는 report directory를 용량과 권한이 제한된 전용 경로로 정합니다. Linux와 macOS에서는 `--report-on-signal`의 기본 signal인 SIGUSR2로 필요할 때 report를 만들 수 있고, Windows에서는 signal trigger가 지원되지 않으므로 API나 다른 trigger를 사용합니다.\n\n```bash\nnode --report-on-signal \\\n  --report-directory=/var/log/my-app/reports \\\n  --report-exclude-env \\\n  --report-exclude-network app.js\n\nkill -USR2 <node-pid>\n```\n\nNode 22.13.0 이상에서는 `--report-exclude-env`로 환경변수를, Node 20.13.0 또는 22.0.0 이상에서는 `--report-exclude-network`로 network 정보를 제외할 수 있습니다.",
+      `## report를 원인과 연결하기\n\n생성 시각과 PID를 load balancer, application latency, CPU·RSS 지표와 같은 timeline에 놓습니다. \`javascriptStack\`, \`javascriptHeap\`, \`libuv\` handle이 현재 가설과 일치하는지 확인하되 report 한 장만으로 memory leak이나 deadlock을 단정하지 않습니다. 파일은 secret과 같은 등급으로 접근을 제한하고 보존 기한을 둡니다. staging에서 signal, 쓰기 권한, disk quota와 수집 시간을 검증한 뒤 운영에 적용합니다.\n\n${recentReference("Node.js: Diagnostic report", "https://nodejs.org/api/report.html", "배포한 Node.js version에서 지원 flag와 report schema, 민감정보 제외 범위를 확인합니다.")}`,
+    ],
+  }),
+  recentArticle({
+    category: "React",
+    title: "React useEffectEvent로 연결은 유지하고 최신 theme을 읽는 법",
+    summary: "Effect가 반응해야 하는 roomId와 재연결 없이 최신값만 읽어야 하는 theme을 분리해 불필요한 연결 재생성을 막는 방법을 설명합니다.",
+    date: "2026.07.26",
+    code: "notes-react-useeffectevent-non-reactive-logic-20260726",
+    tags: ["React", "useEffectEvent", "Effects", "Engineering Note"],
+    focus: "useEffectEvent 비반응 로직",
+    angle: "concept",
+    body: [
+      `## 무엇에 반응해야 하는지 나누기\n\nchat room 연결 Effect에서 \`roomId\`와 \`theme\`을 모두 읽습니다. room이 바뀌면 연결을 다시 만들어야 하지만 theme 변경은 다음 알림 색만 바꾸면 됩니다. 둘을 같은 dependency로 두면 theme을 바꿀 때마다 불필요한 재연결이 생깁니다.\n\n${topicFactFor("React", "useEffectEvent 비반응 로직")}`,
+      "## Effect Event의 적용 경계\n\nEffect Event는 Effect 또는 다른 Effect Event 안에서만 호출합니다. 최신 committed props와 state를 읽지만 일반 click handler나 child component에 전달하는 callback 대용이 아닙니다. 연결 identity를 결정하는 `roomId`는 계속 dependency로 남겨야 합니다.\n\n```tsx\nimport { useEffect, useEffectEvent } from 'react';\n\nfunction ChatRoom({ roomId, theme }) {\n  const onConnected = useEffectEvent(() => {\n    showNotification('연결되었습니다', theme);\n  });\n\n  useEffect(() => {\n    const connection = createConnection(roomId);\n    connection.on('connected', onConnected);\n    connection.connect();\n    return () => connection.disconnect();\n  }, [roomId]);\n}\n```",
+      `## 의존성을 숨기지 않았는지 확인\n\n값이 바뀔 때 외부 system을 다시 동기화해야 한다면 그 값은 Effect dependency입니다. \`useEffectEvent\`로 옮겨 linter를 조용하게 만들면 오래된 subscription이나 누락된 analytics 같은 오류를 숨길 수 있습니다. test에서는 theme 변경 시 connect count가 늘지 않으면서 다음 알림은 새 theme을 쓰는지, roomId 변경 시에는 cleanup 뒤 새 연결이 정확히 한 번 생기는지 확인합니다. React 19.2와 현재 \`eslint-plugin-react-hooks\` 규칙도 함께 맞춥니다.\n\n${recentReference("React: useEffectEvent", "https://react.dev/reference/react/useEffectEvent", "현재 React와 hooks linter version에서 호출 위치와 dependency 규칙을 확인합니다.")}`,
+    ],
+  }),
+  recentArticle({
+    category: "Next.js",
     title: "Next.js Server Component waterfall, 독립 요청부터 동시에 시작하기",
     summary: "Server Component에서 서로 독립인 조회가 순서대로 기다리는 원인을 찾고, Promise를 일찍 시작해 안전하게 병렬 처리하는 방법을 예제로 설명합니다.",
     date: "2026.08.14",
@@ -1388,7 +1538,8 @@ const publishOffsets = activeOffsets.flatMap((offset) =>
 
 const scheduledArticles = randomizedCandidates.map((item, index) => noteArticle(item, publishOffsets[index]));
 
-export const noteArticles = [...recentArticles, ...scheduledArticles.reverse()];
+export const noteArticles = [...recentArticles, ...scheduledArticles.reverse()]
+  .sort((left, right) => right.date.localeCompare(left.date));
 
 if (noteArticles.length !== CONTENT_ARTICLE_COUNT || publishOffsets.length !== ARCHIVE_ARTICLE_COUNT) {
   throw new Error(`3년 개발 노트 데이터는 정확히 ${CONTENT_ARTICLE_COUNT}편이어야 합니다.`);

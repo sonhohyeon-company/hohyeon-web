@@ -23,12 +23,13 @@ API·annotation·runtime처럼 번역하면 의미가 흐려지는 표준 기술
 - 상단의 홈·배우기·개발 노트 세 route는 화면이 열린 동안 미리 준비해 메뉴를 누른 뒤 RSC 응답을 처음부터 기다리지 않음
 - 홈의 히어로와 주요 이동 버튼은 최근 글 DB 조회와 분리해 먼저 streaming하고, 최근 글 영역은 같은 높이의 카드 스켈레톤으로 교체
 - 494개 강좌의 제목·설명·코드·결과 계약을 `db:setup` 전에 검사해 예외 처리, 정규식, 트랜잭션, 비동기 처리처럼 설명에서 약속한 흐름이 코드에 빠지지 않게 확인
-- 2023.08.13~2026.08.14의 개발 노트 1,010편을 368개 세부 주제와 개념·진단·실습·검증의 네 관점으로 구성. 글이 없는 날과 하루 2~5편인 날을 섞고 카테고리별 글 수도 고정 seed로 불규칙하게 배치
+- 2023.08.13~2026.08.15의 개발 노트 1,020편을 378개 세부 주제와 개념·진단·실습·검증의 네 관점으로 구성. 글이 없는 날과 하루 2~5편인 날을 섞고 카테고리별 글 수도 고정 seed로 불규칙하게 배치
 - 개발 노트 한 편은 문제·원인·해결의 흐름을 바탕으로 주제에 맞는 3개 핵심 절만 사용하고, 표·예시·재현 코드와 공식 문서 출처를 함께 제공
-- 368개 세부 주제마다 검토된 핵심 기술 사실을 하나씩 두고, JavaScript·Python·Java·SQL·Node.js·React·Vue 성능 글 24편은 제목의 비교 후보와 실제 재현 코드가 일치하도록 검사
+- 378개 세부 주제마다 검토된 핵심 기술 사실을 하나씩 두고, JavaScript·Python·Java·SQL·Node.js·React·Vue 성능 글 24편은 제목의 비교 후보와 실제 재현 코드가 일치하도록 검사
 - SQL 성능 글은 DB 제품을 명시하며 PostgreSQL `SELECT *`의 index-only scan·`SERIALIZE`와 MariaDB `ANALYZE FORMAT=JSON` 문법을 서로 섞지 않음
 - Java `OutOfMemoryError`는 detail message를 실제로 고갈된 resource와 연결하고 heap·Metaspace·direct memory·thread 생성 실패를 같은 메모리 영역처럼 설명하지 않음
-- 개발 노트 목록은 선택한 분류의 현재 20편만 읽고, 분류 집계와 현재 페이지 조회를 동시에 시작함. 상세·분류·pagination 링크는 viewport 자동 prefetch를 끄고 hover·keyboard focus·touch 의도가 생긴 한 링크만 준비하므로 스크롤만으로 상세 RSC를 요청하지 않음
+- 개발 노트 목록은 선택한 분류의 현재 20편만 읽고, 분류 집계와 현재 페이지 조회를 동시에 시작함. 상세·분류·pagination 링크는 viewport 자동 prefetch를 끄고 hover·keyboard focus처럼 실제 이동 의도가 분명한 한 링크만 즉시 준비하므로 모바일 스크롤만으로 상세 RSC를 요청하지 않음
+- 개발 노트 상세는 첫 요청에서 생성한 HTML·RSC를 60분간 ISR로 재사용하고, 관리자 변경 시 상세 route pattern과 글 cache tag를 함께 무효화함
 - 개발 노트 상세 로딩은 목록용 공통 placeholder가 아니라 실제 상세 카드의 폭·여백·메타 정보·제목·요약·태그·본문과 code block 배치를 그대로 따르는 전용 스켈레톤을 사용하며, 1199px 이하에서는 실제 모바일 상세 여백과 글자 크기에 맞춰 축소
 - 개발 노트 목록에서 상세 글을 열면 이전 목록의 스크롤 위치와 관계없이 상세 화면 맨 위에서 시작함
 - 목록에서 연 개발 노트의 `목록으로`를 누르면 브라우저 history를 사용해 기존 분류·페이지·스크롤 위치를 그대로 복원하고, 직접 연 상세 글은 `/notes`로 안전하게 이동
@@ -168,9 +169,9 @@ DB 설정과 파일 기반 콘텐츠 반영은 다음 명령 하나만 사용합
 npm run db:setup
 ```
 
-`db:setup`은 DB와 `hohyeon_app` 계정을 만들고 [database/schema.sql](database/schema.sql)을 적용한 다음, 494개 강좌와 개발 노트 1,010편의 원본을 먼저 검사합니다. 강좌는 필수 설명·고유 ID·제목·섹션 순서·JavaScript·JSX 문법을 확인하고, `try-with-resources`, `finally`, `watchEffect`, `reduce`, `rollback` 등 설명에서 약속한 개념이 코드에 실제로 있는지 대조합니다. 프레임워크 강좌는 코드의 버튼이 결과에도 있는지, 결과 본문에 소스 코드 조각이 잘못 노출되지 않는지도 검사합니다.
+`db:setup`은 DB와 `hohyeon_app` 계정을 만들고 [database/schema.sql](database/schema.sql)을 적용한 다음, 494개 강좌와 개발 노트 1,020편의 원본을 먼저 검사합니다. 강좌는 필수 설명·고유 ID·제목·섹션 순서·JavaScript·JSX 문법을 확인하고, `try-with-resources`, `finally`, `watchEffect`, `reduce`, `rollback` 등 설명에서 약속한 개념이 코드에 실제로 있는지 대조합니다. 프레임워크 강좌는 코드의 버튼이 결과에도 있는지, 결과 본문에 소스 코드 조각이 잘못 노출되지 않는지도 검사합니다.
 
-개발 노트는 2023.08.13~2026.08.14 범위 안에서 게시물이 없는 날과 여러 편인 날이 함께 있는지, 카테고리가 지나치게 균등하지 않은지, slug·제목·본문이 중복되지 않는지 검사합니다. 368개 주제와 [data/note-topic-facts.ts](data/note-topic-facts.ts)의 핵심 사실이 정확히 맞는지, 한 편이 3개 핵심 절 안에서 주제에 필요한 내용만 다루는지 확인합니다. 예시·표·코드가 없거나 허용된 공식 문서가 아닌 출처를 사용해도 검사에 실패합니다. 문장 부호 없이 한국어 문장과 영문 용어가 붙는 경우와 `Server Component`, `@Transactional self-invocation`, `SELECT *`, `write()`의 어색한 대체 표기도 차단합니다. `Benchmark` 글 24편은 동일한 결과 계약, 제목과 같은 비교 후보·재현 코드, runtime에 맞는 반복 측정과 통계 해석이 빠지면 실패합니다. Git bisect 네 편은 `good`·`bad`·`run`·종료 코드 `125`·`reset`과 첫 bad 후보 재검증을 별도로 검사하고, PostgreSQL `SELECT *` 네 편은 index-only scan, visibility map, `SERIALIZE`와 실제 client network 비용의 구분을 검사합니다. Java `OutOfMemoryError` 네 편은 Oracle Java 26 문서에 맞춰 detail message, heap·native memory와 thread 생성 resource를 구분합니다. 검사가 통과하면 한 트랜잭션에서 다음처럼 동작합니다.
+개발 노트는 2023.08.13~2026.08.15 범위 안에서 게시물이 없는 날과 여러 편인 날이 함께 있는지, 카테고리가 지나치게 균등하지 않은지, slug·제목·본문이 중복되지 않는지 검사합니다. 378개 주제와 [data/note-topic-facts.ts](data/note-topic-facts.ts)의 핵심 사실이 정확히 맞는지, 한 편이 3개 핵심 절 안에서 주제에 필요한 내용만 다루는지 확인합니다. 예시·표·코드가 없거나 허용된 공식 문서가 아닌 출처를 사용해도 검사에 실패합니다. 문장 부호 없이 한국어 문장과 영문 용어가 붙는 경우와 `Server Component`, `@Transactional self-invocation`, `SELECT *`, `write()`의 어색한 대체 표기도 차단합니다. `Benchmark` 글 24편은 동일한 결과 계약, 제목과 같은 비교 후보·재현 코드, runtime에 맞는 반복 측정과 통계 해석이 빠지면 실패합니다. Git bisect 네 편은 `good`·`bad`·`run`·종료 코드 `125`·`reset`과 첫 bad 후보 재검증을 별도로 검사하고, PostgreSQL `SELECT *` 네 편은 index-only scan, visibility map, `SERIALIZE`와 실제 client network 비용의 구분을 검사합니다. Java `OutOfMemoryError` 네 편은 Oracle Java 26 문서에 맞춰 detail message, heap·native memory와 thread 생성 resource를 구분합니다. 검사가 통과하면 한 트랜잭션에서 다음처럼 동작합니다.
 
 - 강좌와 개발 노트가 없으면 파일 원본을 입력합니다.
 - 기존 값이 있으면 공개 카테고리·섹션·강좌와 개발 노트를 모두 삭제하고 파일 원본으로 다시 입력합니다.
@@ -272,8 +273,8 @@ components/
 data/
   lessons.ts               전체 강좌 데이터 조합 진입점
   *-lessons.ts             언어·프레임워크별 강좌 원본
-  note-topic-facts.ts      개발 노트 368개 주제별 핵심 기술 사실
-  yearly-articles.ts       2023.08.13~2026.08.14 개발 노트 1,010편
+  note-topic-facts.ts      개발 노트 378개 주제별 핵심 기술 사실
+  yearly-articles.ts       2023.08.13~2026.08.15 개발 노트 1,020편
 database/
   schema.sql               MariaDB 스키마
 lib/
@@ -311,13 +312,13 @@ deploy/
 
 ### 개발 노트
 
-1. `data/yearly-articles.ts`가 2023.08.13~2026.08.14 범위의 통합 개발 노트 1,010편을 생성합니다. 2026.08.13과 2026.08.14에는 공식 문서를 다시 확인해 작성한 최신 글이 각각 5편 있습니다.
-2. 전체 기간 중 577일에 글이 있고 521일은 비어 있습니다. 297일에는 여러 편이 함께 게시되며, 하루 최대 5편입니다.
-3. 고정 seed로 기술 분야와 게시일을 섞기 때문에 실행할 때마다 값이 달라지지 않으면서도 카테고리별 글 수는 25~61편으로 자연스럽게 다릅니다. 23개 분야의 368개 주제는 적어도 한 번 다루고, 같은 주제의 추가 글은 개념·진단·실습·검증 중 서로 다른 질문을 답합니다.
+1. `data/yearly-articles.ts`가 2023.08.13~2026.08.15 범위의 통합 개발 노트 1,020편을 생성합니다. 공식 문서를 다시 확인해 직접 작성한 글은 20편이며, 2026.08.13~2026.08.15에는 날짜별 5편이 있습니다. 새로 더한 나머지 5편은 최근 빈 날짜에 한 편씩 배치했습니다.
+2. 전체 기간 중 583일에 글이 있고 516일은 비어 있습니다. 298일에는 여러 편이 함께 게시되며, 하루 최대 5편입니다.
+3. 고정 seed로 기술 분야와 게시일을 섞기 때문에 실행할 때마다 값이 달라지지 않으면서도 카테고리별 글 수는 25~61편으로 자연스럽게 다릅니다. 23개 분야의 378개 주제는 적어도 한 번 다루고, 같은 주제의 추가 글은 개념·진단·실습·검증 중 서로 다른 질문을 답합니다.
 4. 모든 글은 문제를 이해하고 원인을 확인한 뒤 해결·검증으로 이어지는 3개 핵심 절로 제한합니다. 주제에 따라 heading은 자연스럽게 바꾸며 표, 짧은 예시 또는 실행 가능한 코드를 포함합니다. 출처는 제품·언어·framework의 공식 문서만 사용하고, 표준 기술 용어는 의미를 억지로 번역하지 않습니다.
-5. 368개 주제에는 공통 문구와 별개인 핵심 기술 사실이 하나씩 있습니다. 성능 비교 24편은 고정된 승자를 선언하지 않으며 JavaScript는 `performance.now()`, Python은 `timeit`·`tracemalloc`, Java는 JMH, MariaDB는 `ANALYZE FORMAT=JSON`, PostgreSQL은 `EXPLAIN (ANALYZE, BUFFERS, SERIALIZE)`, React·Vue는 공식 profiler를 질문에 맞게 사용합니다.
+5. 378개 주제에는 공통 문구와 별개인 핵심 기술 사실이 하나씩 있습니다. 성능 비교 24편은 고정된 승자를 선언하지 않으며 JavaScript는 `performance.now()`, Python은 `timeit`·`tracemalloc`, Java는 JMH, MariaDB는 `ANALYZE FORMAT=JSON`, PostgreSQL은 `EXPLAIN (ANALYZE, BUFFERS, SERIALIZE)`, React·Vue는 공식 profiler를 질문에 맞게 사용합니다.
 6. 본문에는 생성일·검토일·편성일 같은 내부 메타 문구를 넣지 않습니다.
-7. `npm run db:setup`이 날짜 분포·중복·제목-주제 일치·3개 핵심 절·예시·공식 출처와 성능 측정 계약을 검사한 뒤 DB의 기존 글을 같은 트랜잭션 안에서 모두 삭제하고 1,010편을 다시 입력합니다.
+7. `npm run db:setup`이 날짜 분포·중복·제목-주제 일치·3개 핵심 절·예시·공식 출처와 성능 측정 계약을 검사한 뒤 DB의 기존 글을 같은 트랜잭션 안에서 모두 삭제하고 1,020편을 다시 입력합니다.
 8. 관리자는 이후 마크다운 편집기에서 개별 글을 수정할 수 있습니다.
 9. 공개 목록과 상세는 `lib/articles.ts`의 60분 캐시를 사용하고 관리자 저장 시 즉시 무효화합니다.
 
@@ -586,9 +587,9 @@ curl --fail https://hohyeon.dev/api/health
 
 - 개발 모드의 강좌 카테고리와 선택한 탭의 강좌는 요청마다 DB에서 읽습니다. `/learn`은 전체 강좌 본문과 코드를 첫 응답에 넣지 않습니다.
 - 공통 header는 현재 route를 제외한 홈·배우기·개발 노트 두 곳만 full prefetch합니다. 공개 메뉴 수가 세 개로 제한되어 있어 작은 고정 비용으로 다음 route의 RSC를 준비하며, 긴 목록 전체에는 같은 정책을 적용하지 않습니다.
-- `/notes`는 분류별 개수와 현재 페이지의 요약 20개를 두 DB query로 병렬 조회하고, 전체·분류별 글 수는 이미 받은 분류 집계에서 계산해 중복 `COUNT`를 실행하지 않습니다. 목록·분류·페이지 링크는 automatic viewport prefetch를 끄고 hover·focus·pointer down이 발생한 한 링크만 full prefetch합니다. 따라서 단순 스크롤은 상세 RSC 요청을 만들지 않으며, 실제 상세 화면은 slug에 해당하는 본문 한 편만 읽습니다. sitemap은 본문이 없는 색인 정보만 사용합니다.
+- `/notes`는 분류별 개수와 현재 페이지의 요약 20개를 두 DB query로 병렬 조회하고, 전체·분류별 글 수는 이미 받은 분류 집계에서 계산해 중복 `COUNT`를 실행하지 않습니다. 목록·분류·페이지 링크는 automatic viewport prefetch를 끄고 hover·focus나 touch가 아닌 pointer intent가 발생한 한 링크만 `router.prefetch()`로 즉시 준비합니다. touch event에서는 prefetch하지 않으므로 모바일 스크롤만으로 상세 RSC 요청을 만들지 않으며, 실제 상세 화면은 slug에 해당하는 본문 한 편만 읽습니다. sitemap은 본문이 없는 색인 정보만 사용합니다.
 - 홈의 최근 글 조회는 `<Suspense>` 경계 안에서 실행해 DB 응답을 기다리는 동안 히어로·주요 버튼·학습 경로를 먼저 보냅니다. fallback은 실제 최근 글 카드와 같은 3열·모바일 1열 자리를 예약해 layout shift를 줄입니다.
-- 운영 공개 강좌와 개발 노트는 서버 데이터 캐시를 최대 60분 사용합니다. 현재 공개 route는 동적 RSC 렌더링이므로 이 설정만으로 원본 요청이 사라지지는 않습니다. 원본 부하를 줄이려면 Cloudflare가 HTML과 RSC 변형을 구분하는 cache key를 유지한 상태로 공개 응답을 edge cache해야 합니다.
+- 운영 공개 강좌와 개발 노트 데이터는 서버 캐시를 최대 60분 사용합니다. 홈·배우기·개발 노트 목록은 동적 RSC로 렌더링하지만 `/notes/[slug]` 상세는 첫 방문에 생성한 HTML·RSC를 60분간 ISR로 재사용합니다. 관리자 변경 시 `blog-articles` tag와 `/notes/[slug]` page pattern을 함께 무효화하므로 다음 상세 요청부터 최신 본문과 metadata를 생성합니다.
 - 관리자 API가 저장에 성공하면 관련 cache tag와 공개 경로를 즉시 무효화합니다.
 - Nginx는 build hash가 있는 `/_next/static/`만 장기 캐시하며 공개 HTML의 cache와 revalidation은 Next.js가 담당합니다.
 - `/api/`와 `/admin`에는 사용자별 데이터가 있으므로 공유 cache를 적용하면 안 됩니다.

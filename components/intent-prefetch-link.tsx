@@ -1,31 +1,48 @@
 "use client";
 
 import Link from "next/link";
-import { useState, type ComponentProps } from "react";
+import { useRouter } from "next/navigation";
+import { useRef, type ComponentProps } from "react";
 
-type IntentPrefetchLinkProps = Omit<ComponentProps<typeof Link>, "prefetch">;
+type IntentPrefetchLinkProps = Omit<ComponentProps<typeof Link>, "href" | "prefetch"> & {
+  href: string;
+};
 
 export function IntentPrefetchLink({
+  href,
   onFocus,
   onMouseEnter,
+  onPointerEnter,
   onPointerDown,
   ...props
 }: IntentPrefetchLinkProps) {
-  const [shouldPrefetch, setShouldPrefetch] = useState(false);
+  const router = useRouter();
+  const prefetched = useRef(false);
+
+  const prepareRoute = () => {
+    if (prefetched.current) return;
+    prefetched.current = true;
+    router.prefetch(href);
+  };
 
   return <Link
     {...props}
-    prefetch={shouldPrefetch}
+    href={href}
+    prefetch={false}
     onFocus={(event) => {
-      setShouldPrefetch(true);
+      prepareRoute();
       onFocus?.(event);
     }}
     onMouseEnter={(event) => {
-      setShouldPrefetch(true);
+      prepareRoute();
       onMouseEnter?.(event);
     }}
+    onPointerEnter={(event) => {
+      if (event.pointerType !== "touch") prepareRoute();
+      onPointerEnter?.(event);
+    }}
     onPointerDown={(event) => {
-      setShouldPrefetch(true);
+      if (event.pointerType !== "touch") prepareRoute();
       onPointerDown?.(event);
     }}
   />;

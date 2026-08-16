@@ -7,7 +7,8 @@ import { StructuredData } from "@/components/structured-data";
 import { getPublishedArticle } from "@/lib/articles";
 import { absoluteUrl, isoDate, pageMetadata, SITE_NAME, SITE_URL } from "@/lib/site";
 
-export const dynamic = "force-dynamic";
+export const dynamic = "force-static";
+export const revalidate = 3600;
 type ArticlePageProps = { params: Promise<{ slug: string }> };
 
 export async function generateMetadata({ params }: ArticlePageProps): Promise<Metadata> {

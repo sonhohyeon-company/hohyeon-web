@@ -1,5 +1,6 @@
 export const noteTopicFacts: Record<string, Record<string, string>> = {
   웹개발: {
+    "bfcache 복원 상태": "bfcache는 HTTP response만 재사용하는 cache가 아니라 JavaScript heap을 포함한 page snapshot을 보관했다가 복원하므로, 복원 뒤에는 이전 화면 상태와 현재 server 상태가 다를 수 있습니다.",
     "느린 첫 화면과 Core Web Vitals": "첫 화면 문제는 LCP·INP·CLS를 분리하고, field data와 lab data가 서로 다른 사용 환경을 나타낸다는 점부터 구분해야 합니다.",
     "브라우저 캐시와 CDN 캐시 불일치": "browser cache와 CDN cache는 서로 다른 key·TTL·재검증 규칙을 가지므로 응답 header와 cache 계층을 따로 확인해야 합니다.",
     "CORS preflight 실패": "preflight는 browser가 보내는 `OPTIONS` 요청이며 server가 origin·method·header를 허용하는 응답을 돌려줘야 실제 요청이 진행됩니다.",
@@ -36,6 +37,7 @@ export const noteTopicFacts: Record<string, Record<string, string>> = {
     "무중단 이미지 교체": "새 container가 ready된 뒤 traffic을 넘기고 기존 연결을 drain해야 하며 DB schema와 session은 두 version이 공존하는 동안 호환돼야 합니다.",
   },
   Nginx: {
+    "non-idempotent upstream 재시도": "Nginx는 request가 upstream에 전송된 뒤에는 POST·LOCK·PATCH를 기본적으로 다음 server에 다시 보내지 않으며, `non_idempotent` option을 켜야만 이러한 재시도를 명시적으로 허용합니다.",
     "502 Bad Gateway": "502는 Nginx가 upstream에서 유효한 응답을 받지 못했다는 뜻이므로 connect 실패, 조기 종료와 잘못된 protocol을 error log에서 구분해야 합니다.",
     "504 Gateway Timeout": "504는 upstream 응답을 기다리는 제한을 넘긴 결과이며 timeout을 늘리기 전에 upstream 처리·queue·dependency 지연을 찾아야 합니다.",
     "413 Request Entity Too Large": "413은 `client_max_body_size` 같은 request body 제한에서 발생하며 upstream application 제한과 별개입니다.",
@@ -54,6 +56,7 @@ export const noteTopicFacts: Record<string, Record<string, string>> = {
     "access log 분석 설계": "status 하나보다 request ID, upstream 주소, connect·header·response time과 보낸 byte를 구조화해 남겨야 실패 구간을 구분할 수 있습니다.",
   },
   "Next.js": {
+    "metadata title 상속": "`title.template`은 선언한 layout의 child segment에만 적용되고 같은 segment의 page title에는 적용되지 않으며, template을 정의할 때는 `title.default`가 필요합니다.",
     "hydration mismatch": "hydration mismatch는 server HTML과 browser의 첫 render가 다를 때 생기므로 시간·random·browser 전용 값과 잘못된 HTML 중첩을 먼저 확인합니다.",
     "저장 후 stale cache": "mutation 뒤 화면이 오래되면 Data Cache, Full Route Cache와 client Router Cache 중 어느 값이 남았는지 구분해야 합니다.",
     "Server Action 버전 불일치": "rolling 배포 중 client가 이전 build의 Server Action 식별자를 보내면 새 server와 맞지 않을 수 있어 version 공존과 retry 동작을 고려해야 합니다.",
@@ -72,6 +75,7 @@ export const noteTopicFacts: Record<string, Record<string, string>> = {
     "배포 후 정적 자산 404": "HTML과 hashed static asset이 서로 다른 배포 version에서 제공되면 오래된 HTML이 존재하지 않는 chunk를 요청할 수 있습니다.",
   },
   HTML: {
+    "inert 배경 상호작용 차단": "`inert`가 설정된 element와 flat tree descendant는 일반적으로 focus할 수 없고 hit testing과 접근성 API에서도 제외되므로, 보이지 않거나 사용할 수 없는 영역에만 적용해야 합니다.",
     "잘못 닫힌 태그와 DOM 변형": "HTML parser는 잘못 중첩된 markup을 정해진 오류 복구 규칙으로 보정하므로 source와 실제 DOM tree가 달라질 수 있습니다.",
     "중복 id": "문서의 `id`는 고유해야 하며 중복되면 label, fragment, DOM lookup과 ARIA reference가 예상하지 않은 요소를 가리킬 수 있습니다.",
     "폼 label 연결 누락": "`label[for]`와 control의 고유 `id` 또는 label 내부 중첩이 없으면 accessible name과 label click 동작이 사라질 수 있습니다.",
@@ -180,6 +184,7 @@ export const noteTopicFacts: Record<string, Record<string, string>> = {
     "번들 tree shaking": "tree shaking은 정적 ESM 구조와 side-effect 정보에 의존하므로 namespace import·동적 접근과 package side effect가 제거를 막을 수 있습니다.",
   },
   React: {
+    "useEffectEvent 비반응 로직": "`useEffectEvent`는 Effect 안에서 호출하는 비반응 로직이 최신 props와 state를 읽게 하지만, 반응해야 하는 dependency를 숨기는 용도로 사용하면 안 됩니다.",
     "useEffect 중복 요청": "Effect는 개발 Strict Mode에서 setup·cleanup을 한 번 더 검증할 수 있고 dependency 변경도 재실행하므로 request 취소와 cache·dedupe가 필요합니다.",
     "Maximum update depth": "render나 Effect가 매번 state를 바꾸고 그 state가 다시 실행 조건이 되면 update가 종료되지 않아 depth 오류가 발생합니다.",
     "오래된 closure": "callback은 생성된 render의 state와 prop을 캡처하므로 늦게 실행될 때 최신 값이 필요하면 dependency·functional update·ref 중 의미에 맞게 선택해야 합니다.",
@@ -198,6 +203,7 @@ export const noteTopicFacts: Record<string, Record<string, string>> = {
     "낙관적 업데이트 롤백": "optimistic UI는 server 실패·중복·순서 역전을 고려해 이전 state나 mutation identity로 정확히 되돌릴 수 있어야 합니다.",
   },
   "Node.js": {
+    "diagnostic report 수집": "Node.js diagnostic report는 JavaScript·native stack, V8 heap, libuv handle, OS와 resource 정보를 담지만 환경변수와 network 정보도 포함할 수 있어 저장 위치와 접근 권한을 제한해야 합니다.",
     "CPU는 낮은데 응답 정지": "process 전체 CPU가 낮아도 event loop가 synchronous I/O나 특정 callback에 막히거나 connection pool이 고갈되면 요청이 멈출 수 있습니다.",
     "heap과 RSS 지속 증가": "V8 heap은 RSS의 일부일 뿐이며 Buffer·native addon·thread stack도 RSS에 포함되므로 `heapUsed`와 external·arrayBuffers를 분리해야 합니다.",
     ECONNRESET: "ECONNRESET은 peer나 중간 장비가 연결을 강제로 닫았다는 결과이므로 어느 방향에서 어떤 timeout·reuse 조건에 닫혔는지 확인해야 합니다.",
@@ -216,6 +222,7 @@ export const noteTopicFacts: Record<string, Record<string, string>> = {
     "libuv thread pool 포화": "filesystem, 일부 DNS, crypto와 compression 작업이 기본 libuv pool을 공유하므로 긴 작업이 다른 callback 완료를 지연시킬 수 있습니다.",
   },
   Java: {
+    "CompletableFuture orTimeout 경계": "`CompletableFuture.orTimeout`은 제한 시간 안에 완료되지 않은 같은 future를 `TimeoutException`으로 exceptional completion시키지만, 실행 중인 supplier를 자동으로 중단시키지는 않습니다.",
     OutOfMemoryError: "OutOfMemoryError는 Java heap 부족뿐 아니라 Metaspace·direct buffer 같은 메모리 자원이나 native allocation 실패에서도 발생할 수 있으므로, detail message를 실제로 고갈된 자원과 연결해 확인해야 합니다.",
     "for문 객체 대량 생성": "loop 안 단기 객체는 GC가 회수할 수 있지만 allocation rate가 높으면 GC CPU와 pause가 늘 수 있어 escape·JIT 최적화 뒤 실제 할당을 측정해야 합니다.",
     "GC pause 증가": "pause 증가는 heap 크기 하나보다 live-set, allocation rate, collector와 concurrent phase 실패를 GC log·JFR로 확인해야 합니다.",
@@ -234,6 +241,7 @@ export const noteTopicFacts: Record<string, Record<string, string>> = {
     "컨테이너 메모리 제한": "JVM heap 상한만으로 process RSS가 제한되지 않으며 metaspace, code cache, thread stack과 direct memory를 container limit 안에 예산화해야 합니다.",
   },
   Python: {
+    "asyncio TaskGroup 실패 전파": "`asyncio.TaskGroup`에서 child task 하나가 `CancelledError` 이외의 예외로 실패하면 나머지 task를 cancel하고 모두 기다린 뒤, 실패들을 `ExceptionGroup` 또는 `BaseExceptionGroup`으로 묶어 전달합니다.",
     "리스트 무한 증가": "list에 항목을 제한 없이 append하면 참조가 유지돼 garbage collection 대상이 되지 않으므로 queue·batch 크기에 상한이 필요합니다.",
     "객체 순환 참조": "CPython reference counting만으로 cycle을 즉시 회수할 수 없어 cyclic GC와 finalizer·외부 자원 수명주기를 함께 확인해야 합니다.",
     "generator와 list 메모리 비교": "generator는 값을 지연 생성해 전체 결과를 보관하지 않지만 한 번 소비되며 source 자원과 계산 시간이 iteration 동안 유지됩니다.",
@@ -288,6 +296,7 @@ export const noteTopicFacts: Record<string, Record<string, string>> = {
     "기술 부채 우선순위": "기술 부채는 불편함보다 변경 빈도, incident·lead time 영향, 해결 비용과 미룰 때 증가하는 비용으로 우선순위를 정해야 합니다.",
   },
   Git: {
+    "rerere 충돌 해결 재사용": "Git rerere는 충돌 난 automerge 결과와 사람이 해결한 결과를 기록해 같은 형태의 충돌에 재사용하지만 index는 자동으로 확정하지 않으므로 diff 확인과 `git add`가 필요합니다.",
     "rebase 충돌": "rebase는 commit을 새 base 위에 하나씩 다시 적용하므로 같은 파일도 여러 commit에서 반복 충돌할 수 있고 각 단계의 의도를 확인해야 합니다.",
     "잘못된 reset 복구": "reset 뒤 commit이 branch에서 사라져도 object가 정리되기 전에는 reflog에서 이전 HEAD를 찾아 새 branch로 보존할 수 있습니다.",
     "reflog 활용": "reflog는 local repository의 ref 이동 기록이며 remote나 다른 clone과 자동 공유되지 않고 만료 정책의 영향을 받습니다.",
@@ -360,6 +369,7 @@ export const noteTopicFacts: Record<string, Record<string, string>> = {
     "failover 데이터 유실": "비동기 replica 승격은 마지막 전송·적용 위치 이후 commit을 잃을 수 있어 RPO와 fencing·재합류 절차를 검증해야 합니다.",
   },
   SQL: {
+    "PostgreSQL SKIP LOCKED 작업 큐": "PostgreSQL의 `SKIP LOCKED`는 즉시 잠글 수 없는 row를 건너뛰어 queue consumer 경합을 줄일 수 있지만 일관되지 않은 view를 만들기 때문에 일반 조회에는 적합하지 않습니다.",
     "SELECT star 비용": "`SELECT *`는 항상 느린 것이 아니지만 필요하지 않은 컬럼까지 요구하면 row 폭, heap·TOAST 접근, 출력 변환과 network 전송 비용을 늘리고 index-only scan 기회를 잃을 수 있습니다.",
     "COUNT 성능": "`COUNT(*)`는 조건에 맞는 정확한 row 수를 계산하고 `COUNT(column)`은 NULL을 제외하므로 의미가 다르며 존재 확인과도 같은 작업이 아닙니다.",
     "JOIN 순서와 cardinality": "optimizer의 join 순서는 estimated cardinality와 cost에 좌우되므로 actual rows가 크게 다르면 통계·상관관계와 predicate를 먼저 확인해야 합니다.",

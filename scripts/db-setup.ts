@@ -203,6 +203,7 @@ function validateArticleSource() {
     "docs.python.org",
     "docs.spring.io",
     "git-scm.com",
+    "html.spec.whatwg.org",
     "kubernetes.io",
     "mariadb.com",
     "nextjs.org",
@@ -346,14 +347,14 @@ function validateArticleSource() {
   if (counts.length !== 23 || new Set(counts).size < 10 || Math.max(...counts) - Math.min(...counts) < 20) {
     problems.push("23개 기술 분야가 지나치게 균등하거나 일부 분야가 빠졌습니다.");
   }
-  if (focuses.size !== 368) problems.push(`구체적인 주제가 368개여야 합니다 (${focuses.size}개).`);
+  if (focuses.size !== 378) problems.push(`구체적인 주제가 378개여야 합니다 (${focuses.size}개).`);
   const reviewedFacts = new Set(
     Object.entries(noteTopicFacts).flatMap(([category, facts]) =>
       Object.keys(facts).map((focus) => `${category}\u0000${focus}`),
     ),
   );
-  if (reviewedFacts.size !== 368 || [...focuses].some((focus) => !reviewedFacts.has(focus)) || [...reviewedFacts].some((focus) => !focuses.has(focus))) {
-    problems.push(`개발 노트 368개 세부 주제와 검토된 핵심 사실 목록이 정확히 일치해야 합니다 (${reviewedFacts.size}개).`);
+  if (reviewedFacts.size !== 378 || [...focuses].some((focus) => !reviewedFacts.has(focus)) || [...reviewedFacts].some((focus) => !focuses.has(focus))) {
+    problems.push(`개발 노트 378개 세부 주제와 검토된 핵심 사실 목록이 정확히 일치해야 합니다 (${reviewedFacts.size}개).`);
   }
   for (const angle of ["concept", "diagnosis", "practice", "verification"]) {
     if ((angleCounts.get(angle) ?? 0) < 150) problems.push(`${angle} 관점의 글이 지나치게 적습니다.`);
@@ -367,8 +368,8 @@ function validateArticleSource() {
   if (emptyDayCount < 300 || multipleDayCount < 150 || Math.max(...dailyCounts) > 5) {
     problems.push("게시일에는 충분히 많은 빈 날과 여러 편인 날이 함께 있어야 하며 하루 최대 5편이어야 합니다.");
   }
-  if (dateCounts.get("2026.08.13") !== 5 || dateCounts.get("2026.08.14") !== 5) {
-    problems.push("어제와 오늘의 새 개발 노트는 각각 5편이어야 합니다.");
+  if (dateCounts.get("2026.08.13") !== 5 || dateCounts.get("2026.08.14") !== 5 || dateCounts.get("2026.08.15") !== 5) {
+    problems.push("2026.08.13부터 2026.08.15까지의 최근 개발 노트는 날짜별 5편이어야 합니다.");
   }
   if (benchmarkCount < 20) {
     problems.push(`언어·프레임워크별 성능 비교 글이 부족합니다 (${benchmarkCount}편).`);
