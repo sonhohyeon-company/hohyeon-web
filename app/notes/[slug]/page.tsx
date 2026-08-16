@@ -5,7 +5,7 @@ import { ScrollTopButton } from "@/components/scroll-top-button";
 import { SiteHeader } from "@/components/site-header";
 import { StructuredData } from "@/components/structured-data";
 import { getPublishedArticle } from "@/lib/articles";
-import { absoluteUrl, isoDate, pageMetadata, SITE_NAME, SITE_URL } from "@/lib/site";
+import { absoluteUrl, isoDate, pageMetadata, SHARE_IMAGE_PATH, SITE_NAME, SITE_URL } from "@/lib/site";
 
 export const dynamic = "force-static";
 export const revalidate = 3600;
@@ -51,7 +51,7 @@ export default async function Page({ params }: ArticlePageProps) {
       keywords: article.tags.join(", "),
       author: { "@type": "Organization", name: SITE_NAME, url: SITE_URL },
       publisher: { "@type": "Organization", name: SITE_NAME, url: SITE_URL, logo: { "@type": "ImageObject", url: absoluteUrl("/icon") } },
-      image: absoluteUrl("/opengraph-image"),
+      image: absoluteUrl(SHARE_IMAGE_PATH),
     }}/>
     <a className="skip-link" href="#article-main">본문으로 건너뛰기</a>
     <SiteHeader active="notes"/>

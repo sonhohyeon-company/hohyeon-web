@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { StructuredData } from "@/components/structured-data";
-import { absoluteUrl, SITE_DESCRIPTION, SITE_NAME, SITE_URL } from "@/lib/site";
+import { absoluteUrl, SHARE_IMAGE_PATH, SITE_DESCRIPTION, SITE_NAME, SITE_URL } from "@/lib/site";
 import "./globals.css";
 
 export const metadata: Metadata = {
@@ -47,10 +47,10 @@ export const metadata: Metadata = {
     description: SITE_DESCRIPTION,
     images: [
       {
-        url: absoluteUrl("/opengraph-image"),
+        url: absoluteUrl(SHARE_IMAGE_PATH),
         width: 1200,
         height: 630,
-        alt: `${SITE_NAME} 개발 학습 사이트`,
+        alt: `${SITE_NAME} 흰색 태비 고양이 개발 학습 사이트`,
       },
     ],
   },
@@ -58,7 +58,7 @@ export const metadata: Metadata = {
     card: "summary_large_image",
     title: `${SITE_NAME} | 직접 실행하며 배우는 개발`,
     description: SITE_DESCRIPTION,
-    images: [absoluteUrl("/opengraph-image")],
+    images: [absoluteUrl(SHARE_IMAGE_PATH)],
   },
 };
 

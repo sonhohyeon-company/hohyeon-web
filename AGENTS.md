@@ -57,7 +57,7 @@
 - GitHub Actions가 PR/main에서 품질 검사를 실행하고 main 성공 이미지를 GHCR에 게시한 뒤 SSH로 production에 배포
 - production 배포는 commit SHA 이미지, health check, 단일 배포 concurrency와 이전 이미지 rollback 사용
 - production Next.js standalone 서버는 `HOSTNAME=0.0.0.0`으로 바인딩하며 health check 실패 시 Docker health 상세와 애플리케이션 로그를 출력
-- 페이지별 canonical·Open Graph·Twitter metadata, JSON-LD, 동적 sitemap, robots, manifest와 공유 이미지 구현 완료
+- 페이지별 canonical·Open Graph·Twitter metadata, JSON-LD, 동적 sitemap, robots, manifest와 공유 이미지 구현 완료. 공유 이미지는 원본의 안경 없는 흰색 태비 고양이와 한국어 사이트 설명을 함께 보여 주며 versioned filename과 `SHARE_IMAGE_PATH`로 메신저 cache를 갱신한다.
 - 본문 건너뛰기, 명확한 focus, reduced motion, 44px 조작 영역, 모바일 drawer와 정정 제보 dialog의 keyboard focus 관리 구현 완료
 
 ## DB 반영 원칙과 주의사항
@@ -219,6 +219,11 @@ DB를 변경하는 스크립트는 단순 검사 목적으로 실행하지 않�
 - `public/tools.jar`: CheerpJ Java compiler가 사용하는 정적 자산. 사용하지 않는 jar로 오판해 삭제하지 않는다.
 - `public/mascot-poses.png`·`public/mascot-poses.webp`: 사용자가 제공한 고양이 5가지 포즈 원본과 웹용 최적화본. 캐릭터 정체성 기준이며 임의로 삭제하거나 다른 동물로 교체하지 않는다.
 - `public/mascot-study-hero.png`·`public/mascot-study-hero.webp`: 원본 캐릭터를 참고해 만든 홈 전용 가로형 학습 일러스트와 웹용 최적화본.
+- `public/mascot-share-glasses-v1.png`: Open Graph 공유 이미지에 사용하는 안경 쓴 고양이 투명 원본.
+- `public/mascot-share-glasses-v2.png`: 눈 간격을 좁히고 눈을 크게 키우며 안경테를 작게 다듬었던 이전 투명 캐릭터 시안.
+- `public/opengraph-cat-glasses-v2.png`: 이전 안경 캐릭터와 한국어 사이트 설명을 합성했던 1200×630 공유 이미지 시안.
+- `public/mascot-share-original-v3.png`: 사용자 원본의 안경 없는 만세 포즈를 공유 카드용으로 분리한 투명 캐릭터.
+- `public/opengraph-cat-original-v3.png`: 현재 사용하는 안경 없는 고양이와 한국어 설명을 합성한 1200×630 공유 이미지. 교체할 때 파일명과 `SHARE_IMAGE_PATH` version을 함께 올린다.
 - `scripts/db-setup.ts`: 스키마 적용, 강좌 원본 검사와 강좌·개발 노트 전체 교체를 담당하는 유일한 DB 콘텐츠 반영 스크립트다.
 - `scripts/*`: 사용자가 직접 실행하는 운영 도구다. 애플리케이션 import가 없다는 이유로 삭제하지 않는다.
 

@@ -14,6 +14,7 @@ function configuredSiteUrl() {
 }
 
 export const SITE_URL = configuredSiteUrl();
+export const SHARE_IMAGE_PATH = "/opengraph-cat-original-v3.png";
 
 export function absoluteUrl(path = "/") {
   return new URL(path, `${SITE_URL}/`).toString();
@@ -57,13 +58,13 @@ export function pageMetadata({
       title: title ?? SITE_NAME,
       description,
       url: canonical,
-      images: [{ url: absoluteUrl("/opengraph-image"), width: 1200, height: 630, alt: `${SITE_NAME} 개발 학습 사이트` }],
+      images: [{ url: absoluteUrl(SHARE_IMAGE_PATH), width: 1200, height: 630, alt: `${SITE_NAME} 흰색 태비 고양이 개발 학습 사이트` }],
     },
     twitter: {
       card: "summary_large_image",
       title: title ?? SITE_NAME,
       description,
-      images: [absoluteUrl("/opengraph-image")],
+      images: [absoluteUrl(SHARE_IMAGE_PATH)],
     },
   };
 }

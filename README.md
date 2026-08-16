@@ -237,9 +237,9 @@ npm run dev
 
 - 문서 언어, 한 페이지 하나의 주 제목, `header`·`nav`·`main`·`article`·`time` 등 의미에 맞는 HTML을 사용합니다.
 - 본문 건너뛰기 링크, 키보드 포커스 표시, 44px 조작 영역, 작은 화면 drawer 포커스 관리, `Esc` 닫기와 움직임 줄이기 설정을 지원합니다.
-- 페이지마다 고유한 title, description, canonical, Open Graph와 Twitter 메타데이터를 생성합니다. 홈처럼 개별 title을 생략한 route는 metadata helper가 `title: undefined`를 반환하지 않고 root layout의 기본 title을 상속합니다.
+- 페이지마다 고유한 title, description, canonical, Open Graph와 Twitter 메타데이터를 생성합니다. 공유 이미지는 원본의 안경 없는 흰색 태비 고양이와 사이트 설명을 함께 보여 주며, versioned filename을 사용해 메신저의 이전 이미지 cache와 구분합니다. 홈처럼 개별 title을 생략한 route는 metadata helper가 `title: undefined`를 반환하지 않고 root layout의 기본 title을 상속합니다.
 - 홈은 `WebSite`·`WebPage`, 개발 노트 목록은 `CollectionPage`·`ItemList`, 상세는 `BlogPosting` JSON-LD를 제공합니다.
-- `/sitemap.xml`, `/robots.txt`, `/manifest.webmanifest`, `/opengraph-image`를 Next.js metadata route로 생성합니다.
+- `/sitemap.xml`, `/robots.txt`, `/manifest.webmanifest`를 Next.js metadata route로 생성하고, 공유 이미지는 `public/opengraph-cat-original-v3.png`에서 제공합니다.
 - `/admin`과 `/api`는 robots와 관리자 layout의 `noindex` 정책으로 검색 대상에서 제외합니다.
 - 개발 노트 sitemap의 `lastModified`는 DB의 실제 `updated_at`을 사용합니다.
 
@@ -251,8 +251,10 @@ SEO는 기술 점수만으로 검색 순위를 보장하지 않습니다. 공개
 https://hohyeon.dev/robots.txt
 https://hohyeon.dev/sitemap.xml
 https://hohyeon.dev/manifest.webmanifest
-https://hohyeon.dev/opengraph-image
+https://hohyeon.dev/opengraph-cat-original-v3.png
 ```
+
+카카오톡 같은 메신저는 한번 수집한 공유 이미지를 일정 시간 보관할 수 있습니다. 이미지를 교체할 때는 파일명과 `SHARE_IMAGE_PATH`의 version을 함께 올리고, 배포된 HTML의 `og:image`가 새 절대 주소를 가리키는지 확인합니다.
 
 Google Search Console과 Bing Webmaster Tools에 사이트 소유권을 확인하고 sitemap을 각각 제출합니다. 배포 전후 Lighthouse만 보지 말고 키보드만으로 탐색, 200% 확대, 화면 읽기 프로그램의 제목·랜드마크·팝업 흐름도 함께 확인합니다.
 
