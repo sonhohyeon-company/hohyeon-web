@@ -56,6 +56,7 @@ export const noteTopicFacts: Record<string, Record<string, string>> = {
     "access log 분석 설계": "status 하나보다 request ID, upstream 주소, connect·header·response time과 보낸 byte를 구조화해 남겨야 실패 구간을 구분할 수 있습니다.",
   },
   "Next.js": {
+    "useLinkStatus 이동 상태": "`useLinkStatus`는 `<Link>`의 descendant component에서 해당 link의 `pending` 상태를 제공하며, destination이 이미 prefetch됐다면 pending feedback이 생략될 수 있습니다.",
     "metadata title 상속": "`title.template`은 선언한 layout의 child segment에만 적용되고 같은 segment의 page title에는 적용되지 않으며, template을 정의할 때는 `title.default`가 필요합니다.",
     "hydration mismatch": "hydration mismatch는 server HTML과 browser의 첫 render가 다를 때 생기므로 시간·random·browser 전용 값과 잘못된 HTML 중첩을 먼저 확인합니다.",
     "저장 후 stale cache": "mutation 뒤 화면이 오래되면 Data Cache, Full Route Cache와 client Router Cache 중 어느 값이 남았는지 구분해야 합니다.",
@@ -75,6 +76,7 @@ export const noteTopicFacts: Record<string, Record<string, string>> = {
     "배포 후 정적 자산 404": "HTML과 hashed static asset이 서로 다른 배포 version에서 제공되면 오래된 HTML이 존재하지 않는 chunk를 요청할 수 있습니다.",
   },
   HTML: {
+    "popover와 modal dialog 경계": "Popover API로 연 element는 항상 non-modal이라 page의 나머지 영역을 inert로 만들지 않으며, 배경 상호작용을 막아야 하는 작업에는 `dialog.showModal()`이 맞습니다.",
     "inert 배경 상호작용 차단": "`inert`가 설정된 element와 flat tree descendant는 일반적으로 focus할 수 없고 hit testing과 접근성 API에서도 제외되므로, 보이지 않거나 사용할 수 없는 영역에만 적용해야 합니다.",
     "잘못 닫힌 태그와 DOM 변형": "HTML parser는 잘못 중첩된 markup을 정해진 오류 복구 규칙으로 보정하므로 source와 실제 DOM tree가 달라질 수 있습니다.",
     "중복 id": "문서의 `id`는 고유해야 하며 중복되면 label, fragment, DOM lookup과 ARIA reference가 예상하지 않은 요소를 가리킬 수 있습니다.",
@@ -369,6 +371,7 @@ export const noteTopicFacts: Record<string, Record<string, string>> = {
     "failover 데이터 유실": "비동기 replica 승격은 마지막 전송·적용 위치 이후 commit을 잃을 수 있어 RPO와 fencing·재합류 절차를 검증해야 합니다.",
   },
   SQL: {
+    "PostgreSQL NULLS NOT DISTINCT unique": "PostgreSQL의 UNIQUE constraint는 기본적으로 NULL을 서로 distinct하게 취급해 여러 NULL을 허용하며, PostgreSQL 15 이상에서는 `UNIQUE NULLS NOT DISTINCT`로 NULL도 같은 값처럼 제한할 수 있습니다.",
     "PostgreSQL SKIP LOCKED 작업 큐": "PostgreSQL의 `SKIP LOCKED`는 즉시 잠글 수 없는 row를 건너뛰어 queue consumer 경합을 줄일 수 있지만 일관되지 않은 view를 만들기 때문에 일반 조회에는 적합하지 않습니다.",
     "SELECT star 비용": "`SELECT *`는 항상 느린 것이 아니지만 필요하지 않은 컬럼까지 요구하면 row 폭, heap·TOAST 접근, 출력 변환과 network 전송 비용을 늘리고 index-only scan 기회를 잃을 수 있습니다.",
     "COUNT 성능": "`COUNT(*)`는 조건에 맞는 정확한 row 수를 계산하고 `COUNT(column)`은 NULL을 제외하므로 의미가 다르며 존재 확인과도 같은 작업이 아닙니다.",

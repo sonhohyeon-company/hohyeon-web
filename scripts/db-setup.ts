@@ -347,14 +347,14 @@ function validateArticleSource() {
   if (counts.length !== 23 || new Set(counts).size < 10 || Math.max(...counts) - Math.min(...counts) < 20) {
     problems.push("23개 기술 분야가 지나치게 균등하거나 일부 분야가 빠졌습니다.");
   }
-  if (focuses.size !== 378) problems.push(`구체적인 주제가 378개여야 합니다 (${focuses.size}개).`);
+  if (focuses.size !== 381) problems.push(`구체적인 주제가 381개여야 합니다 (${focuses.size}개).`);
   const reviewedFacts = new Set(
     Object.entries(noteTopicFacts).flatMap(([category, facts]) =>
       Object.keys(facts).map((focus) => `${category}\u0000${focus}`),
     ),
   );
-  if (reviewedFacts.size !== 378 || [...focuses].some((focus) => !reviewedFacts.has(focus)) || [...reviewedFacts].some((focus) => !focuses.has(focus))) {
-    problems.push(`개발 노트 378개 세부 주제와 검토된 핵심 사실 목록이 정확히 일치해야 합니다 (${reviewedFacts.size}개).`);
+  if (reviewedFacts.size !== 381 || [...focuses].some((focus) => !reviewedFacts.has(focus)) || [...reviewedFacts].some((focus) => !focuses.has(focus))) {
+    problems.push(`개발 노트 381개 세부 주제와 검토된 핵심 사실 목록이 정확히 일치해야 합니다 (${reviewedFacts.size}개).`);
   }
   for (const angle of ["concept", "diagnosis", "practice", "verification"]) {
     if ((angleCounts.get(angle) ?? 0) < 150) problems.push(`${angle} 관점의 글이 지나치게 적습니다.`);
@@ -368,8 +368,8 @@ function validateArticleSource() {
   if (emptyDayCount < 300 || multipleDayCount < 150 || Math.max(...dailyCounts) > 5) {
     problems.push("게시일에는 충분히 많은 빈 날과 여러 편인 날이 함께 있어야 하며 하루 최대 5편이어야 합니다.");
   }
-  if (dateCounts.get("2026.08.13") !== 5 || dateCounts.get("2026.08.14") !== 5 || dateCounts.get("2026.08.15") !== 5) {
-    problems.push("2026.08.13부터 2026.08.15까지의 최근 개발 노트는 날짜별 5편이어야 합니다.");
+  if (dateCounts.get("2026.08.13") !== 5 || dateCounts.get("2026.08.14") !== 5 || dateCounts.get("2026.08.15") !== 5 || dateCounts.get("2026.08.16") !== 3) {
+    problems.push("최근 개발 노트는 2026.08.13~2026.08.15에 날짜별 5편, 2026.08.16에 3편이어야 합니다.");
   }
   if (benchmarkCount < 20) {
     problems.push(`언어·프레임워크별 성능 비교 글이 부족합니다 (${benchmarkCount}편).`);
@@ -467,6 +467,43 @@ function validateArticleSource() {
   }
   if (/lost update|idempotency key|retry 폭풍/.test(rollbackMarkdown)) {
     problems.push("Spring rollback 규칙 글에 일반 동시성 문제 해결 문구가 섞였습니다.");
+  }
+
+  const recentArticleContracts: Array<{
+    category: string;
+    focus: string;
+    title: string;
+    required: RegExp[];
+  }> = [
+    {
+      category: "Next.js",
+      focus: "useLinkStatus 이동 상태",
+      title: "Next.js useLinkStatus로 느린 링크에만 진행 상태 보여주기",
+      required: [/descendant component/, /prefetch된 route/, /loading\.tsx/, /role="status"/, /100ms/],
+    },
+    {
+      category: "SQL",
+      focus: "PostgreSQL NULLS NOT DISTINCT unique",
+      title: "PostgreSQL UNIQUE인데 NULL이 여러 행에 들어가는 이유",
+      required: [/PostgreSQL 15 이상/, /UNIQUE NULLS NOT DISTINCT/, /SQLSTATE 23505/, /unique B-tree index/, /다른 DB 제품/],
+    },
+    {
+      category: "HTML",
+      focus: "popover와 modal dialog 경계",
+      title: "HTML popover를 modal dialog처럼 사용하면 안 되는 이유",
+      required: [/항상 non-modal/, /popover="auto"/, /light dismiss/, /popover="manual"/, /dialog\.showModal\(\)/],
+    },
+  ];
+  for (const contract of recentArticleContracts) {
+    const matches = noteArticles.filter((article) => article.category === contract.category && article.focus === contract.focus);
+    if (matches.length !== 1 || matches[0]?.title !== contract.title) {
+      problems.push(`${contract.category} / ${contract.focus}: 중복 없는 직접 작성 글 한 편과 정확한 제목이 필요합니다.`);
+      continue;
+    }
+    const markdown = toMarkdown(matches[0]);
+    for (const pattern of contract.required) {
+      if (!pattern.test(markdown)) problems.push(`${contract.title}: 공식 문서로 확인한 핵심 내용이 빠졌습니다 (${pattern}).`);
+    }
   }
 
   const benchmarkContracts: Array<{

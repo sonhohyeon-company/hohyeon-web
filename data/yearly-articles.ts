@@ -692,8 +692,8 @@ const performanceProfiles: PerformanceProfile[] = [
 export const CONTENT_START_DATE = "2023.08.13";
 const ARCHIVE_END_DATE = "2026.08.12";
 const ARCHIVE_ARTICLE_COUNT = 1_000;
-export const CONTENT_END_DATE = "2026.08.15";
-export const CONTENT_ARTICLE_COUNT = 1_020;
+export const CONTENT_END_DATE = "2026.08.16";
+export const CONTENT_ARTICLE_COUNT = 1_023;
 
 const noteAngles: NoteAngle[] = ["concept", "diagnosis", "practice", "verification"];
 const categoryArticleCounts: Record<string, number> = {
@@ -1193,6 +1193,51 @@ function recentArticle(input: Omit<Article, "minutes">): Article {
 }
 
 const recentArticles: Article[] = [
+  recentArticle({
+    category: "Next.js",
+    title: "Next.js useLinkStatus로 느린 링크에만 진행 상태 보여주기",
+    summary: "Link를 눌렀지만 navigation이 아직 시작되지 않아 멈춘 것처럼 보일 때, useLinkStatus로 해당 링크에만 정확한 진행 상태를 표시하는 방법을 설명합니다.",
+    date: "2026.08.16",
+    code: "notes-nextjs-use-link-status-pending-navigation-20260816",
+    tags: ["Next.js", "Navigation", "UX", "Engineering Note"],
+    focus: "useLinkStatus 이동 상태",
+    angle: "practice",
+    body: [
+      `## 클릭했는데 반응이 없는 것처럼 보이는 문제\n\n동적 route의 RSC 응답이나 아직 끝나지 않은 prefetch를 기다리면 URL과 화면이 바로 바뀌지 않을 수 있습니다. 이때 page 전체 spinner를 먼저 띄우면 어떤 link를 눌렀는지 알기 어렵고, 빠른 이동에서도 짧게 깜빡일 수 있습니다. **useLinkStatus 이동 상태**는 실제로 선택한 link 가까이에서만 피드백을 주는 방법입니다.\n\n${topicFactFor("Next.js", "useLinkStatus 이동 상태")}`,
+      "## Link 안에서 pending을 읽는 흐름\n\n`useLinkStatus`는 `Link`를 렌더링하는 component에서 바로 호출하는 hook이 아닙니다. 반드시 `Link` 아래의 별도 descendant component에서 호출해야 해당 link의 context를 읽습니다. 표시 영역의 폭을 미리 확보하고 100ms 정도 늦게 보이게 하면 빠른 이동에서는 문구가 나타나지 않아 layout shift와 깜빡임을 줄일 수 있습니다.\n\n```tsx\n\"use client\";\n\nimport Link, { useLinkStatus } from \"next/link\";\n\nfunction PendingHint() {\n  const { pending } = useLinkStatus();\n  return (\n    <span className={`link-status ${pending ? \"is-pending\" : \"\"}`} role=\"status\">\n      {pending ? \"여는 중\" : \"\"}\n    </span>\n  );\n}\n\nexport function NoteLink({ slug, title }: { slug: string; title: string }) {\n  return (\n    <Link href={`/notes/${slug}`} prefetch={false}>\n      <span>{title}</span>\n      <PendingHint />\n    </Link>\n  );\n}\n```\n\n```css\n.link-status { display: inline-block; min-inline-size: 3.5rem; opacity: 0; }\n.link-status.is-pending { animation: reveal 160ms 100ms forwards; }\n@keyframes reveal { to { opacity: 1; } }\n```",
+      `## loading.tsx와 역할을 나누는 기준\n\n\`useLinkStatus\`는 route loading UI를 대체하지 않습니다. 클릭한 control의 즉시 피드백은 link status가 맡고, destination의 실제 구조를 유지하는 fallback은 \`loading.tsx\`가 맡습니다. 이미 prefetch된 route에서는 \`pending\`이 건너뛰어질 수 있으므로 이를 analytics나 저장 완료 판정에 사용하면 안 됩니다. production build에서 빠른 cache hit, 느린 network, 연속 link 클릭을 각각 확인하고 마지막으로 선택한 link만 pending인지 검증합니다. motion을 줄이도록 설정한 환경에서는 pulse animation을 제거하되 상태 문구는 유지합니다.\n\n${recentReference("Next.js: useLinkStatus", "https://nextjs.org/docs/app/api-reference/functions/use-link-status", "useLinkStatus는 Next.js 15.3.0에 추가됐으므로 현재 설치 version과 App Router 사용 여부를 확인합니다.", [["Next.js: Linking and Navigating", "https://nextjs.org/docs/app/getting-started/linking-and-navigating"]])}`,
+    ],
+  }),
+  recentArticle({
+    category: "SQL",
+    title: "PostgreSQL UNIQUE인데 NULL이 여러 행에 들어가는 이유",
+    summary: "nullable column의 UNIQUE constraint가 중복 NULL을 허용하는 기본 규칙과, PostgreSQL 15 이상에서 NULLS NOT DISTINCT를 선택할 기준을 예제로 설명합니다.",
+    date: "2026.08.16",
+    code: "notes-postgresql-unique-nulls-not-distinct-20260816",
+    tags: ["SQL", "PostgreSQL", "Constraint", "Engineering Note"],
+    focus: "PostgreSQL NULLS NOT DISTINCT unique",
+    angle: "concept",
+    body: [
+      `## UNIQUE인데 NULL이 반복되는 상황\n\n배송비 규칙에 \`country_code = NULL\`인 행을 전체 국가에 적용하는 기본 규칙으로 사용한다고 가정합니다. \`UNIQUE (shop_id, country_code)\`를 선언해도 같은 shop에 기본 규칙이 여러 개 들어갈 수 있습니다. PostgreSQL에서 일반 UNIQUE constraint는 NULL을 서로 같은 값으로 비교하지 않기 때문입니다.\n\n${topicFactFor("SQL", "PostgreSQL NULLS NOT DISTINCT unique")}`,
+      "## business 의미에 맞는 constraint 선택\n\nNULL이 단순히 ‘아직 입력하지 않음’을 뜻한다면 여러 NULL을 허용하는 기본 동작이 맞을 수 있습니다. 반대로 NULL이 ‘이 shop의 기본 규칙’이라는 하나의 상태를 뜻한다면 PostgreSQL 15 이상에서 `NULLS NOT DISTINCT`를 사용해 같은 shop의 NULL 조합도 중복으로 판단할 수 있습니다.\n\n```sql\nCREATE TABLE shipping_rules (\n  id bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,\n  shop_id bigint NOT NULL,\n  country_code text,\n  fee numeric(10, 2) NOT NULL,\n  CONSTRAINT uq_shipping_rule\n    UNIQUE NULLS NOT DISTINCT (shop_id, country_code)\n);\n\nINSERT INTO shipping_rules (shop_id, country_code, fee)\nVALUES (10, NULL, 3000);\n\n-- 같은 shop의 두 번째 기본 규칙: SQLSTATE 23505\nINSERT INTO shipping_rules (shop_id, country_code, fee)\nVALUES (10, NULL, 2500);\n\n-- shop이 다르므로 허용\nINSERT INTO shipping_rules (shop_id, country_code, fee)\nVALUES (20, NULL, 2500);\n```\n\n여러 column을 묶은 unique constraint는 모든 key 값의 조합으로 판정합니다. 따라서 `shop_id`가 다르면 `country_code`가 모두 NULL이어도 충돌하지 않습니다.",
+      `## 기존 table에 적용하기 전 확인\n\nconstraint를 추가하기 전에 같은 기준으로 이미 존재하는 중복을 찾고 어떤 행을 보존할지 결정합니다. PostgreSQL 14 이하에는 이 문법이 없으므로 version을 먼저 확인합니다. 또한 UNIQUE constraint를 만들면 PostgreSQL이 unique B-tree index를 자동 생성하므로 같은 column에 성능용 index를 다시 만들 필요는 없습니다.\n\n\`\`\`sql\nSELECT shop_id, country_code, count(*)\nFROM shipping_rules\nGROUP BY shop_id, country_code\nHAVING count(*) > 1;\n\`\`\`\n\n정상 값 중복, 같은 shop의 NULL 중복, 다른 shop의 NULL, concurrent insert를 각각 transaction test로 검증합니다. 다른 DB 제품은 unique constraint의 NULL 취급과 지원 문법이 다를 수 있으므로 이 결론을 그대로 옮기지 않습니다.\n\n${recentReference("PostgreSQL 18: Unique Constraints", "https://www.postgresql.org/docs/current/ddl-constraints.html#DDL-CONSTRAINTS-UNIQUE-CONSTRAINTS", "현재 운영 PostgreSQL major version과 실제 NULL의 business 의미를 기준으로 적용합니다.", [["PostgreSQL 15 Release Notes", "https://www.postgresql.org/docs/15/release-15.html"]])}`,
+    ],
+  }),
+  recentArticle({
+    category: "HTML",
+    title: "HTML popover를 modal dialog처럼 사용하면 안 되는 이유",
+    summary: "Popover API의 top layer와 light dismiss를 modal 동작으로 오해하지 않도록, action menu와 확인 dialog의 상호작용 경계를 구분합니다.",
+    date: "2026.08.16",
+    code: "notes-html-popover-non-modal-dialog-boundary-20260816",
+    tags: ["HTML", "Popover API", "Accessibility", "Engineering Note"],
+    focus: "popover와 modal dialog 경계",
+    angle: "concept",
+    body: [
+      `## 화면 위에 떠도 modal은 아닙니다\n\n계정 menu를 \`popover\`로 열면 top layer에 표시되고 Esc나 바깥쪽 click으로 닫을 수 있습니다. 이 모습 때문에 삭제 확인 창도 같은 방식으로 만들기 쉽지만, 중요한 결정을 내리는 동안 배경 조작을 막아야 한다면 동작 계약이 맞지 않습니다. **popover와 modal dialog 경계**는 화면 모양이 아니라 나머지 page를 계속 사용할 수 있어야 하는지로 결정합니다.\n\n${topicFactFor("HTML", "popover와 modal dialog 경계")}`,
+      "## action menu에는 popover를 사용하는 흐름\n\n`popover` 또는 `popover=\"auto\"`는 기본적으로 light dismiss를 지원하고, 보통 다른 auto popover가 열리면 기존 것을 닫습니다. trigger에는 실제 `button`과 `popovertarget`을 사용합니다. 이렇게 연결하면 browser가 펼침 상태와 focus navigation 관계를 보조하지만, popover 내용 자체의 의미까지 자동으로 정해 주지는 않습니다. 이 예제는 link 모음이므로 `nav`와 접근 가능한 이름을 명시합니다.\n\n```html\n<button type=\"button\" popovertarget=\"account-menu\">\n  계정 메뉴\n</button>\n\n<nav id=\"account-menu\" popover=\"auto\" aria-label=\"계정 메뉴\">\n  <a href=\"/profile\">프로필</a>\n  <a href=\"/settings\">설정</a>\n</nav>\n```\n\ntrigger와 popover를 DOM에서 가깝게 두면 assistive technology의 reading order도 이해하기 쉽습니다. `popover=\"manual\"`은 자동 닫힘을 끌 뿐 modal로 바꾸지는 않습니다.",
+      `## 배경을 막아야 하면 dialog를 선택합니다\n\n삭제 확인이나 필수 동의처럼 응답 전까지 page의 다른 control을 사용하면 안 되는 작업은 \`dialog.showModal()\`을 사용합니다. modal dialog는 바깥 문서를 inert로 만들지만 focus 이동, 명확한 제목, 닫기 control과 실행 뒤 focus 복귀는 실제 keyboard와 screen reader로 확인해야 합니다.\n\n\`\`\`html\n<button type="button" id="open-delete">계정 삭제</button>\n<dialog id="delete-dialog" aria-labelledby="delete-title">\n  <h2 id="delete-title">계정을 삭제할까요?</h2>\n  <p>삭제하면 저장한 학습 기록도 함께 사라집니다.</p>\n  <form method="dialog">\n    <button value="cancel">취소</button>\n    <button value="confirm">삭제</button>\n  </form>\n</dialog>\n\n<script>\n  const dialog = document.querySelector('#delete-dialog');\n  document.querySelector('#open-delete').addEventListener('click', () => {\n    dialog.showModal();\n  });\n</script>\n\`\`\`\n\n완료 기준은 mouse 모양이 아니라 Tab 순서, Esc와 바깥 click 정책, 배경 control 차단, 닫힌 뒤 trigger로의 focus 복귀입니다. target browser의 Popover API 지원 범위도 함께 확인합니다.\n\n${recentReference("WHATWG HTML: The popover attribute", "https://html.spec.whatwg.org/multipage/popover.html", "Popover API와 dialog의 현재 browser 지원 및 제품의 dismissal 정책을 함께 검증합니다.", [["MDN: Popover API", "https://developer.mozilla.org/en-US/docs/Web/API/Popover_API"]])}`,
+    ],
+  }),
   recentArticle({
     category: "Next.js",
     title: "Next.js metadata title 상속, template이 적용되지 않을 때 확인할 것",
