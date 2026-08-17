@@ -4,7 +4,7 @@ set -Eeuo pipefail
 : "${HOHYEON_IMAGE_REF:?HOHYEON_IMAGE_REF is required}"
 
 readonly compose_file="compose.production.yml"
-readonly container_name="hohyeon-web"
+readonly container_name="hohyeon-dev"
 readonly health_timeout_seconds=120
 compose=(docker compose --project-name hohyeon --file "$compose_file")
 previous_image="$(docker inspect --format '{{.Config.Image}}' "$container_name" 2>/dev/null || true)"
