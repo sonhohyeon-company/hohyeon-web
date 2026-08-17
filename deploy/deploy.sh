@@ -7,7 +7,7 @@ readonly compose_file="compose.production.yml"
 readonly container_name="hohyeon-dev"
 readonly startup_timeout_seconds=120
 
-compose=(docker compose --project-name hohyeon --file "$compose_file")
+compose=(docker compose --project-name hohyeon-dev --file "$compose_file")
 
 previous_image="$(docker inspect --format '{{.Config.Image}}' "$container_name" 2>/dev/null || true)"
 previous_project="$(docker inspect --format '{{index .Config.Labels "com.docker.compose.project"}}' "$container_name" 2>/dev/null || true)"
