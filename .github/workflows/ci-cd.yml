@@ -113,7 +113,7 @@ jobs:
       DEPLOY_HOST: lotto.ranpick.com
       DEPLOY_USER: sjw
       DEPLOY_PORT: "22"
-      DEPLOY_PATH: /home/sjw/hohyeon
+      DEPLOY_PATH: /home/sjw/hohyeon-dev
       IMAGE_REF: ${{ needs.image.outputs.image_ref }}
     steps:
       - name: Check out deployment files
