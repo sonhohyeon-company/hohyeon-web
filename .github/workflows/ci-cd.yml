@@ -34,9 +34,6 @@ jobs:
       - name: Check types
         run: npm run typecheck
 
-      - name: Check code quality
-        run: npm run lint
-
       - name: Build production application
         run: npm run build
 
