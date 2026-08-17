@@ -1,97 +1,23 @@
-import type { Metadata } from "next";
-import { StructuredData } from "@/components/structured-data";
-import { absoluteUrl, SHARE_IMAGE_PATH, SITE_DESCRIPTION, SITE_NAME, SITE_URL } from "@/lib/site";
-import "./globals.css";
+import type { Metadata } from 'next'
+import './globals.css'
 
 export const metadata: Metadata = {
-  metadataBase: new URL(SITE_URL),
-  applicationName: SITE_NAME,
-  title: {
-    default: `${SITE_NAME} | 직접 실행하며 배우는 개발`,
-    template: `%s | ${SITE_NAME}`,
-  },
-  description: SITE_DESCRIPTION,
-  keywords: [
-    "개발 강좌",
-    "코딩 실습",
-    "웹 개발",
-    "JavaScript",
-    "Python",
-    "Java",
-    "SQL",
-    "개발 노트",
-  ],
-  authors: [{ name: SITE_NAME, url: SITE_URL }],
-  creator: SITE_NAME,
-  publisher: SITE_NAME,
-  category: "technology",
-  formatDetection: { telephone: false, email: false, address: false },
-  alternates: { canonical: SITE_URL },
-  robots: {
-    index: true,
-    follow: true,
-    googleBot: {
-      index: true,
-      follow: true,
-      "max-image-preview": "large",
-      "max-snippet": -1,
-      "max-video-preview": -1,
-    },
-  },
+  title: '손호현 — 서비스가 실제로 쓰이도록 만드는 개발자',
+  description: '10년 4개월 동안 웹·앱·서버를 만들고 실제 서비스를 운영해온 손호현의 포트폴리오. 10년 이상 운영한 개인 서비스와 제품 개발·운영 경험을 소개합니다.',
+  metadataBase: new URL('https://hohyeon.dev'),
   openGraph: {
-    type: "website",
-    locale: "ko_KR",
-    url: SITE_URL,
-    siteName: SITE_NAME,
-    title: `${SITE_NAME} | 직접 실행하며 배우는 개발`,
-    description: SITE_DESCRIPTION,
-    images: [
-      {
-        url: absoluteUrl(SHARE_IMAGE_PATH),
-        width: 1200,
-        height: 630,
-        alt: `${SITE_NAME} 흰색 태비 고양이 개발 학습 사이트`,
-      },
-    ],
+    title: '손호현 — 서비스가 실제로 쓰이도록 만드는 개발자',
+    description: '직접 만들고 오래 운영한 서비스, 금융·자동차·M365 제품 개발 경험, 그리고 공개 개발 노트를 소개합니다.',
+    url: 'https://hohyeon.dev',
+    siteName: 'hohyeon.dev',
+    type: 'website',
   },
-  twitter: {
-    card: "summary_large_image",
-    title: `${SITE_NAME} | 직접 실행하며 배우는 개발`,
-    description: SITE_DESCRIPTION,
-    images: [absoluteUrl(SHARE_IMAGE_PATH)],
-  },
-};
+}
 
-export default function RootLayout({
-  children,
-}: Readonly<{ children: React.ReactNode }>) {
+export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   return (
     <html lang="ko">
-      <head>
-        <script
-          async
-          src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-8518219233533302"
-          crossOrigin="anonymous"
-        />
-      </head>
-      <body>
-        {children}
-        <StructuredData
-          data={{
-            "@context": "https://schema.org",
-            "@type": "WebSite",
-            name: SITE_NAME,
-            url: SITE_URL,
-            description: SITE_DESCRIPTION,
-            inLanguage: "ko-KR",
-            publisher: {
-              "@type": "Organization",
-              name: SITE_NAME,
-              url: SITE_URL,
-            },
-          }}
-        />
-      </body>
+      <body>{children}</body>
     </html>
-  );
+  )
 }

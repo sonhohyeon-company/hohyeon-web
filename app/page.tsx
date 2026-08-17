@@ -1,61 +1,399 @@
-import { ArrowRight, BookOpen, FileText, Heart, Sparkles, Terminal } from "lucide-react";
-import Image from "next/image";
-import Link from "next/link";
-import { Suspense } from "react";
-import { IntentPrefetchLink } from "@/components/intent-prefetch-link";
-import { SiteHeader } from "@/components/site-header";
-import { StructuredData } from "@/components/structured-data";
-import { getRecentPublishedArticles } from "@/lib/articles";
-import { absoluteUrl, pageMetadata, SITE_DESCRIPTION, SITE_NAME } from "@/lib/site";
+"use client";
 
-export const dynamic = "force-dynamic";
-export const metadata = pageMetadata({ description: SITE_DESCRIPTION, path: "/" });
+import { useEffect, useState } from "react";
 
-const paths = [
-  { href: "/learn", icon: BookOpen, title: "직접 실행하며 배우기", text: "설명을 읽고 코드를 바꾼 뒤 결과를 바로 확인합니다.", action: "강좌 시작" },
-  { href: "/notes", icon: FileText, title: "개발 노트", text: "막혔던 문제를 어떻게 풀었는지, 현장에서 배운 이야기를 편하게 나눕니다.", action: "노트 읽기" },
+const apps = [
+  {
+    name: "올인원 커뮤니티",
+    label: "개인 서비스 · Android",
+    summary: "직접 기획·개발하고 장기간 운영해온 커뮤니티 서비스.",
+    proof: "5만+ 다운로드",
+    link: "https://play.google.com/store/apps/details?id=com.ic.allinonecommuity&hl=ko",
+    points: ["콘텐츠 개인화", "사용자 요청 기반 개선", "배포·운영·정책 대응"],
+  },
+  {
+    name: "응답하라 로또",
+    label: "개인 서비스 · Android",
+    summary: "직접 기획·개발하고 장기간 운영해온 로또 서비스.",
+    proof: "1만+ 다운로드",
+    link: "https://play.google.com/store/apps/details?id=com.ranpicklotto&hl=ko",
+    points: ["번호 생성·통계", "QR 스캔·당첨 확인", "판매점 조회·알림"],
+  },
 ];
 
-async function HomeLatest() {
-  const recent = await getRecentPublishedArticles("notes", 2);
-  return <section className="home-latest" aria-labelledby="latest-title">
-    <div className="latest-heading"><div><span>새로 도착했어요</span><h2 id="latest-title">최근 학습 기록</h2></div><Link href="/notes" prefetch={true}>전체 개발 노트 <ArrowRight size={16}/></Link></div>
-    <div className="latest-grid">
-      {recent.map((article) => <IntentPrefetchLink href={`/notes/${article.code}`} key={article.id}><span className="latest-icon"><FileText size={19}/></span><small>개발 노트 · {article.category}</small><h3>{article.title}</h3><p>{article.summary}</p></IntentPrefetchLink>)}
-      <Link href="/learn" prefetch={true}><span className="latest-icon"><Terminal size={19}/></span><small>실습 강좌 · HTML</small><h3>첫 번째 웹 페이지 만들기</h3><p>코드를 직접 수정하고 결과를 확인하는 첫 번째 강좌입니다.</p></Link>
-    </div>
-  </section>;
-}
+const cases = [
+  {
+    index: "01",
+    label: "STAR AUTOMOBILE",
+    title: "2년 넘게 멈춰 있던 서비스를\n일주일 안에 웹으로 전환",
+    problem: "출시되지 못한 모바일 서비스 때문에 심사를 진행하기 어려운 상황.",
+    action: "방향을 웹으로 전환하고 주말을 포함해 빠르게 신규 개발.",
+    result: "코스콤 심사 통과",
+  },
+  {
+    index: "02",
+    label: "HY",
+    title: "시키지 않아도 반복되는 문제를\n먼저 자동화",
+    problem: "매주 반복되는 주문 테스트와 운영 리스크가 계속 발생.",
+    action: "직접 문제를 찾아 Python·Appium 기반 테스트와 오류 알림을 구축.",
+    result: "비정상 종료 90% → 99% 수준 개선",
+  },
+  {
+    index: "03",
+    label: "BNK SYSTEM",
+    title: "부산은행 서비스를\n실제 현장에서 개발·운영",
+    problem: "금융 업무와 현장 디바이스가 함께 움직이는 서비스가 필요.",
+    action:
+      "부산은행 태블릿뱅킹, 모바일 영업지원, 무인 디지털데스크를 개발·운영.",
+    result: "금융 서비스 + 디바이스 + 백엔드 연결",
+  },
+  {
+    index: "04",
+    label: "AUTOMOTIVE · FINANCE",
+    title: "사람이 읽던 자료를\n서비스가 읽게 만들기",
+    problem: "캐피탈마다 이미지·PDF·엑셀 형태가 달라 반복 작업이 많았음.",
+    action: "OCR, 차량 DB 유사도 매핑, 외부 API 연동과 배포 환경을 구축.",
+    result: "데이터 추출·매핑·업무 자동화",
+  },
+];
 
-function HomeLatestLoading() {
-  return <section className="home-latest home-latest-loading" aria-busy="true" aria-live="polite">
-    <span className="sr-only">최근 학습 기록을 불러오는 중입니다.</span>
-    <div className="latest-heading" aria-hidden="true"><div><i className="loading-block"/><i className="loading-block"/></div></div>
-    <div className="latest-grid" aria-hidden="true">{Array.from({ length: 3 }, (_, index) => <div key={index}><i className="loading-block"/><i className="loading-block"/><i className="loading-block"/></div>)}</div>
-  </section>;
-}
+const experience = [
+  {
+    period: "2025.09 — 현재",
+    company: "클루커스",
+    body: "Microsoft 365 서비스 신규 개발 및 유지보수, 배치 개발",
+  },
+  {
+    period: "2024.11 — 2025.10",
+    company: "스타오토모빌",
+    body: "자동차 금융·렌트·리스 플랫폼과 업무 자동화 신규 개발",
+  },
+  {
+    period: "2024.05 — 2024.10",
+    company: "디에스오토네트웍스",
+    body: "금융 비교 서비스와 클라우드 시스템 구축 · 금융감독원 심사 요건 대응",
+  },
+  {
+    period: "2022.08 — 2023.06",
+    company: "HY 한국야쿠르트",
+    body: "Android·Vue·Spring Boot 서비스 개발·운영 및 자동화",
+  },
+  {
+    period: "2021.07 — 2022.07",
+    company: "BNK시스템",
+    body: "부산은행 태블릿뱅킹·모바일 영업지원·무인 디지털데스크 개발·운영",
+  },
+  {
+    period: "2015.05 — 현재",
+    company: "개인 서비스",
+    body: "모바일 서비스 기획·개발·배포·운영",
+  },
+];
 
 export default function Home() {
-  return <div className="public-shell">
-    <StructuredData data={{ "@context": "https://schema.org", "@type": "WebPage", name: `${SITE_NAME} 개발 학습`, url: absoluteUrl("/"), description: SITE_DESCRIPTION, inLanguage: "ko-KR", isPartOf: { "@type": "WebSite", name: SITE_NAME, url: absoluteUrl("/") } }}/>
-    <a className="skip-link" href="#home-main">본문으로 건너뛰기</a>
-    <SiteHeader active="home"/>
-    <main id="home-main" tabIndex={-1}>
-      <section className="home-hero">
-        <Image src="/mascot-study-hero.webp" alt="노트북 옆에서 두 앞발을 들고 반갑게 인사하는 흰색 고양이 캐릭터" fill priority unoptimized sizes="100vw"/>
-        <div className="home-hero-overlay"/>
-        <div className="home-hero-copy"><span><Sparkles aria-hidden="true" size={15}/>고양이와 차근차근 시작해요</span><h1>오늘도 한 걸음,<br/>코드랑 친해져요</h1><p>기초 문법부터 실제 문제 해결까지,<br className="desktop-break"/> 직접 바꾸고 실행하며 내 속도로 배워보세요.</p><div className="hero-actions"><Link className="primary-link" href="/learn" prefetch={true}>첫 강좌 시작하기 <ArrowRight size={18}/></Link><Link className="secondary-link" href="/notes" prefetch={true}>개발 노트 구경하기</Link></div></div>
+  const [scrolled, setScrolled] = useState(false);
+
+  useEffect(() => {
+    const onScroll = () => setScrolled(window.scrollY > 12);
+    onScroll();
+    window.addEventListener("scroll", onScroll, { passive: true });
+    return () => window.removeEventListener("scroll", onScroll);
+  }, []);
+
+  return (
+    <main id="top">
+      <header className={`site-header ${scrolled ? "is-scrolled" : ""}`}>
+        <a className="brand" href="#top">
+          hohyeon<span>.dev</span>
+        </a>
+        <nav aria-label="주요 메뉴">
+          <a href="#work">Work</a>
+          <a href="#experience">Experience</a>
+          <a href="#about">About</a>
+          <a href="https://dev.meokko.com" target="_blank" rel="noreferrer">
+            Lean ↗
+          </a>
+        </nav>
+      </header>
+
+      <section className="hero shell">
+        <div className="hero-topline">FULL-STACK DEVELOPER · SEOUL</div>
+        <div className="hero-grid">
+          <div>
+            <h1>
+              생각을 현실로
+              <br />
+              <span>서비스를 세상으로</span>
+            </h1>
+            <p className="hero-lead">
+              10년 이상의 개발 경험과, 직접 만든 서비스를 실제 사용자에게
+              전달하고 운영해온 경험이 있습니다.
+            </p>
+            <div className="hero-actions">
+              <a className="button primary" href="#work">
+                실제 서비스 보기 <span>↓</span>
+              </a>
+              <a
+                className="button secondary"
+                href="mailto:sonhohyeon.company@gmail.com"
+              >
+                프로젝트 문의 <span>↗</span>
+              </a>
+            </div>
+          </div>
+          <div className="hero-proof">
+            <div className="proof-kicker">WHY TRUST</div>
+            <div className="proof-line">
+              <strong>10만+</strong>
+              <span>두 개의 개인 서비스 합산 사용자</span>
+            </div>
+            <div className="proof-line">
+              <strong>10년+</strong>
+              <span>직접 만든 서비스 운영</span>
+            </div>
+            <div className="proof-line">
+              <strong>금융</strong>
+              <span>부산은행 · NICE · 코스콤 · 금융감독원 심사 대응 경험</span>
+            </div>
+          </div>
+        </div>
       </section>
-      <section className="path-section" aria-labelledby="path-title">
-        <div className="section-heading"><span>어디서 시작할까요?</span><h2 id="path-title">오늘 필요한 만큼 골라보세요</h2></div>
-        <div className="path-grid">{paths.map(({ href, icon: Icon, title, text, action }) => <Link className="path-item" href={href} prefetch={true} key={href}><Icon aria-hidden="true" size={24}/><h3>{title}</h3><p>{text}</p><span>{action} <ArrowRight aria-hidden="true" size={16}/></span></Link>)}</div>
+
+      <section id="work" className="section shell">
+        <div className="section-intro">
+          <div className="eyebrow">REAL SERVICES</div>
+          <h2>
+            말보다
+            <br />
+            <span>실제로 운영한 것.</span>
+          </h2>
+        </div>
+        <div className="app-grid">
+          {apps.map((app) => (
+            <article className="app-card" key={app.name}>
+              <div className="app-meta">{app.label}</div>
+              <div className="app-title-row">
+                <h3>{app.name}</h3>
+                <a
+                  className="circle-link"
+                  href={app.link}
+                  target="_blank"
+                  rel="noreferrer"
+                  aria-label={`${app.name} Google Play 열기`}
+                >
+                  ↗
+                </a>
+              </div>
+              <p>{app.summary}</p>
+              <strong className="app-proof">{app.proof}</strong>
+              <div className="app-points">
+                {app.points.map((point) => (
+                  <span key={point}>{point}</span>
+                ))}
+              </div>
+            </article>
+          ))}
+        </div>
+        <p className="section-note">
+          두 서비스의 실제 운영 기간은 10년 이상이며, 두 서비스 합산 사용자
+          규모는 10만+입니다.
+        </p>
       </section>
-      <section className="mascot-section" aria-labelledby="mascot-title">
-        <div className="mascot-copy"><span><Heart aria-hidden="true" size={15}/>오늘의 공부 친구</span><h2 id="mascot-title">어떤 자세여도 괜찮아요</h2><p>앉아서 천천히 읽어도, 엎드려 쉬었다 다시 와도 괜찮습니다. 하나를 제대로 이해했다면 오늘 공부는 충분해요.</p><ul aria-label="학습 방법"><li>짧게 읽기</li><li>직접 실행하기</li><li>편하게 다시 보기</li></ul></div>
-        <div className="mascot-art"><Image src="/mascot-poses.webp" alt="앉기, 생각하기, 엎드리기, 걷기, 만세 포즈를 한 흰색 고양이 캐릭터 다섯 마리" width={1536} height={1536} unoptimized sizes="(max-width: 1199px) 100vw, 560px"/><span aria-hidden="true">오늘도 잘하고 있어요</span></div>
+
+      <section className="section cases-section">
+        <div className="shell">
+          <div className="section-intro split">
+            <div>
+              <div className="eyebrow">SELECTED CASES</div>
+              <h2>
+                문제가 생겼을 때<br />
+                <span>어떻게 움직였는가.</span>
+              </h2>
+            </div>
+            <p>
+              기술보다 먼저 문제를 보고, 필요한 만큼 만들고, 운영까지 책임지는
+              방식으로 일합니다.
+            </p>
+          </div>
+
+          <div className="case-list">
+            {cases.map((item) => (
+              <article className="case-card" key={item.index}>
+                <div className="case-number">{item.index}</div>
+                <div className="case-content">
+                  <div className="case-label">{item.label}</div>
+                  <h3>
+                    {item.title.split("\n").map((line, i) => (
+                      <span key={line}>
+                        {i > 0 && <br />}
+                        {line}
+                      </span>
+                    ))}
+                  </h3>
+                  <div className="case-flow">
+                    <div>
+                      <small>문제</small>
+                      <p>{item.problem}</p>
+                    </div>
+                    <div>
+                      <small>해결</small>
+                      <p>{item.action}</p>
+                    </div>
+                    <div>
+                      <small>결과</small>
+                      <p>{item.result}</p>
+                    </div>
+                  </div>
+                </div>
+              </article>
+            ))}
+          </div>
+        </div>
       </section>
-      <Suspense fallback={<HomeLatestLoading/>}><HomeLatest/></Suspense>
+
+      <section className="section dark-section">
+        <div className="shell">
+          <div className="eyebrow inverse-eyebrow">CAN HELP WITH</div>
+          <h2 className="dark-title">
+            새로 만들거나,
+            <br />
+            <span>이미 있는 문제를 고칩니다.</span>
+          </h2>
+          <div className="service-list">
+            <div>
+              <span>01</span>
+              <strong>신규 서비스</strong>
+              <p>기획 정리부터 웹·앱·API·DB·배포까지.</p>
+            </div>
+            <div>
+              <span>02</span>
+              <strong>기존 서비스 개선</strong>
+              <p>성능, 외부 API, 구조, 반복 업무를 개선.</p>
+            </div>
+            <div>
+              <span>03</span>
+              <strong>운영 문제 해결</strong>
+              <p>배포, 자동화, 모니터링, 장애 대응까지.</p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section id="experience" className="section shell">
+        <div className="section-intro split">
+          <div>
+            <div className="eyebrow">EXPERIENCE</div>
+            <h2>
+              다양한 환경에서
+              <br />
+              <span>실제 서비스를 맡았습니다.</span>
+            </h2>
+          </div>
+          <p>회사 이름보다 어떤 서비스와 문제를 맡았는지에 집중했습니다.</p>
+        </div>
+        <div className="experience-list">
+          {experience.map((item, index) => (
+            <article
+              className="experience-row"
+              key={`${item.company}-${item.period}`}
+            >
+              <div className="experience-period">{item.period}</div>
+              <div className="experience-main">
+                <div className="company-row">
+                  <h3>{item.company}</h3>
+                  {index !== 5 && <span>정규직</span>}
+                </div>
+                <p>{item.body}</p>
+              </div>
+            </article>
+          ))}
+        </div>
+      </section>
+
+      <section id="about" className="section soft-section">
+        <div className="shell about-grid">
+          <div>
+            <div className="eyebrow">ABOUT</div>
+            <h2>
+              만든 뒤에도
+              <br />
+              <span>계속 봅니다.</span>
+            </h2>
+          </div>
+          <div className="about-copy">
+            <p>
+              사용자가 실제로 쓰는 서비스는 개발이 끝난 뒤부터 더 많은 문제가
+              생긴다고 생각합니다.
+            </p>
+            <p>
+              그래서 기획, 개발, 배포, 운영, 사용자 문의와 정책 변화까지 한
+              흐름으로 봅니다.
+            </p>
+            <p className="about-emphasis">
+              필요한 일을 나누기보다,
+              <br />
+              문제가 끝날 때까지 책임지는 쪽을 선택합니다.
+            </p>
+          </div>
+        </div>
+      </section>
+
+      <section className="section lean-section">
+        <div className="shell lean-grid">
+          <div>
+            <div className="eyebrow">LEAN · DEVELOPMENT NOTES</div>
+            <h2>
+              배운 것을 기록하고,
+              <br />
+              <span>다시 제품에 적용합니다.</span>
+            </h2>
+          </div>
+          <div>
+            <p>
+              개발 학습, 성능 실험, 운영 노하우와 문제 해결 과정을 기록합니다.
+            </p>
+            <a
+              className="text-link"
+              href="https://dev.meokko.com/notes"
+              target="_blank"
+              rel="noreferrer"
+            >
+              Lean에서 개발 노트 보기 <span>↗</span>
+            </a>
+          </div>
+        </div>
+      </section>
+
+      <section className="closing shell">
+        <div className="closing-kicker">START WITH THE PROBLEM</div>
+        <h2>
+          무엇을 만들지보다,
+          <br />
+          <span>무엇이 불편한지부터.</span>
+        </h2>
+        <p>
+          서비스의 문제를 설명해주세요.
+          <br />
+          필요한 범위부터 같이 정리하겠습니다.
+        </p>
+        <a
+          className="button primary"
+          href="mailto:sonhohyeon.company@gmail.com"
+        >
+          프로젝트 문의 <span>↗</span>
+        </a>
+      </section>
+
+      <footer className="footer shell">
+        <span>© {new Date().getFullYear()} Hohyeon Son</span>
+        <div>
+          <a href="#work">Work</a>
+          <a href="#experience">Experience</a>
+          <a href="https://lean.hohyeon.dev" target="_blank" rel="noreferrer">
+            Lean
+          </a>
+        </div>
+      </footer>
     </main>
-    <footer className="site-footer"><strong>hohyeon.dev</strong><span>고양이와 함께, 배우고 해결한 내용을 기록합니다.</span></footer>
-  </div>;
+  );
 }
