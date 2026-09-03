@@ -19,6 +19,15 @@ const apps = [
     link: "https://play.google.com/store/apps/details?id=com.ranpicklotto&hl=ko",
     points: ["번호 생성·통계", "QR 스캔·당첨 확인", "판매점 조회·알림"],
   },
+  {
+    name: "머꼬",
+    label: "개인 서비스 · Web",
+    summary:
+      "궁금한 것을 묻고 경험과 답을 나누는 관심사 기반 커뮤니티 서비스.",
+    proof: "4개 주제 커뮤니티",
+    link: "https://meokko.com",
+    points: ["개발", "여행", "영화", "재테크"],
+  },
 ];
 
 const cases = [
@@ -179,7 +188,7 @@ export default function Home() {
                   href={app.link}
                   target="_blank"
                   rel="noreferrer"
-                  aria-label={`${app.name} Google Play 열기`}
+                  aria-label={`${app.name} 서비스 열기`}
                 >
                   ↗
                 </a>
@@ -195,8 +204,8 @@ export default function Home() {
           ))}
         </div>
         <p className="section-note">
-          두 서비스의 실제 운영 기간은 10년 이상이며, 두 서비스 합산 사용자
-          규모는 10만+입니다.
+          모바일 서비스 2개는 10년 이상 운영했으며, 합산 사용자 규모는
+          10만+입니다. 머꼬는 여러 관심사를 하나로 연결하는 웹 커뮤니티입니다.
         </p>
       </section>
 
