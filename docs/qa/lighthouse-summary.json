@@ -1,0 +1,26 @@
+[
+  {
+    "mode": "mobile",
+    "performance": 99.0,
+    "accessibility": 100,
+    "bestPractices": 100,
+    "seo": 100,
+    "LCP": "1.7 s",
+    "CLS": "0",
+    "TBT": "70 ms",
+    "measuredAt": "2026-09-26T10:00:21.058Z",
+    "environment": "Final compact static layout; local Windows Lighthouse lab run"
+  },
+  {
+    "mode": "desktop",
+    "performance": 100,
+    "accessibility": 100,
+    "bestPractices": 100,
+    "seo": 100,
+    "LCP": "0.4 s",
+    "CLS": "0",
+    "TBT": "0 ms",
+    "measuredAt": "2026-09-26T10:00:28.858Z",
+    "environment": "Final compact static layout; local Windows Lighthouse lab run"
+  }
+]

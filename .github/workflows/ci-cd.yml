@@ -34,8 +34,44 @@ jobs:
       - name: Check types
         run: npm run typecheck
 
+      - name: Lint
+        run: npm run lint
+
       - name: Build production application
         run: npm run build
+
+      - name: Test production pages
+        shell: bash
+        run: |
+          PORT=3000 npm start > "$RUNNER_TEMP/hohyeon-next.log" 2>&1 &
+          server_pid=$!
+          trap 'kill "$server_pid" 2>/dev/null || true' EXIT
+          ready=false
+          for attempt in {1..30}; do
+            if curl --fail --silent http://localhost:3000 > /dev/null; then
+              ready=true
+              break
+            fi
+            sleep 1
+          done
+          if [ "$ready" != true ]; then
+            cat "$RUNNER_TEMP/hohyeon-next.log"
+            exit 1
+          fi
+          npm test
+
+      - name: Verify static production container
+        shell: bash
+        run: |
+          docker build --tag hohyeon-static-check .
+          docker run --rm hohyeon-static-check -t
+          docker run --detach --name hohyeon-static-check --publish 127.0.0.1:3001:8080 hohyeon-static-check
+          trap 'docker rm --force hohyeon-static-check' EXIT
+          for attempt in {1..30}; do
+            if curl --fail --silent http://localhost:3001 > /dev/null; then break; fi
+            sleep 1
+          done
+          TEST_BASE_URL=http://localhost:3001 npm test
 
   image:
     name: Publish image

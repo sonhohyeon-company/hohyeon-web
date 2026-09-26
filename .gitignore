@@ -3,6 +3,7 @@
 /out
 /.pnpm-store
 /tsconfig.tsbuildinfo
+/app/fonts/pretendard-subset.woff2
 .DS_Store
 npm-debug.log*
 

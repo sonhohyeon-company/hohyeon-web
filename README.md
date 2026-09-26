@@ -1,46 +1,68 @@
-# hohyeon.dev Portfolio
+# Hohyeon | Builder
 
-손호현의 개인 포트폴리오 사이트입니다.
+**I build things.** 손호현이 직접 만든 웹과 앱을 모은 [hohyeon.dev](https://hohyeon.dev).
 
-## 방향
+## 구성
 
-- `hohyeon.dev`는 실제 서비스를 만들고 운영해온 경험을 보여주는 포트폴리오
-- `lean.hohyeon.dev`는 개발 학습·개발 노트·운영 노하우를 기록하는 별도 사이트
-- 이력서 PDF 다운로드 버튼은 사용하지 않고 사이트 자체가 경력 증거가 되도록 구성
-- Apple HIG에서 영감을 받은 명확한 계층, 충분한 여백, 절제된 모션, 접근 가능한 대비를 사용
-- 과도한 3D/그라디언트/장식보다 실제 서비스와 문제 해결 사례를 중심으로 구성
+짧은 브랜드 소개 → 웹 화면과 앱 2개를 함께 보여주는 작업 영역 → 간결한 소개·경력·연락처. 개발 노트는 머꼬 슬라이드와 하단 링크에서 바로 열 수 있습니다.
 
-## 구조
+- 머꼬: 개발 배우기·개발 노트·홈의 실제 화면 3장.
+- 올인원 커뮤니티: 공식 아이콘과 기능 중심.
+- 응답하라 로또: 실제 모바일 화면 8장. 중복 태블릿 화면 제외.
 
-1. Hero — 어떤 개발자인지 + 핵심 숫자
-2. Proof — 10년 4개월 / 10만+ 사용자 / 10년+ 운영 / 1인 책임 경험
-3. Selected Cases — 실제 문제와 해결 방식
-4. Responsibility — 의뢰할 수 있는 범위
-5. Experience — 회사별 경력
-6. About — 일하는 방식과 기준
-7. Lean — 공개 개발 노트와 학습 기록
-8. Contact — 프로젝트 문의
+스크린샷은 한 자리에서 5초마다 자동 전환합니다. 이전·다음·일시정지, 터치 스와이프, 이미지 크게 열기를 지원합니다. 화면 밖이나 백그라운드 탭에서는 타이머를 멈춥니다. 마우스를 올려도 자동 재생을 유지합니다. 키보드 포커스가 들어오면 정지하며, 사용자가 재생을 누르면 다시 진행합니다. 얇은 진행 표시로 다음 전환 시점을 보여줍니다. 동작 줄이기 설정에서는 자동 재생을 시작하지 않습니다. JavaScript가 꺼져도 모든 내용과 수동 가로 스크롤, 경력 펼치기를 사용할 수 있습니다.
 
-## Run
+## 정적 배포
+
+Next.js App Router / React / TypeScript는 빌드에만 사용합니다. `npm run build`는 `out/`에 HTML, CSS, WebP, WOFF2 및 작은 네이티브 슬라이드 스크립트를 만듭니다. 프로덕션에서는 React hydration, Next.js 서버, API 호출, 이미지 실시간 변환이 없습니다.
+
+- 빌드 후 처리: framework scripts / RSC payload 제거, CSS 인라인, 텍스트 파일 gzip 사전 압축.
+- 글꼴: 로컬 Pretendard 가변 폰트. 실제 콘텐츠 글자만 빌드마다 추출. 외부 폰트 요청 없음.
+- 이미지: 미리 변환한 WebP와 `picture` / `srcset`, 첫 화면 외 지연 로딩.
+- Docker: 빌드 단계만 Node.js, 실행 단계는 비루트 Nginx. 포트 8080.
+- 정적 자산은 해시 URL에 1년 캐시, HTML과 슬라이드 파일은 재검증.
+
+정적 파일 전송에 필요한 서버 작업은 남지만, 요청마다 페이지를 렌더링하거나 이미지를 변환하는 작업은 없습니다. `out/`을 정적 호스팅/CDN에도 올릴 수 있습니다.
+
+## 실행과 확인
+
+Node.js 22.13 이상을 권장합니다.
 
 ```bash
-npm install
+npm ci
 npm run dev
 ```
 
-Production:
+프로덕션 결과 확인:
 
 ```bash
+npm run lint
+npm run typecheck
 npm run build
 npm start
 ```
 
-## Domain
+`npm start`는 로컬/CI용 Node 정적 파일 미리보기입니다. 실제 배포는 Nginx입니다. 다른 터미널에서 `npm test`를 실행합니다. 다른 포트는 `PORT`, 테스트 주소는 `TEST_BASE_URL`로 지정합니다. CI에서는 정적 파일 미리보기와 실제 Nginx 컨테이너를 모두 검사합니다.
 
-포트폴리오:
+```bash
+docker build -t hohyeon-static .
+docker run --rm -p 8080:8080 hohyeon-static
+```
 
-- `https://hohyeon.dev`
+기존 배포 스크립트의 환경 파일 요구는 롤백 호환성을 위해 유지했습니다. 정적 사이트 자체는 런타임 환경변수를 읽지 않습니다. [검증 기록](docs/verification.md)을 참고하세요.
 
-개발 노트:
+## 콘텐츠 변경
 
-- `https://lean.hohyeon.dev`
+- `app/things.ts`: 프로젝트 순서, 설명, 링크, 화면 구성.
+- `app/lotto-screens.ts`: 실제 모바일 캡처 8장.
+- `app/project-slideshow.tsx`: 정적 슬라이드 마크업.
+- `public/slideshow.js`: 프레임워크 없는 슬라이드 동작.
+- `app/site.ts`: 공통 브랜드·URL·연락처.
+
+정적 import한 이미지는 `public/images/`에 보관합니다. 출처는 [이미지 기록](public/images/SOURCES.md), 폰트 라이선스는 [폰트 기록](assets/fonts/README.md)에 있습니다. 확인되지 않은 프로젝트·성과·상태를 만들어 넣지 않습니다.
+
+`finalize-static.mjs`는 현재 정적 페이지용 후처리입니다. `use client`가 추가되면 빌드를 실패시켜 hydration 제거로 기능이 조용히 깨지는 일을 막습니다. React 클라이언트 기능이 필요해지면 후처리 정책부터 변경해야 합니다.
+
+## 검색과 공유
+
+canonical, robots, sitemap, Person / WebSite / WebPage JSON-LD, Instagram 연결, 빌드 시 생성한 OG/X 이미지를 제공합니다. 실제 Instagram 인앱 브라우저와 공유 캐시는 배포 후 기기에서 별도 확인해야 합니다.

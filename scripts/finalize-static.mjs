@@ -1,0 +1,121 @@
+import { readFile, readdir, writeFile, unlink } from "node:fs/promises";
+import { fileURLToPath } from "node:url";
+import path from "node:path";
+import { gzipSync } from "node:zlib";
+import { parse, parseFragment, serialize } from "parse5";
+
+const root = fileURLToPath(new URL("../", import.meta.url));
+const output = path.join(root, "out");
+async function filesIn(directory) {
+  const files = [];
+  for (const entry of await readdir(directory, { withFileTypes: true })) {
+    const filename = path.join(directory, entry.name);
+    if (entry.isDirectory()) files.push(...(await filesIn(filename)));
+    else files.push(filename);
+  }
+  return files;
+}
+
+// Native slideshow enhancement is separate from React. Refuse Client Components
+// instead of silently breaking them when removing framework hydration scripts.
+for (const filename of await filesIn(path.join(root, "app"))) {
+  if (!/\.(tsx?|jsx?)$/.test(filename)) continue;
+  const source = await readFile(filename, "utf8");
+  if (/^[\s]*["']use client["']/m.test(source)) {
+    throw new Error(
+      `Static-only contract: Client Component found in ${filename}`,
+    );
+  }
+}
+
+function clean(node) {
+  if (!node.childNodes) return;
+  node.childNodes = node.childNodes.filter((child) => {
+    const attr = (name) =>
+      child.attrs?.find((item) => item.name === name)?.value;
+    // Keep search-engine structured data, remove framework runtime/RSC scripts.
+    if (
+      child.tagName === "script" &&
+      attr("type") !== "application/ld+json" &&
+      !(
+        attr("data-static-script") === "slideshow" &&
+        attr("src") === "/slideshow.js"
+      )
+    )
+      return false;
+    if (
+      child.tagName === "link" &&
+      (attr("as") === "script" || attr("rel") === "modulepreload")
+    )
+      return false;
+    clean(child);
+    return true;
+  });
+}
+
+let files = await filesIn(output);
+let htmlCount = 0;
+for (const filename of files) {
+  if (!filename.endsWith(".html")) continue;
+  const document = parse(await readFile(filename, "utf8"));
+  clean(document);
+  // Inline the small stylesheet to remove a render-blocking request.
+  async function inlineStyles(node) {
+    for (const child of [...(node.childNodes || [])]) {
+      const attrs = Object.fromEntries(
+        (child.attrs || []).map((item) => [item.name, item.value]),
+      );
+      if (child.tagName === "link" && attrs.rel === "stylesheet") {
+        if (!attrs.href.startsWith("/_next/static/"))
+          throw new Error("Expected local stylesheet");
+        const cssPath = path.resolve(output, `.${attrs.href}`);
+        if (!cssPath.startsWith(output + path.sep))
+          throw new Error("Stylesheet outside export");
+        let css = await readFile(cssPath, "utf8");
+        css = css.replace(/url\(([^)]+)\)/g, (match, value) => {
+          const url = value.replace(/^["']|["']$/g, "");
+          if (/^(data:|https?:|\/)/.test(url)) return match;
+          return `url(${new URL(url, `https://static.local${attrs.href}`).pathname})`;
+        });
+        const style = parseFragment(`<style>${css}</style>`).childNodes[0];
+        style.parentNode = node;
+        node.childNodes.splice(node.childNodes.indexOf(child), 1, style);
+      } else await inlineStyles(child);
+    }
+  }
+  await inlineStyles(document);
+  await writeFile(filename, serialize(document));
+  htmlCount++;
+}
+
+// Remove individual unused build artifacts, never directories or source assets.
+const retained = [];
+for (const filename of files) {
+  const relative = path.relative(output, filename).split(path.sep).join("/");
+  const runtime =
+    relative.startsWith("_next/") && /\.js(?:\.map)?$/.test(relative);
+  const payload =
+    /^(?:index|_not-found)\.txt(?:\.gz)?$/.test(relative) ||
+    /^__next.*\.txt(?:\.gz)?$/.test(relative) ||
+    /^_not-found\/.*\.txt(?:\.gz)?$/.test(relative);
+  if (runtime || payload) {
+    if (!filename.startsWith(output + path.sep))
+      throw new Error("Artifact outside export");
+    await unlink(filename);
+  } else retained.push(filename);
+}
+files = retained;
+
+// Compress at build time. Nginx serves the existing gzip bytes without spending
+// CPU compressing each request. Images and WOFF2 are already compressed.
+for (const filename of files) {
+  if (!/\.(html|css|js|svg|xml|txt|json)$/.test(filename)) continue;
+  await writeFile(
+    `${filename}.gz`,
+    gzipSync(await readFile(filename), { level: 9 }),
+  );
+}
+const homepage = await readFile(path.join(output, "index.html"));
+console.log(
+  `Static export: ${htmlCount} HTML pages; home ${homepage.length} B / ${gzipSync(homepage).length} B gzip; native slideshow only, no framework runtime.`,
+);

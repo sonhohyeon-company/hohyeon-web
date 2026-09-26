@@ -1,0 +1,130 @@
+{
+  "viewports": [
+    {
+      "width": 320,
+      "scrollWidth": 320,
+      "cls": 0,
+      "pageHeight": 1628,
+      "projectTitleBottoms": [
+        371,
+        799,
+        1060
+      ],
+      "smallTargets": [],
+      "violations": []
+    },
+    {
+      "width": 360,
+      "scrollWidth": 360,
+      "cls": 0,
+      "pageHeight": 1654,
+      "projectTitleBottoms": [
+        371,
+        816,
+        1082
+      ],
+      "smallTargets": [],
+      "violations": []
+    },
+    {
+      "width": 375,
+      "scrollWidth": 375,
+      "cls": 0,
+      "pageHeight": 1670,
+      "projectTitleBottoms": [
+        371,
+        824,
+        1095
+      ],
+      "smallTargets": [],
+      "violations": []
+    },
+    {
+      "width": 390,
+      "scrollWidth": 390,
+      "cls": 0,
+      "pageHeight": 1687,
+      "projectTitleBottoms": [
+        372,
+        834,
+        1108
+      ],
+      "smallTargets": [],
+      "violations": []
+    },
+    {
+      "width": 430,
+      "scrollWidth": 430,
+      "cls": 0,
+      "pageHeight": 1735,
+      "projectTitleBottoms": [
+        376,
+        861,
+        1145
+      ],
+      "smallTargets": [],
+      "violations": []
+    },
+    {
+      "width": 768,
+      "scrollWidth": 768,
+      "cls": 0,
+      "pageHeight": 1133,
+      "projectTitleBottoms": [
+        347,
+        349,
+        646
+      ],
+      "smallTargets": [],
+      "violations": []
+    },
+    {
+      "width": 1024,
+      "scrollWidth": 1024,
+      "cls": 0,
+      "pageHeight": 1143,
+      "projectTitleBottoms": [
+        357,
+        359,
+        666
+      ],
+      "smallTargets": [],
+      "violations": []
+    },
+    {
+      "width": 1440,
+      "scrollWidth": 1440,
+      "cls": 0,
+      "pageHeight": 1105,
+      "projectTitleBottoms": [
+        391,
+        385,
+        684
+      ],
+      "smallTargets": [],
+      "violations": []
+    },
+    {
+      "width": 1920,
+      "scrollWidth": 1920,
+      "cls": 0,
+      "pageHeight": 1153,
+      "projectTitleBottoms": [
+        405,
+        399,
+        715
+      ],
+      "smallTargets": [],
+      "violations": []
+    }
+  ],
+  "consoleErrors": [],
+  "scriptRequests": [
+    "/slideshow.js"
+  ],
+  "gallery": "11 images; next, previous and wrap pass",
+  "autoplay": "5-second advance even under mouse pointer, pause and resume pass",
+  "reducedMotion": "autoplay disabled",
+  "keyboard": "pass",
+  "noJavaScript": "content, scroll galleries and details pass"
+}
