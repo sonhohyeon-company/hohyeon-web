@@ -1,0 +1,174 @@
+{
+  "url": "http://localhost:4178",
+  "widths": [
+    {
+      "width": 320,
+      "content": 320,
+      "height": 2837
+    },
+    {
+      "width": 360,
+      "content": 360,
+      "height": 2880
+    },
+    {
+      "width": 375,
+      "content": 375,
+      "height": 2891
+    },
+    {
+      "width": 390,
+      "content": 390,
+      "height": 2902
+    },
+    {
+      "width": 430,
+      "content": 430,
+      "height": 2931
+    },
+    {
+      "width": 768,
+      "content": 768,
+      "height": 2769
+    },
+    {
+      "width": 1024,
+      "content": 1024,
+      "height": 2214
+    },
+    {
+      "width": 1440,
+      "content": 1440,
+      "height": 2462
+    },
+    {
+      "width": 1920,
+      "content": 1920,
+      "height": 2496
+    }
+  ],
+  "screenshots": [
+    "redesign-320.png",
+    "redesign-390.png",
+    "redesign-1440.png"
+  ],
+  "slides": [
+    {
+      "gallery": 0,
+      "slide": 0,
+      "src": "http://localhost:4178/_next/static/media/meokko-learn-800.0ygct9w1g5zi8.webp",
+      "width": 312,
+      "displayed": 312
+    },
+    {
+      "gallery": 0,
+      "slide": 1,
+      "src": "http://localhost:4178/_next/static/media/meokko-notes-800.1vuou-ww4j_g0.webp",
+      "width": 312,
+      "displayed": 312
+    },
+    {
+      "gallery": 0,
+      "slide": 2,
+      "src": "http://localhost:4178/_next/static/media/meokko-800.0f_l5zrbrp7eg.webp",
+      "width": 312,
+      "displayed": 312
+    },
+    {
+      "gallery": 1,
+      "slide": 0,
+      "src": "http://localhost:4178/_next/static/media/lotto-01-320.35vcsrq6a-3ii.webp",
+      "width": 220,
+      "displayed": 196.828125
+    },
+    {
+      "gallery": 1,
+      "slide": 1,
+      "src": "http://localhost:4178/_next/static/media/lotto-02-320.1lltpuurk2of3.webp",
+      "width": 220,
+      "displayed": 196.828125
+    },
+    {
+      "gallery": 1,
+      "slide": 2,
+      "src": "http://localhost:4178/_next/static/media/lotto-03-320.0bcewpf0fmhi3.webp",
+      "width": 220,
+      "displayed": 196.828125
+    },
+    {
+      "gallery": 1,
+      "slide": 3,
+      "src": "http://localhost:4178/_next/static/media/lotto-04-320.2a265ftcixkm8.webp",
+      "width": 220,
+      "displayed": 196.828125
+    },
+    {
+      "gallery": 1,
+      "slide": 4,
+      "src": "http://localhost:4178/_next/static/media/lotto-05-320.3hp_uimw7bjck.webp",
+      "width": 220,
+      "displayed": 196.828125
+    },
+    {
+      "gallery": 1,
+      "slide": 5,
+      "src": "http://localhost:4178/_next/static/media/lotto-06-320.0i5m7uzi6te6h.webp",
+      "width": 220,
+      "displayed": 196.828125
+    },
+    {
+      "gallery": 1,
+      "slide": 6,
+      "src": "http://localhost:4178/_next/static/media/lotto-07-320.1pngfzsngzgmg.webp",
+      "width": 220,
+      "displayed": 196.828125
+    },
+    {
+      "gallery": 1,
+      "slide": 7,
+      "src": "http://localhost:4178/_next/static/media/lotto-08-320.2zhic7lhxv0s_.webp",
+      "width": 220,
+      "displayed": 196.828125
+    }
+  ],
+  "motion": {
+    "reducedMotionStaysPaused": true,
+    "explicitPlayAdvances": true,
+    "userPauseSurvivesPreference": true,
+    "livePreferencePauses": true
+  },
+  "touch": {
+    "count": "02 / 03"
+  },
+  "keyboard": {
+    "first": "#main",
+    "pausedOnFocus": true
+  },
+  "axe": [
+    {
+      "width": 390,
+      "violations": []
+    },
+    {
+      "width": 1440,
+      "violations": []
+    }
+  ],
+  "errors": [],
+  "noJs": {
+    "heading": "I build things.",
+    "images": 11,
+    "widths": [
+      {
+        "scroll": 942,
+        "client": 314
+      },
+      {
+        "scroll": 2240,
+        "client": 280
+      }
+    ],
+    "overflow": false
+  },
+  "title": "Hohyeon | Builder · I build things."
+}

@@ -31,10 +31,10 @@ export const things: readonly Thing[] = [
   {
     id: "meokko",
     title: "머꼬",
-    type: "Web",
+    type: "Web · 개발 노트 & 코딩 강좌",
     description: "개발 노트와 직접 실행해 보는 코딩 강좌.",
     url: "https://meokko.com",
-    linkLabel: "사이트 열기",
+    linkLabel: "머꼬 둘러보기",
     presentation: "feature",
     images: [
       {
@@ -64,7 +64,7 @@ export const things: readonly Thing[] = [
     id: "all-in-one-community",
     title: "올인원 커뮤니티",
     type: "Android",
-    description: "여러 커뮤니티의 글을 한 앱에서.",
+    description: "여러 커뮤니티의 글을 한 앱에서. 게시판을 정리하고, 마음에 드는 글은 스크랩하세요.",
     url: "https://play.google.com/store/apps/details?id=com.ic.allinonecommuity&hl=ko",
     linkLabel: "Google Play에서 보기",
     presentation: "compact",
@@ -75,7 +75,7 @@ export const things: readonly Thing[] = [
     id: "reply-lotto",
     title: "응답하라 로또",
     type: "Android",
-    description: "번호 생성·저장, 당첨 확인과 회차별 통계.",
+    description: "번호 생성과 저장부터 당첨 확인, 회차별 통계까지.",
     url: "https://play.google.com/store/apps/details?id=com.ranpicklotto&hl=ko",
     linkLabel: "Google Play에서 보기",
     presentation: "screens",

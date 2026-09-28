@@ -1,5 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import localFont from "next/font/local";
+import Script from "next/script";
 import { site } from "./site";
 import "./globals.css";
 
@@ -35,7 +36,7 @@ export const metadata: Metadata = {
 };
 
 export const viewport: Viewport = {
-  themeColor: "#f7f7f2",
+  themeColor: "#f8f7f4",
   width: "device-width",
   initialScale: 1,
   viewportFit: "cover",
@@ -46,7 +47,12 @@ export default function RootLayout({
 }: Readonly<{ children: React.ReactNode }>) {
   return (
     <html lang="ko" className={textFont.variable}>
-      <body>{children}</body>
+      <body>
+        {children}
+        {/* In development, wait for hydration before enhancing the galleries.
+            The static exporter replaces this with one deferred native script. */}
+        <Script src="/slideshow.js" strategy="afterInteractive" />
+      </body>
     </html>
   );
 }

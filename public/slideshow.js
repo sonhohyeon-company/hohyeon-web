@@ -1,5 +1,6 @@
 // Native enhancement for an otherwise static document. No framework or requests.
 document.querySelectorAll("[data-slideshow]").forEach((root) => {
+  const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)");
   const track = root.querySelector(".slideshow-track");
   const viewport = root.querySelector(".slideshow-viewport");
   const slides = [...root.querySelectorAll(".slideshow-slide")];
@@ -8,6 +9,7 @@ document.querySelectorAll("[data-slideshow]").forEach((root) => {
   const title = root.getAttribute("aria-label").replace(" 실제 화면", "");
   let index = 0,
     paused = false,
+    motionPaused = reducedMotion.matches,
     visible = false,
     keyboardPaused = false,
     timer;
@@ -23,12 +25,12 @@ document.querySelectorAll("[data-slideshow]").forEach((root) => {
   function schedule() {
     clearInterval(timer);
     root.dataset.playing = "false";
-    const stopped = paused || keyboardPaused;
+    const stopped = paused || keyboardPaused || motionPaused;
     play.setAttribute(
       "aria-label",
       `${title} 자동 넘기기 ${stopped ? "재생" : "일시정지"}`,
     );
-    play.firstElementChild.textContent = stopped ? "▷" : "Ⅱ";
+    play.setAttribute("aria-pressed", String(stopped));
     root.querySelector(".slide-state").textContent = stopped
       ? "일시정지"
       : "자동 재생";
@@ -54,9 +56,14 @@ document.querySelectorAll("[data-slideshow]").forEach((root) => {
     .addEventListener("click", () => step(-1));
   root.querySelector("[data-next]").addEventListener("click", () => step(1));
   play.addEventListener("click", () => {
-    paused = !(paused || keyboardPaused);
+    paused = !(paused || keyboardPaused || motionPaused);
     keyboardPaused = false;
+    motionPaused = false;
     setPlayback();
+  });
+  reducedMotion.addEventListener("change", (event) => {
+    motionPaused = event.matches;
+    schedule();
   });
   root.addEventListener("pointerdown", () => {
     keyboardPaused = false;

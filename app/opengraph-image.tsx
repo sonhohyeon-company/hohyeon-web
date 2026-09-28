@@ -17,8 +17,8 @@ export default function OpenGraphImage() {
         width: "100%",
         height: "100%",
         padding: "64px 76px",
-        background: "#f7f7f2",
-        color: "#242b26",
+        background: "#f8f7f4",
+        color: "#252722",
         fontFamily: "sans-serif",
       }}
     >
@@ -29,14 +29,14 @@ export default function OpenGraphImage() {
           fontSize: 26,
         }}
       >
-        <span>Hohyeon / Builder</span>
+        <span>Hohyeon | Builder</span>
         <span>@hohyeon.dev</span>
       </div>
       <div style={{ display: "flex", flexDirection: "column" }}>
         <div style={{ display: "flex", fontSize: 100, letterSpacing: -6 }}>
-          I build things<span style={{ color: "#496244" }}>.</span>
+          I build things<span style={{ color: "#305b37" }}>.</span>
         </div>
-        <div style={{ fontSize: 28, marginTop: 24, color: "#626860" }}>
+        <div style={{ fontSize: 28, marginTop: 24, color: "#62665e" }}>
           Web, apps, and things I’ve made.
         </div>
       </div>

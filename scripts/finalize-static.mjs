@@ -6,6 +6,12 @@ import { parse, parseFragment, serialize } from "parse5";
 
 const root = fileURLToPath(new URL("../", import.meta.url));
 const output = path.join(root, "out");
+const designContract = (
+  await readFile(path.join(root, "docs/design-contract.txt"), "utf8")
+).trim();
+if (!designContract || designContract.includes("--")) {
+  throw new Error("Design contract must be nonempty, valid HTML comment text");
+}
 async function filesIn(directory) {
   const files = [];
   for (const entry of await readdir(directory, { withFileTypes: true })) {
@@ -34,14 +40,9 @@ function clean(node) {
     const attr = (name) =>
       child.attrs?.find((item) => item.name === name)?.value;
     // Keep search-engine structured data, remove framework runtime/RSC scripts.
-    if (
-      child.tagName === "script" &&
-      attr("type") !== "application/ld+json" &&
-      !(
-        attr("data-static-script") === "slideshow" &&
-        attr("src") === "/slideshow.js"
-      )
-    )
+    if (child.tagName === "script" && attr("type") !== "application/ld+json")
+      return false;
+    if (child.nodeName === "#comment" && child.data.startsWith("\nDESIGN_CONTRACT\n"))
       return false;
     if (
       child.tagName === "link" &&
@@ -53,12 +54,34 @@ function clean(node) {
   });
 }
 
+function collect(node, predicate, result = []) {
+  if (predicate(node)) result.push(node);
+  for (const child of node.childNodes || []) collect(child, predicate, result);
+  return result;
+}
+
 let files = await filesIn(output);
 let htmlCount = 0;
 for (const filename of files) {
   if (!filename.endsWith(".html")) continue;
   const document = parse(await readFile(filename, "utf8"));
   clean(document);
+  const body = collect(document, (node) => node.tagName === "body")[0];
+  if (!body) throw new Error(`Missing document body: ${filename}`);
+  body.childNodes.unshift({
+    nodeName: "#comment",
+    data: `\nDESIGN_CONTRACT\n${designContract}\n`,
+    parentNode: body,
+  });
+  // Add native enhancement only after framework hydration has been removed.
+  // Next dev loads the same script with afterInteractive after hydration.
+  if (collect(body, (node) => node.attrs?.some((attr) => attr.name === "data-slideshow")).length) {
+    const script = parseFragment(
+      '<script src="/slideshow.js" defer data-static-script="slideshow"></script>',
+    ).childNodes[0];
+    script.parentNode = body;
+    body.childNodes.push(script);
+  }
   // Inline the small stylesheet to remove a render-blocking request.
   async function inlineStyles(node) {
     for (const child of [...(node.childNodes || [])]) {

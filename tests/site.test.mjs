@@ -1,5 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
+import { runInNewContext } from "node:vm";
 import { parse } from "parse5";
 
 // Run against `npm run build && npm start`, never a mocked page.
@@ -15,6 +17,128 @@ function visit(node) {
 visit(document);
 const attr = (node, name) =>
   node.attrs?.find((item) => item.name === name)?.value;
+
+test("the compiled design contract is the first body child", async () => {
+  const body = nodes.find((node) => node.tagName === "body");
+  const contract = (
+    await readFile(new URL("../docs/design-contract.txt", import.meta.url), "utf8")
+  ).trim();
+  assert.equal(body.childNodes[0].nodeName, "#comment");
+  assert.equal(body.childNodes[0].data.trim(), `DESIGN_CONTRACT\n${contract}`);
+});
+
+test("each verified project has a unique shareable target with its own heading", () => {
+  for (const id of ["meokko", "all-in-one-community", "reply-lotto"]) {
+    const targets = nodes.filter((node) => attr(node, "id") === id);
+    assert.equal(targets.length, 1, `Expected one deep-link target for ${id}`);
+    assert.equal(targets[0].tagName, "article");
+    const headingId = attr(targets[0], "aria-labelledby");
+    assert.ok(headingId, `Missing accessible heading for ${id}`);
+    assert.ok(nodes.some((node) => attr(node, "id") === headingId));
+  }
+});
+
+test("Instagram identity is linked and career details start collapsed", () => {
+  const profileLinks = nodes.filter(
+    (node) => node.tagName === "a" &&
+      attr(node, "href") === "https://www.instagram.com/hohyeon.dev/",
+  );
+  assert.ok(profileLinks.some((node) => (attr(node, "rel") || "").split(/\s+/).includes("me")));
+  const career = nodes.find(
+    (node) => node.tagName === "details" && attr(node, "id") === "experience",
+  );
+  assert.ok(career, "Career remains available as a native disclosure");
+  assert.equal(attr(career, "open"), undefined);
+  assert.ok(career.childNodes.some((node) => node.tagName === "summary"));
+});
+
+test("gallery enhancement waits for dev hydration and appears once in the static export", async () => {
+  const page = await readFile(new URL("../app/page.tsx", import.meta.url), "utf8");
+  const layout = await readFile(new URL("../app/layout.tsx", import.meta.url), "utf8");
+  assert.ok(!page.includes("/slideshow.js"), "Native gallery must not mutate Next hydration markup");
+  assert.match(layout, /import Script from "next\/script"/);
+  assert.match(layout, /<Script\s+src="\/slideshow\.js"\s+strategy="afterInteractive"/);
+  const galleries = nodes.filter((node) => attr(node, "data-slideshow") !== undefined);
+  const nativeScripts = nodes.filter(
+    (node) => node.tagName === "script" && attr(node, "src") === "/slideshow.js",
+  );
+  assert.ok(galleries.length > 0);
+  assert.equal(nativeScripts.length, 1);
+  assert.notEqual(attr(nativeScripts[0], "defer"), undefined);
+});
+
+test("native gallery honors reduced motion and allows explicit playback", async () => {
+  const script = await fetch(`${base}/slideshow.js`);
+  assert.equal(script.status, 200);
+  const source = await script.text();
+  assert.ok(Buffer.byteLength(source) < 7000, "Native gallery exceeds its 7 KB budget");
+  // Controlled browser primitives make preferences and timers deterministic
+  // while executing the actual JavaScript served by the built site.
+  function element(selectors = {}) {
+    const attributes = new Map();
+    const listeners = new Map();
+    return {
+      style: {}, dataset: {}, textContent: "",
+      querySelector: (selector) => selectors[selector],
+      setAttribute: (name, value) => attributes.set(name, value),
+      getAttribute: (name) => attributes.get(name),
+      addEventListener(name, callback) {
+        listeners.set(name, [...(listeners.get(name) || []), callback]);
+      },
+      dispatch(name, event = {}) {
+        for (const callback of listeners.get(name) || []) callback(event);
+      },
+    };
+  }
+  const count = element();
+  const play = element();
+  const next = element();
+  const slides = [element({ img: {} }), element({ img: {} })];
+  const gallery = element({
+    ".slideshow-track": element(),
+    ".slideshow-viewport": element(),
+    ".slide-count": count,
+    ".slide-state": element(),
+    ".slideshow-controls": element(),
+    "[data-play]": play,
+    "[data-previous]": element(),
+    "[data-next]": next,
+  });
+  gallery.setAttribute("aria-label", "Gallery 실제 화면");
+  gallery.querySelectorAll = () => slides;
+  const motion = element();
+  motion.matches = true;
+  let advance = null;
+  runInNewContext(source, {
+    document: { querySelectorAll: () => [gallery], addEventListener() {}, hidden: false },
+    matchMedia: () => motion,
+    IntersectionObserver: class {
+      constructor(callback) { this.callback = callback; }
+      observe() { this.callback([{ isIntersecting: true, intersectionRatio: 1 }]); }
+    },
+    setInterval(callback) { advance = callback; return 1; },
+    clearInterval() { advance = null; },
+    queueMicrotask,
+  });
+  assert.equal(advance, null, "Reduced motion must not schedule automatic changes");
+  assert.equal(play.getAttribute("aria-pressed"), "true");
+  next.dispatch("click");
+  assert.equal(count.textContent, "02 / 02", "Manual navigation remains available");
+  assert.equal(advance, null);
+  play.dispatch("click");
+  assert.equal(typeof advance, "function", "Explicit playback can opt into motion");
+  advance();
+  assert.equal(count.textContent, "01 / 02");
+  play.dispatch("click");
+  motion.matches = false;
+  motion.dispatch("change", { matches: false });
+  assert.equal(advance, null, "User pause survives preference changes");
+  play.dispatch("click");
+  motion.matches = true;
+  motion.dispatch("change", { matches: true });
+  assert.equal(advance, null, "Enabling reduced motion pauses existing playback");
+  assert.equal(gallery.dataset.playing, "false");
+});
 
 test("the initial HTML contains the identity, every project and navigation", () => {
   assert.equal(response.status, 200);

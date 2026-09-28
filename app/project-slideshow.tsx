@@ -52,8 +52,8 @@ export function ProjectSlideshow({
                       .join(", ")}
                     sizes={
                       presentation === "feature"
-                        ? "(max-width: 759px) calc(100vw - 68px), 650px"
-                        : "150px"
+                        ? "(max-width: 600px) calc(100vw - 78px), (max-width: 850px) calc(100vw - 128px), 800px"
+                        : "(max-width: 600px) 220px, 240px"
                     }
                   />
                   <Image
@@ -74,7 +74,7 @@ export function ProjectSlideshow({
               <p className="slide-caption">
                 {screen.url ? (
                   <a href={screen.url}>
-                    {screen.label} <span aria-hidden="true">↗</span>
+                    {screen.label} <span aria-hidden="true" className="arrow" />
                   </a>
                 ) : (
                   (screen.label ?? screen.alt.split(" — ")[1])
@@ -101,7 +101,7 @@ export function ProjectSlideshow({
             aria-label={`${title} 이전 화면`}
             aria-controls={`${id}-slides`}
           >
-            <span aria-hidden="true">←</span>
+            <span aria-hidden="true" className="control-arrow control-arrow--previous" />
           </button>
           <button
             type="button"
@@ -109,7 +109,7 @@ export function ProjectSlideshow({
             aria-label={`${title} 자동 넘기기 일시정지`}
             aria-controls={`${id}-slides`}
           >
-            <span aria-hidden="true">Ⅱ</span>
+            <span aria-hidden="true" className="control-play" />
           </button>
           <button
             type="button"
@@ -117,7 +117,7 @@ export function ProjectSlideshow({
             aria-label={`${title} 다음 화면`}
             aria-controls={`${id}-slides`}
           >
-            <span aria-hidden="true">→</span>
+            <span aria-hidden="true" className="control-arrow" />
           </button>
         </div>
       </div>

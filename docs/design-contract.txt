@@ -1,0 +1,9 @@
+Purpose: Instagram @hohyeon.dev companion maker hub, not a sales or hiring landing page.
+Identity: Hohyeon | Builder. I build things.
+Primary action: Open one of three verified projects. Instagram is a secondary connection.
+Direction: Quiet editorial maker catalogue. Warm paper, charcoal ink, restrained green.
+Typography: Locally hosted Pretendard, high contrast, Korean-first readable copy.
+Composition: Compact introduction; wide web preview; differentiated Android projects; secondary biography; Instagram closing.
+Evidence: Actual project screenshots and official icon, no invented products or claims.
+Interaction: Static HTML first; native galleries after export; keyboard, touch, reduced-motion and no-script fallback.
+Responsive: Project intent visible early on phones; no horizontal page overflow.

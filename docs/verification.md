@@ -1,62 +1,61 @@
-# Verification — 2026-09-26
+# Verification — 2026-09-28
 
-Final compact layout tested as a static export on Windows at http://localhost:3001. No production deployment was performed.
+The Instagram companion redesign was verified from the actual repository as a local production static export at http://localhost:4178. No production deployment was performed.
 
-## Layout and content
+## Content and design
 
-- Desktop: the large learning/notes preview sits beside the community icon and mobile lotto preview. At 1440 px, every project title is above y=685; all three previews are visible within a 900 px-high viewport.
-- Page height at 1440 px: 1105 px, down from the preceding 2971 px design (approximately 63% shorter).
-- Page height at 390 px: 1687 px, down from 3214 px (approximately 48% shorter). Mobile keeps readable type and normal scrolling instead of forcing a fixed-height screen.
-- Removed repeated introductory, notes and contact paragraphs. Descriptions state actual functions. Work remains the primary content; career details are collapsed.
-- Meokko shows learning, development notes and home. Lotto shows eight mobile images only. Community uses its official icon.
-- Both galleries advance automatically every 5 seconds, including while the pointer is over them. A thin progress line shows timing. Previous/next, pause/resume, full-image links and touch swipe are available.
-- Keyboard focus pauses rotation; explicit play resumes it. Reduced motion starts paused. Timers stop outside the viewport and in hidden tabs.
+- The confirmed identity, Hohyeon | Builder / I build things., connects this site to Instagram. This is a maker hub, not an agency sales or hiring page.
+- Three verified projects use real web captures and the official community app icon. No invented products, testimonials, download counts or publishing schedules.
+- Direct project destinations are primary. Instagram is secondary; email and closed career history are supplementary.
+- Desktop, 390 px and 320 px screenshots were manually reviewed. Independent finish review approved the final removal of redundant English eyebrows and decorative project ordinals, plus the more readable title tracking.
+- Pretendard is served locally. Captured product interfaces may depict older releases.
 
-## Implementation
+## Final checks
 
-- Next.js exports HTML and assets into `out/`. Production Nginx serves files with no Node.js runtime, SSR, API calls or runtime image processing.
-- React hydration and RSC payloads are removed; only the small native slideshow script executes. JSON-LD stays present.
-- Local subsetted Pretendard font; responsive WebP; inlined CSS; precompressed text assets; immutable caching of hashed assets.
+- Production build, TypeScript, lint and git whitespace checks passed.
+- 16 integration tests passed: content and anchors, metadata/schema, links, image assets, 404, static runtime, local font/cache budgets, export-only gallery injection and reduced-motion behavior.
+- Browser widths 320, 360, 375, 390, 430, 768, 1024, 1440 and 1920 px: no document overflow.
+- All 11 gallery images loaded. Previous/next wrapping, inert inactive slides, explicit play/pause, timed playback, keyboard pause, live reduced-motion changes and an emulated touch swipe passed.
+- Skip link and native career disclosure work with the keyboard.
+- Without JavaScript, all content and 11 full-image links remain available and galleries scroll horizontally without page overflow.
+- Axe WCAG 2 / 2.1 A/AA: zero automated violations at 390 and 1440 px. This is not a full WCAG conformance certification.
+- No page or console errors.
 
-## Checks
+Evidence: [browser report](qa/redesign-browser-report.json), [desktop](qa/redesign-1440.png), [mobile](qa/redesign-390.png), [narrow mobile](qa/redesign-320.png).
 
-- Build, lint and TypeScript passed, with zero lint warnings.
-- 11 integration tests passed: content/navigation, metadata/schema, project links, robots/sitemap, sharing PNGs, 404, static-runtime contract, mobile-only screenshots, image links, gzip/ETag and font caching.
-- Chromium at 320, 360, 375, 390, 430, 768, 1024, 1440 and 1920 px: no page overflow or page/console errors; active images loaded; CLS 0 in viewport checks.
-- axe WCAG 2/2.1/2.2 A/AA: zero automated violations in all nine viewports and with experience expanded. This does not establish full WCAG conformance.
-- All 11 gallery images loaded when navigated; next/previous wrapping, 5-second autoplay under the pointer, pause/resume and reduced-motion behavior passed.
-- Emulated mobile touch swipe changed the active slide without opening the image link accidentally.
-- Skip link, keyboard-operated details, and no-JavaScript content/native gallery scrolling passed. Visible interactive targets had at least 44 px height.
-- Desktop 1440 px and mobile 390 px final screenshots were visually reviewed; 320 px was also captured.
+## Runtime and payload
 
-[Browser measurements](qa/browser-report.json). Browser/axe/Lighthouse dependencies are in a temporary QA directory, outside production dependencies.
+- The native gallery script is injected after React hydration scripts are removed from the static export. Development loads the same script after hydration, so automatic playback is available there too.
+- Homepage with inline CSS: 40,229 bytes; 9,558 bytes gzip.
+- Native gallery script: 3,990 bytes. No production framework runtime.
+- Local subsetted Pretendard: 57,396 bytes.
+- Responsive WebP, gzip and immutable hashed-asset caching are retained.
 
-## Performance
+## Final local Lighthouse
 
-| Local lab run | Performance | Accessibility | Best practices | SEO | LCP | CLS | TBT |
+| Local lab | Performance | Accessibility | Best practices | SEO | LCP | CLS | TBT |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| Mobile | 99 | 100 | 100 | 100 | 1.7 s | 0 | 70 ms |
+| Mobile | 100 | 100 | 100 | 100 | 1.4 s | 0 | 30 ms |
 | Desktop | 100 | 100 | 100 | 100 | 0.4 s | 0 | 0 ms |
 
-See [Lighthouse summary](qa/lighthouse-summary.json) for local mobile/desktop lab results. These are technical measurements, not design ratings or field Core Web Vitals. TBT is not INP. No production/CDN latency claim is made.
+[Measured summary](qa/redesign-lighthouse-summary.json). These are local synthetic measurements, not design ratings, production latency or field Core Web Vitals. TBT is not INP.
+
+Older qa/browser-report.json and qa/lighthouse-summary.json describe the pre-redesign layout from 2026-09-26.
 
 ## Reproduce
 
-```bash
+```sh
 npm ci
-npm run lint
-npm run typecheck
 npm run build
-PORT=3001 npm start
-# Separate terminal
-TEST_BASE_URL=http://localhost:3001 npm test
+npm run typecheck
+npm run lint
+PORT=4178 npm start
+# In another terminal:
+TEST_BASE_URL=http://localhost:4178 npm test
 ```
 
-PowerShell uses `$env:PORT` and `$env:TEST_BASE_URL`. CI also builds the Nginx image and runs the same integration tests against it.
+The optional browser audit used local Playwright/Chromium and axe, outside production dependencies.
 
-## Deployment verification limit
+## Verification boundaries
 
-The earlier Nginx configuration passed a local syntax check. Automatic approval review blocked starting the downloaded Nginx executable in the background; Docker is unavailable locally. The final Linux container runtime remains unverified here, with execution checks added to CI. CI was not triggered in this session.
-
-Physical Instagram in-app browsing, assistive-technology reading and post-deployment sharing caches remain device/deployment checks. Store screenshots are genuine published assets and may show an older release. Existing employment facts were retained without independent verification.
-
+No live deployment, CI trigger or Docker/Nginx container run in this turn. Physical Instagram in-app browsing, assistive-technology reading and deployed social-sharing caches remain device/deployment checks. Employment dates were preserved, not independently verified.
