@@ -15,7 +15,7 @@ People arriving from the Instagram profile link, especially on phones.
 Retain the confirmed identity: "Hohyeon | Builder" and "I build things." The user makes web, apps, embedded projects and emoticons. Only verified projects receive project entries; broader interests belong in the biography.
 
 ## Brand Commitments
-The user requested Pretendard, inclusion of meokko.com and a comprehensive redesign. Quiet, personal, product-first presentation. Evidence: user messages and the previous "인스타 링크 분석" task; public Instagram profile metadata. Do not imply access to Instagram posts.
+The user requested Pretendard, inclusion of meokko.com and a comprehensive redesign, explicitly delegating design judgment. Direct, personal, product-first presentation. Evidence: user messages and the previous "인스타 링크 분석" task; public Instagram profile metadata. Do not imply access to Instagram posts.
 
 ## Capabilities and Constraints
 - Three verified projects: 머꼬 (development notes and runnable coding lessons), 올인원 커뮤니티 (Android community reader), 응답하라 로또 (number generation, saved numbers, results and statistics).

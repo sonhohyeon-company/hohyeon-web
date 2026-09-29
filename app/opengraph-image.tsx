@@ -1,4 +1,6 @@
 import { ImageResponse } from "next/og";
+import { readFile } from "node:fs/promises";
+import { join } from "node:path";
 
 export const dynamic = "force-static";
 
@@ -7,7 +9,8 @@ export const alt =
 export const size = { width: 1200, height: 630 };
 export const contentType = "image/png";
 
-export default function OpenGraphImage() {
+export default async function OpenGraphImage() {
+  const font = await readFile(join(process.cwd(), "app/fonts/pretendard-social.woff"));
   return new ImageResponse(
     <div
       style={{
@@ -17,9 +20,10 @@ export default function OpenGraphImage() {
         width: "100%",
         height: "100%",
         padding: "64px 76px",
-        background: "#f8f7f4",
-        color: "#252722",
-        fontFamily: "sans-serif",
+        background: "#f5f7fb",
+        color: "#18202f",
+        fontFamily: "Pretendard",
+        fontWeight: 600,
       }}
     >
       <div
@@ -33,17 +37,17 @@ export default function OpenGraphImage() {
         <span>@hohyeon.dev</span>
       </div>
       <div style={{ display: "flex", flexDirection: "column" }}>
-        <div style={{ display: "flex", fontSize: 100, letterSpacing: -6 }}>
-          I build things<span style={{ color: "#305b37" }}>.</span>
+        <div style={{ display: "flex", fontSize: 96, letterSpacing: -3 }}>
+          I build things<span style={{ color: "#284ddd" }}>.</span>
         </div>
-        <div style={{ fontSize: 28, marginTop: 24, color: "#62665e" }}>
-          Web, apps, and things I’ve made.
+        <div style={{ fontSize: 28, marginTop: 24, color: "#586477" }}>
+          웹과 앱, 그리고 만들어 보고 싶은 것들.
         </div>
       </div>
       <div
         style={{
           display: "flex",
-          borderTop: "1px solid #d8dcd2",
+          borderTop: "1px solid #d8dfe9",
           paddingTop: 24,
           fontSize: 24,
         }}
@@ -51,6 +55,6 @@ export default function OpenGraphImage() {
         hohyeon.dev
       </div>
     </div>,
-    size,
+    { ...size, fonts: [{ name: "Pretendard", data: font, weight: 600, style: "normal" }] },
   );
 }

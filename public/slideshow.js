@@ -1,5 +1,6 @@
 // Native enhancement for an otherwise static document. No framework or requests.
 document.querySelectorAll("[data-slideshow]").forEach((root) => {
+  if (root.dataset.ready) return;
   const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)");
   const track = root.querySelector(".slideshow-track");
   const viewport = root.querySelector(".slideshow-viewport");
@@ -85,7 +86,10 @@ document.querySelectorAll("[data-slideshow]").forEach((root) => {
   viewport.addEventListener(
     "touchstart",
     (event) => {
-      touchStart = event.touches[0].clientX;
+      touchStart = {
+        x: event.touches[0].clientX,
+        y: event.touches[0].clientY,
+      };
       swiped = false;
     },
     { passive: true },
@@ -93,16 +97,21 @@ document.querySelectorAll("[data-slideshow]").forEach((root) => {
   viewport.addEventListener(
     "touchend",
     (event) => {
-      const distance =
-        touchStart === null ? 0 : event.changedTouches[0].clientX - touchStart;
-      if (Math.abs(distance) > 40) {
-        step(distance < 0 ? 1 : -1);
+      const touch = event.changedTouches[0];
+      const x = touchStart === null ? 0 : touch.clientX - touchStart.x;
+      const y = touchStart === null ? 0 : touch.clientY - touchStart.y;
+      if (Math.abs(x) > 40 && Math.abs(x) > Math.abs(y)) {
+        step(x < 0 ? 1 : -1);
         swiped = true;
       }
       touchStart = null;
     },
     { passive: true },
   );
+  viewport.addEventListener("touchcancel", () => {
+    touchStart = null;
+    swiped = false;
+  });
   viewport.addEventListener(
     "click",
     (event) => {

@@ -4,6 +4,7 @@
 /.pnpm-store
 /tsconfig.tsbuildinfo
 /app/fonts/pretendard-subset.woff2
+/app/fonts/pretendard-social.woff
 .DS_Store
 npm-debug.log*
 

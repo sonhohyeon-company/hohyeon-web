@@ -1,0 +1,344 @@
+{
+  "screens": [
+    {
+      "width": 320,
+      "scheme": "light",
+      "file": "/Users/i/Desktop/git/hohyeon-dev/docs/qa/launchpad-320-light.png",
+      "a11y": [],
+      "overflow": false,
+      "height": 3045,
+      "links": [
+        {
+          "label": "머꼬\n개발 노트와 코딩 강좌",
+          "bottom": 370.34375
+        },
+        {
+          "label": "올인원 커뮤니티\n여러 커뮤니티를 한 앱에서",
+          "bottom": 448.34375
+        },
+        {
+          "label": "응답하라 로또\n번호 생성부터 당첨 확인까지",
+          "bottom": 526.34375
+        }
+      ],
+      "brokenImages": []
+    },
+    {
+      "width": 390,
+      "scheme": "light",
+      "file": "/Users/i/Desktop/git/hohyeon-dev/docs/qa/launchpad-390-light.png",
+      "a11y": [],
+      "overflow": false,
+      "height": 3067,
+      "links": [
+        {
+          "label": "머꼬\n개발 노트와 코딩 강좌\nWeb",
+          "bottom": 381.84375
+        },
+        {
+          "label": "올인원 커뮤니티\n여러 커뮤니티를 한 앱에서\nAndroid",
+          "bottom": 459.84375
+        },
+        {
+          "label": "응답하라 로또\n번호 생성부터 당첨 확인까지\nAndroid",
+          "bottom": 537.84375
+        }
+      ],
+      "brokenImages": []
+    },
+    {
+      "width": 768,
+      "scheme": "light",
+      "file": "/Users/i/Desktop/git/hohyeon-dev/docs/qa/launchpad-768-light.png",
+      "a11y": [],
+      "overflow": false,
+      "height": 2759,
+      "links": [
+        {
+          "label": "머꼬\n개발 노트와 코딩 강좌",
+          "bottom": 251.09375
+        },
+        {
+          "label": "올인원 커뮤니티\n여러 커뮤니티를 한 앱에서",
+          "bottom": 345.09375
+        },
+        {
+          "label": "응답하라 로또\n번호 생성부터 당첨 확인까지",
+          "bottom": 439.09375
+        }
+      ],
+      "brokenImages": []
+    },
+    {
+      "width": 1024,
+      "scheme": "light",
+      "file": "/Users/i/Desktop/git/hohyeon-dev/docs/qa/launchpad-1024-light.png",
+      "a11y": [],
+      "overflow": false,
+      "height": 2068,
+      "links": [
+        {
+          "label": "머꼬\n개발 노트와 코딩 강좌",
+          "bottom": 271.09375
+        },
+        {
+          "label": "올인원 커뮤니티\n여러 커뮤니티를 한 앱에서",
+          "bottom": 365.09375
+        },
+        {
+          "label": "응답하라 로또\n번호 생성부터 당첨 확인까지",
+          "bottom": 459.09375
+        }
+      ],
+      "brokenImages": []
+    },
+    {
+      "width": 1440,
+      "scheme": "light",
+      "file": "/Users/i/Desktop/git/hohyeon-dev/docs/qa/launchpad-1440-light.png",
+      "a11y": [],
+      "overflow": false,
+      "height": 2224,
+      "links": [
+        {
+          "label": "머꼬\n개발 노트와 코딩 강좌\nWeb",
+          "bottom": 271.09375
+        },
+        {
+          "label": "올인원 커뮤니티\n여러 커뮤니티를 한 앱에서\nAndroid",
+          "bottom": 365.09375
+        },
+        {
+          "label": "응답하라 로또\n번호 생성부터 당첨 확인까지\nAndroid",
+          "bottom": 459.09375
+        }
+      ],
+      "brokenImages": []
+    },
+    {
+      "width": 390,
+      "scheme": "dark",
+      "file": "/Users/i/Desktop/git/hohyeon-dev/docs/qa/launchpad-390-dark.png",
+      "a11y": [],
+      "overflow": false,
+      "height": 3067,
+      "links": [
+        {
+          "label": "머꼬\n개발 노트와 코딩 강좌\nWeb",
+          "bottom": 381.84375
+        },
+        {
+          "label": "올인원 커뮤니티\n여러 커뮤니티를 한 앱에서\nAndroid",
+          "bottom": 459.84375
+        },
+        {
+          "label": "응답하라 로또\n번호 생성부터 당첨 확인까지\nAndroid",
+          "bottom": 537.84375
+        }
+      ],
+      "brokenImages": []
+    },
+    {
+      "width": 1440,
+      "scheme": "dark",
+      "file": "/Users/i/Desktop/git/hohyeon-dev/docs/qa/launchpad-1440-dark.png",
+      "a11y": [],
+      "overflow": false,
+      "height": 2224,
+      "links": [
+        {
+          "label": "머꼬\n개발 노트와 코딩 강좌\nWeb",
+          "bottom": 271.09375
+        },
+        {
+          "label": "올인원 커뮤니티\n여러 커뮤니티를 한 앱에서\nAndroid",
+          "bottom": 365.09375
+        },
+        {
+          "label": "응답하라 로또\n번호 생성부터 당첨 확인까지\nAndroid",
+          "bottom": 459.09375
+        }
+      ],
+      "brokenImages": []
+    }
+  ],
+  "playback": [
+    {
+      "engine": "chromium",
+      "port": 4178,
+      "width": 1440,
+      "autoplay": [
+        {
+          "selector": ".slideshow--feature",
+          "before": "01 / 03",
+          "after": "02 / 03"
+        },
+        {
+          "selector": ".slideshow--screens",
+          "before": "01 / 08",
+          "after": "02 / 08"
+        }
+      ],
+      "errors": [],
+      "pause": true,
+      "resume": true,
+      "keyboard": true,
+      "reducedMotion": true
+    },
+    {
+      "engine": "chromium",
+      "port": 4178,
+      "width": 390,
+      "autoplay": [
+        {
+          "selector": ".slideshow--feature",
+          "before": "01 / 03",
+          "after": "02 / 03"
+        },
+        {
+          "selector": ".slideshow--screens",
+          "before": "01 / 08",
+          "after": "02 / 08"
+        }
+      ],
+      "errors": [],
+      "pause": true,
+      "resume": true,
+      "keyboard": true,
+      "reducedMotion": true
+    },
+    {
+      "engine": "webkit",
+      "port": 4178,
+      "width": 390,
+      "autoplay": [
+        {
+          "selector": ".slideshow--feature",
+          "before": "01 / 03",
+          "after": "02 / 03"
+        },
+        {
+          "selector": ".slideshow--screens",
+          "before": "01 / 08",
+          "after": "02 / 08"
+        }
+      ],
+      "errors": [],
+      "pause": true,
+      "resume": true,
+      "keyboard": true,
+      "reducedMotion": true
+    },
+    {
+      "engine": "webkit",
+      "port": 4178,
+      "width": 1440,
+      "autoplay": [
+        {
+          "selector": ".slideshow--feature",
+          "before": "01 / 03",
+          "after": "02 / 03"
+        },
+        {
+          "selector": ".slideshow--screens",
+          "before": "01 / 08",
+          "after": "02 / 08"
+        }
+      ],
+      "errors": [],
+      "pause": true,
+      "resume": true,
+      "keyboard": true,
+      "reducedMotion": true
+    },
+    {
+      "engine": "chromium",
+      "port": 3000,
+      "width": 1440,
+      "autoplay": [
+        {
+          "selector": ".slideshow--feature",
+          "before": "01 / 03",
+          "after": "02 / 03"
+        },
+        {
+          "selector": ".slideshow--screens",
+          "before": "01 / 08",
+          "after": "02 / 08"
+        }
+      ],
+      "errors": [],
+      "pause": true,
+      "resume": true,
+      "keyboard": true,
+      "reducedMotion": true
+    },
+    {
+      "engine": "chromium",
+      "port": 3000,
+      "width": 390,
+      "autoplay": [
+        {
+          "selector": ".slideshow--feature",
+          "before": "01 / 03",
+          "after": "02 / 03"
+        },
+        {
+          "selector": ".slideshow--screens",
+          "before": "01 / 08",
+          "after": "02 / 08"
+        }
+      ],
+      "errors": [],
+      "pause": true,
+      "resume": true,
+      "keyboard": true,
+      "reducedMotion": true
+    },
+    {
+      "engine": "webkit",
+      "port": 3000,
+      "width": 390,
+      "autoplay": [
+        {
+          "selector": ".slideshow--feature",
+          "before": "01 / 03",
+          "after": "02 / 03"
+        },
+        {
+          "selector": ".slideshow--screens",
+          "before": "01 / 08",
+          "after": "02 / 08"
+        }
+      ],
+      "errors": [],
+      "pause": true,
+      "resume": true,
+      "keyboard": true,
+      "reducedMotion": true
+    },
+    {
+      "engine": "webkit",
+      "port": 3000,
+      "width": 1440,
+      "autoplay": [
+        {
+          "selector": ".slideshow--feature",
+          "before": "01 / 03",
+          "after": "02 / 03"
+        },
+        {
+          "selector": ".slideshow--screens",
+          "before": "01 / 08",
+          "after": "02 / 08"
+        }
+      ],
+      "errors": [],
+      "pause": true,
+      "resume": true,
+      "keyboard": true,
+      "reducedMotion": true
+    }
+  ],
+  "errors": []
+}

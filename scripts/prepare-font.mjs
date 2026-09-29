@@ -31,6 +31,17 @@ const font = await subsetFont(
 );
 await mkdir(path.join(root, "app/fonts"), { recursive: true });
 await writeFile(path.join(root, "app/fonts/pretendard-subset.woff2"), font);
+// Satori supports static WOFF, not WOFF2; social cards use the same typeface.
+const socialFont = await subsetFont(
+  await readFile(path.join(root, "assets/fonts/PretendardVariable.woff2")),
+  characters,
+  {
+    targetFormat: "woff",
+    variationAxes: { wght: 600 },
+    preserveNameIds: [0, 13, 14],
+  },
+);
+await writeFile(path.join(root, "app/fonts/pretendard-social.woff"), socialFont);
 console.log(
   `Local variable font: ${characters.length} characters, ${(font.length / 1024).toFixed(1)} KiB.`,
 );

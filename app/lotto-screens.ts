@@ -18,42 +18,42 @@ import small08 from "../public/images/lotto-08-320.webp";
 export const lottoScreens = [
   {
     src: screen01,
-    alt: "응답하라 로또 — 회차별 당첨 번호",
+    alt: "응답하라 로또: 회차별 당첨 번호",
     sources: [small01, screen01],
   },
   {
     src: screen02,
-    alt: "응답하라 로또 — 저장한 번호 확인",
+    alt: "응답하라 로또: 저장한 번호 확인",
     sources: [small02, screen02],
   },
   {
     src: screen03,
-    alt: "응답하라 로또 — 회차별 통계 그래프",
+    alt: "응답하라 로또: 회차별 통계 그래프",
     sources: [small03, screen03],
   },
   {
     src: screen04,
-    alt: "응답하라 로또 — 소수 분포 통계",
+    alt: "응답하라 로또: 소수 분포 통계",
     sources: [small04, screen04],
   },
   {
     src: screen05,
-    alt: "응답하라 로또 — 회차별 당첨 정보",
+    alt: "응답하라 로또: 회차별 당첨 정보",
     sources: [small05, screen05],
   },
   {
     src: screen06,
-    alt: "응답하라 로또 — 번호 조합 분석",
+    alt: "응답하라 로또: 번호 조합 분석",
     sources: [small06, screen06],
   },
   {
     src: screen07,
-    alt: "응답하라 로또 — 번호 생성 조건 설정",
+    alt: "응답하라 로또: 번호 생성 조건 설정",
     sources: [small07, screen07],
   },
   {
     src: screen08,
-    alt: "응답하라 로또 — QR 코드 스캔",
+    alt: "응답하라 로또: QR 코드 스캔",
     sources: [small08, screen08],
   },
 ] as const;

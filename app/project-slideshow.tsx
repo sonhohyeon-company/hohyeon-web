@@ -42,7 +42,7 @@ export function ProjectSlideshow({
                 href={screen.src.src}
                 target="_blank"
                 rel="noreferrer"
-                aria-label={`${screen.alt} — 큰 이미지 새 탭으로 열기`}
+                aria-label={`${screen.alt} / 큰 이미지 새 탭으로 열기`}
               >
                 <picture>
                   <source
@@ -52,8 +52,8 @@ export function ProjectSlideshow({
                       .join(", ")}
                     sizes={
                       presentation === "feature"
-                        ? "(max-width: 600px) calc(100vw - 78px), (max-width: 850px) calc(100vw - 128px), 800px"
-                        : "(max-width: 600px) 220px, 240px"
+                        ? "(max-width: 600px) calc(100vw - 76px), (max-width: 800px) calc(100vw - 120px), 700px"
+                        : "(max-width: 600px) 180px, 210px"
                     }
                   />
                   <Image
@@ -77,7 +77,7 @@ export function ProjectSlideshow({
                     {screen.label} <span aria-hidden="true" className="arrow" />
                   </a>
                 ) : (
-                  (screen.label ?? screen.alt.split(" — ")[1])
+                  (screen.label ?? screen.alt.split(": ")[1])
                 )}
               </p>
             </div>

@@ -138,6 +138,36 @@ test("native gallery honors reduced motion and allows explicit playback", async 
   motion.dispatch("change", { matches: true });
   assert.equal(advance, null, "Enabling reduced motion pauses existing playback");
   assert.equal(gallery.dataset.playing, "false");
+  const viewport = gallery.querySelector(".slideshow-viewport");
+  const position = count.textContent;
+  viewport.dispatch("touchstart", { touches: [{ clientX: 200, clientY: 200 }] });
+  viewport.dispatch("touchend", { changedTouches: [{ clientX: 120, clientY: 40 }] });
+  assert.equal(count.textContent, position, "Vertical scrolling must not change slides");
+  viewport.dispatch("touchstart", { touches: [{ clientX: 200, clientY: 200 }] });
+  viewport.dispatch("touchend", { changedTouches: [{ clientX: 100, clientY: 190 }] });
+  assert.notEqual(count.textContent, position, "Horizontal swipes change slides");
+  let clickPrevented = false;
+  viewport.dispatch("click", { preventDefault() { clickPrevented = true; } });
+  assert.equal(clickPrevented, true, "Swiping must not accidentally open the image");
+  const afterSwipe = count.textContent;
+  viewport.dispatch("touchstart", { touches: [{ clientX: 200, clientY: 200 }] });
+  viewport.dispatch("touchcancel");
+  viewport.dispatch("touchend", { changedTouches: [{ clientX: 100, clientY: 200 }] });
+  assert.equal(count.textContent, afterSwipe, "Cancelled touches cannot advance");
+});
+
+test("the first section offers all three direct project destinations", () => {
+  const directory = nodes.find(
+    (node) => node.tagName === "nav" && attr(node, "aria-label") === "프로젝트 바로가기",
+  );
+  assert.ok(directory);
+  const destinations = directory.childNodes
+    .filter((node) => node.tagName === "a")
+    .map((node) => attr(node, "href"));
+  assert.equal(destinations.length, 3);
+  assert.ok(destinations.includes("https://meokko.com"));
+  assert.ok(destinations.some((url) => url.includes("com.ic.allinonecommuity")));
+  assert.ok(destinations.some((url) => url.includes("com.ranpicklotto")));
 });
 
 test("the initial HTML contains the identity, every project and navigation", () => {

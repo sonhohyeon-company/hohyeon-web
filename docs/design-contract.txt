@@ -1,9 +1,6 @@
-Purpose: Instagram @hohyeon.dev companion maker hub, not a sales or hiring landing page.
-Identity: Hohyeon | Builder. I build things.
-Primary action: Open one of three verified projects. Instagram is a secondary connection.
-Direction: Quiet editorial maker catalogue. Warm paper, charcoal ink, restrained green.
-Typography: Locally hosted Pretendard, high contrast, Korean-first readable copy.
-Composition: Compact introduction; wide web preview; differentiated Android projects; secondary biography; Instagram closing.
-Evidence: Actual project screenshots and official icon, no invented products or claims.
-Interaction: Static HTML first; native galleries after export; keyboard, touch, reduced-motion and no-script fallback.
-Responsive: Project intent visible early on phones; no horizontal page overflow.
+THESIS: A maker's launchpad: recognize Hohyeon and open a real project immediately, not a hiring portfolio.
+OWN-WORLD: Locally served Pretendard, cool mist, blue ink, open directory rows, generous rounded product stages. One coherent light or dark system.
+STORY: Meet the builder, choose among three real services, see working screens, then connect on Instagram. Career stays collapsed.
+FIRST VIEWPORT: Two-line identity at left, three direct project destinations at right; a compact single-line mobile title puts all three links before the showcase. Real web preview leads the product section.
+FORM: Personal app launcher, grounded candidate 3; seed d85c6feb. Signature behavior: native five-second gallery playback across mobile and desktop with explicit pause, keyboard and reduced-motion support. User delegated design judgment; code-led using verified assets.
+FINISH: unreviewed and undocumented is unfinished; this build ends with the finish review, the verdict, DESIGN.md, and every shipping raster carrying its provenance

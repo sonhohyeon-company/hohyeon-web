@@ -1,46 +1,43 @@
-# Verification — 2026-09-28
+# Verification: 2026-09-29 launchpad redesign
 
-The Instagram companion redesign was verified from the actual repository as a local production static export at http://localhost:4178. No production deployment was performed.
+Verified from the actual repository as a local static production export at http://localhost:4178 and Next development at http://localhost:3000. No deployment was performed.
 
-## Content and design
+## What changed
 
-- The confirmed identity, Hohyeon | Builder / I build things., connects this site to Instagram. This is a maker hub, not an agency sales or hiring page.
-- Three verified projects use real web captures and the official community app icon. No invented products, testimonials, download counts or publishing schedules.
-- Direct project destinations are primary. Instagram is secondary; email and closed career history are supplementary.
-- Desktop, 390 px and 320 px screenshots were manually reviewed. Independent finish review approved the final removal of redundant English eyebrows and decorative project ordinals, plus the more readable title tracking.
-- Pretendard is served locally. Captured product interfaces may depict older releases.
+- Instagram companion maker hub, not a hiring or agency page. Pretendard, verified projects, production URLs and existing deep-link anchors retained.
+- New project directory puts all three direct destinations near the top. At 390 px, all three links end within the first 538 px of the document; at 320 px, within 527 px.
+- Cool light/dark palette, redesigned product presentations, clearer service descriptions, compact biography and a clearly labeled Instagram connection. Career stays collapsed.
+- Real product screens retained without fabricating app interfaces. Screenshots may show older app releases.
+- Open Graph, Twitter and favicon use the new blue palette and a build-time static Pretendard subset.
+- Native touch navigation now distinguishes a horizontal swipe from vertical page scrolling; cancelled touches do not change slides, and swiping does not open the image accidentally.
 
-## Final checks
+## Current checks
 
 - Production build, TypeScript, lint and git whitespace checks passed.
-- 16 integration tests passed: content and anchors, metadata/schema, links, image assets, 404, static runtime, local font/cache budgets, export-only gallery injection and reduced-motion behavior.
-- Browser widths 320, 360, 375, 390, 430, 768, 1024, 1440 and 1920 px: no document overflow.
-- All 11 gallery images loaded. Previous/next wrapping, inert inactive slides, explicit play/pause, timed playback, keyboard pause, live reduced-motion changes and an emulated touch swipe passed.
-- Skip link and native career disclosure work with the keyboard.
-- Without JavaScript, all content and 11 full-image links remain available and galleries scroll horizontally without page overflow.
-- Axe WCAG 2 / 2.1 A/AA: zero automated violations at 390 and 1440 px. This is not a full WCAG conformance certification.
-- No page or console errors.
+- 17 integration tests passed, including the three direct destinations, metadata/schema, source assets, static export, caching/font budgets, playback preferences, and touch regression cases.
+- Browser screenshots: 320, 390, 768, 1024 and 1440 px light; 390 and 1440 px dark. No document overflow or broken images.
+- Axe WCAG 2 / 2.1 A/AA: zero automated violations across those seven configurations. Not a full accessibility certification.
+- Eight playback combinations passed: Chromium/WebKit × 390/1440 px × static/development. Both galleries advance after five seconds, including while hovered. Explicit pause/resume, keyboard focus pause and reduced-motion changes passed.
+- No page or console errors in the playback matrix.
+- No-JavaScript checks at 320, 390 and 1440 px: all three direct destinations and 11 full-image links remain available; galleries scroll horizontally, controls remain hidden, and the page does not overflow.
+- Social image inspected visually: correct Korean glyphs, Pretendard and blue palette.
+- Impeccable markup detector returned no findings. Independent finish review returned **ship**, with no material findings across the seven supplied screenshots, associated code and browser report. This is a scoped review, not a claim of perfection or complete accessibility certification.
 
-Evidence: [browser report](qa/redesign-browser-report.json), [desktop](qa/redesign-1440.png), [mobile](qa/redesign-390.png), [narrow mobile](qa/redesign-320.png).
+Evidence: [browser report](qa/launchpad-browser-report.json), [no-JavaScript report](qa/launchpad-no-js.json), [desktop](qa/launchpad-1440-light.png), [mobile](qa/launchpad-390-light.png), [dark mobile](qa/launchpad-390-dark.png).
 
 ## Runtime and payload
 
-- The native gallery script is injected after React hydration scripts are removed from the static export. Development loads the same script after hydration, so automatic playback is available there too.
-- Homepage with inline CSS: 40,229 bytes; 9,558 bytes gzip.
-- Native gallery script: 3,990 bytes. No production framework runtime.
-- Local subsetted Pretendard: 57,396 bytes.
-- Responsive WebP, gzip and immutable hashed-asset caching are retained.
+- Homepage with inlined CSS: 40,606 bytes; 9,713 bytes gzip.
+- Native gallery script: 4,284 bytes. Static export contains no framework hydration runtime.
+- Local variable Pretendard subset: 56,976 bytes. Social-image WOFF is used only at build time.
+- Development enhances galleries after hydration. Static export injects exactly one deferred gallery script after removing framework scripts.
 
-## Final local Lighthouse
+## Local mobile Lighthouse
 
-| Local lab | Performance | Accessibility | Best practices | SEO | LCP | CLS | TBT |
-| --- | --- | --- | --- | --- | --- | --- | --- |
-| Mobile | 100 | 100 | 100 | 100 | 1.4 s | 0 | 30 ms |
-| Desktop | 100 | 100 | 100 | 100 | 0.4 s | 0 | 0 ms |
+Performance 100; accessibility 100; best practices 100; SEO 100.
+LCP 1.6 s; CLS 0; TBT 0 ms.
 
-[Measured summary](qa/redesign-lighthouse-summary.json). These are local synthetic measurements, not design ratings, production latency or field Core Web Vitals. TBT is not INP.
-
-Older qa/browser-report.json and qa/lighthouse-summary.json describe the pre-redesign layout from 2026-09-26.
+[Measured summary](qa/launchpad-lighthouse-summary.json). Local synthetic measurements are not a design rating, real-device Instagram test or production field Core Web Vitals. TBT is not INP.
 
 ## Reproduce
 
@@ -54,8 +51,10 @@ PORT=4178 npm start
 TEST_BASE_URL=http://localhost:4178 npm test
 ```
 
-The optional browser audit used local Playwright/Chromium and axe, outside production dependencies.
+Optional browser audits use local Playwright, Chromium, WebKit and axe outside production dependencies. Browser screenshots freeze motion for stable comparison; playback is tested separately with motion enabled.
 
-## Verification boundaries
+## Boundaries and history
 
-No live deployment, CI trigger or Docker/Nginx container run in this turn. Physical Instagram in-app browsing, assistive-technology reading and deployed social-sharing caches remain device/deployment checks. Employment dates were preserved, not independently verified.
+No deployment, CI trigger or Docker/Nginx container run. Physical Instagram in-app browsing, assistive-technology reading and deployed sharing caches remain device/deployment checks. Employment dates were preserved, not independently verified.
+
+The older redesign-* QA files describe the previous warm editorial layout from 2026-09-28. browser-report.json and lighthouse-summary.json without the launchpad prefix describe earlier work, not this redesign.

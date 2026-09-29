@@ -1,11 +1,14 @@
 import { ImageResponse } from "next/og";
+import { readFile } from "node:fs/promises";
+import { join } from "node:path";
 
 export const dynamic = "force-static";
 
 export const size = { width: 64, height: 64 };
 export const contentType = "image/png";
 
-export default function Icon() {
+export default async function Icon() {
+  const font = await readFile(join(process.cwd(), "app/fonts/pretendard-social.woff"));
   return new ImageResponse(
     <div
       style={{
@@ -14,15 +17,15 @@ export default function Icon() {
         height: "100%",
         alignItems: "center",
         justifyContent: "center",
-        color: "#f7f7f2",
-        background: "#496244",
+        color: "#f5f7fb",
+        background: "#284ddd",
         fontSize: 44,
-        fontWeight: 700,
-        fontFamily: "Arial, sans-serif",
+        fontWeight: 600,
+        fontFamily: "Pretendard",
       }}
     >
       h
     </div>,
-    size,
+    { ...size, fonts: [{ name: "Pretendard", data: font, weight: 600, style: "normal" }] },
   );
 }
