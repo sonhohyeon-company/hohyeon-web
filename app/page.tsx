@@ -2,6 +2,7 @@ import Image from "next/image";
 import { ProjectSlideshow } from "./project-slideshow";
 import { things } from "./things";
 import { site } from "./site";
+import { GalleryViewer } from "./gallery-viewer";
 
 function Arrow({ down = false }: { down?: boolean }) {
   return <span aria-hidden="true" className={`arrow${down ? " arrow--down" : ""}`} />;
@@ -22,12 +23,37 @@ const projectNotes: Record<string, { summary: string; headline: string }> = {
 };
 
 export default function Home() {
+  const firstScreen = things.flatMap((thing) => thing.images ?? [])[0];
   const structuredData = {
     "@context": "https://schema.org",
     "@graph": [
       { "@type": "Person", "@id": `${site.url}/#person`, name: "손호현", alternateName: "Hohyeon Son", url: site.url, sameAs: [site.instagram] },
-      { "@type": "WebSite", "@id": `${site.url}/#website`, url: site.url, name: "Hohyeon | Builder", inLanguage: "ko", author: { "@id": `${site.url}/#person` } },
-      { "@type": "WebPage", "@id": `${site.url}/#webpage`, url: site.url, name: site.title, description: site.description, isPartOf: { "@id": `${site.url}/#website` }, about: { "@id": `${site.url}/#person` }, inLanguage: "ko" },
+      { "@type": "WebSite", "@id": `${site.url}/#website`, url: site.url, name: "hohyeon.dev", alternateName: ["Hohyeon | Builder", "손호현"], inLanguage: "ko", author: { "@id": `${site.url}/#person` } },
+      { "@type": "WebPage", "@id": `${site.url}/#webpage`, url: site.url, name: site.title, description: site.description, isPartOf: { "@id": `${site.url}/#website` }, about: { "@id": `${site.url}/#person` }, mainEntity: { "@id": `${site.url}/#projects` }, inLanguage: "ko" },
+      {
+        "@type": "ItemList",
+        "@id": `${site.url}/#projects`,
+        name: "손호현이 만든 웹과 앱",
+        numberOfItems: things.length,
+        itemListElement: things.map((thing, index) => ({
+          "@type": "ListItem",
+          position: index + 1,
+          item: { "@id": `${site.url}/#${thing.id}` },
+        })),
+      },
+      ...things.map((thing) => {
+        const cover = thing.icon ?? thing.images?.[0]?.src;
+        return {
+          "@type": thing.presentation === "feature" ? "CreativeWork" : "SoftwareApplication",
+          "@id": `${site.url}/#${thing.id}`,
+          name: thing.title,
+          description: thing.description,
+          url: thing.url,
+          creator: { "@id": `${site.url}/#person` },
+          ...(thing.presentation !== "feature" && { operatingSystem: "Android" }),
+          ...(cover && { image: new URL(cover.src, site.url).href }),
+        };
+      }),
     ],
   };
 
@@ -51,7 +77,7 @@ export default function Home() {
       <main id="main" tabIndex={-1} className="shell">
         <section className="hero" aria-labelledby="hero-title">
           <div className="hero-copy">
-            <p className="identity" lang="en">Hohyeon <span aria-hidden="true">/</span> Builder</p>
+            <p className="identity" lang="en">Hohyeon <span aria-hidden="true">|</span> Builder</p>
             <h1 id="hero-title" lang="en">I build things<span className="period">.</span></h1>
             <p className="hero-description">
               웹과 앱, 그리고 만들어 보고 싶은 것들.<br />
@@ -62,6 +88,11 @@ export default function Home() {
             <p className="directory-label">바로 써보기</p>
             {things.map((thing) => (
               <a className="directory-link" href={thing.url} key={thing.id}>
+                {thing.icon ? (
+                  <Image className="directory-icon" src={thing.icon} alt="" width={48} height={48} unoptimized />
+                ) : (
+                  <span className="directory-wordmark" aria-hidden="true">머꼬<span>?</span></span>
+                )}
                 <span className="directory-copy">
                   <strong>{thing.title}</strong>
                   <span>{projectNotes[thing.id].summary}</span>
@@ -153,6 +184,7 @@ export default function Home() {
         <p>© {new Date().getFullYear()} Hohyeon Son</p>
         <a className="text-link back-top" href="#top">맨 위로 <Arrow /></a>
       </footer>
+      {firstScreen && <GalleryViewer fallbackImage={firstScreen.src.src} />}
     </>
   );
 }

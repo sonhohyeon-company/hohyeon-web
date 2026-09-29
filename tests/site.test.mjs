@@ -71,7 +71,7 @@ test("native gallery honors reduced motion and allows explicit playback", async 
   const script = await fetch(`${base}/slideshow.js`);
   assert.equal(script.status, 200);
   const source = await script.text();
-  assert.ok(Buffer.byteLength(source) < 7000, "Native gallery exceeds its 7 KB budget");
+  assert.ok(Buffer.byteLength(source) < 10000, "Native gallery and viewer exceed their 10 KB budget");
   // Controlled browser primitives make preferences and timers deterministic
   // while executing the actual JavaScript served by the built site.
   function element(selectors = {}) {
@@ -255,7 +255,7 @@ test("robots and sitemap expose the canonical homepage", async () => {
 });
 
 test("social previews and favicon return real images", async () => {
-  for (const route of ["/opengraph-image", "/twitter-image", "/icon"]) {
+  for (const route of ["/opengraph-image", "/twitter-image", "/icon", "/apple-icon"]) {
     const image = await fetch(`${base}${route}`);
     assert.equal(image.status, 200, route);
     assert.match(image.headers.get("content-type"), /image\/png/);
@@ -276,7 +276,7 @@ test("static pages load only the native slideshow without framework hydration", 
   const script = await fetch(`${base}/slideshow.js`);
   assert.equal(script.status, 200);
   assert.match(script.headers.get("content-type"), /javascript/);
-  assert.ok((await script.arrayBuffer()).byteLength < 7000);
+  assert.ok((await script.arrayBuffer()).byteLength < 10000);
   assert.ok(!html.includes("self.__next_f"));
   assert.ok(
     !nodes.some(
@@ -374,5 +374,40 @@ test("CSS is inlined and the compact local font has immutable caching", async ()
     );
     if (node === font)
       assert.ok((await asset.arrayBuffer()).byteLength < 75000);
+  }
+});
+
+test("search metadata identifies the maker and describes only verified projects", () => {
+  assert.match(html, /<title>손호현 \| Hohyeon Builder/);
+  const graph = JSON.parse(html.match(/<script type="application\/ld\+json">(.*?)<\/script>/s)[1])["@graph"];
+  const websites = graph.filter((node) => node["@type"] === "WebSite");
+  assert.equal(websites.length, 1);
+  assert.equal(websites[0].name, "hohyeon.dev");
+  assert.ok(websites[0].alternateName.includes("Hohyeon | Builder"));
+  const list = graph.find((node) => node["@type"] === "ItemList");
+  assert.equal(list.numberOfItems, 3);
+  assert.deepEqual(list.itemListElement.map((item) => item.position), [1, 2, 3]);
+  for (const item of list.itemListElement) {
+    const work = graph.find((node) => node["@id"] === item.item["@id"]);
+    assert.ok(work.name && work.description && work.url && work.image);
+    assert.ok(work.url.startsWith("https://"));
+    assert.ok(work.image.startsWith("https://hohyeon.dev/"));
+    assert.equal(work.aggregateRating, undefined, "Never fabricate reviews for rich results");
+    assert.equal(work.offers, undefined, "Never invent pricing");
+  }
+});
+
+test("enhanced image viewer is a named native dialog with usable fallback links", () => {
+  for (const link of nodes.filter((node) => node.tagName === "a")) {
+    assert.ok(attr(link, "href"), "Every link has a real destination in initial HTML");
+  }
+  const dialog = nodes.find((node) => node.tagName === "dialog");
+  assert.equal(attr(dialog, "aria-labelledby"), "viewer-title");
+  assert.equal(attr(dialog, "open"), undefined);
+  const expandLinks = nodes.filter((node) => node.tagName === "a" && attr(node, "data-gallery-open") !== undefined);
+  assert.equal(expandLinks.length, 22);
+  for (const link of expandLinks) {
+    assert.ok(attr(link, "href").endsWith(".webp"));
+    assert.equal(attr(link, "target"), "_blank");
   }
 });

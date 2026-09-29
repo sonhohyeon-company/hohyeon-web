@@ -1,0 +1,57 @@
+{
+  "scope": "Local production export, not field Core Web Vitals or a design rating",
+  "profiles": {
+    "mobile": {
+      "url": "http://localhost:4178/",
+      "fetchTime": "2026-09-29T13:16:46.612Z",
+      "lighthouseVersion": "13.4.1",
+      "scores": {
+        "performance": 98,
+        "accessibility": 100,
+        "best-practices": 100,
+        "seo": 100,
+        "agentic-browsing": 100
+      },
+      "metrics": {
+        "largest-contentful-paint": {
+          "value": 1995.2240000000002,
+          "display": "2.0 s"
+        },
+        "cumulative-layout-shift": {
+          "value": 0,
+          "display": "0"
+        },
+        "total-blocking-time": {
+          "value": 60,
+          "display": "60 ms"
+        }
+      }
+    },
+    "desktop": {
+      "url": "http://localhost:4178/",
+      "fetchTime": "2026-09-29T13:17:09.280Z",
+      "lighthouseVersion": "13.4.1",
+      "scores": {
+        "performance": 100,
+        "accessibility": 100,
+        "best-practices": 100,
+        "seo": 100,
+        "agentic-browsing": 100
+      },
+      "metrics": {
+        "largest-contentful-paint": {
+          "value": 393.7710000000001,
+          "display": "0.4 s"
+        },
+        "cumulative-layout-shift": {
+          "value": 0.001013448909902811,
+          "display": "0.001"
+        },
+        "total-blocking-time": {
+          "value": 0,
+          "display": "0 ms"
+        }
+      }
+    }
+  }
+}

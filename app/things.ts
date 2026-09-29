@@ -4,6 +4,7 @@ import meokko from "../public/images/meokko.webp";
 import meokkoSmall from "../public/images/meokko-400.webp";
 import meokkoMedium from "../public/images/meokko-800.webp";
 import communityIcon from "../public/images/community-icon-192.webp";
+import lottoIcon from "../public/images/lotto-icon-144.webp";
 import { lottoScreens } from "./lotto-screens";
 import learn from "../public/images/meokko-learn-1280.webp";
 import learnSmall from "../public/images/meokko-learn-400.webp";
@@ -79,6 +80,7 @@ export const things: readonly Thing[] = [
     url: "https://play.google.com/store/apps/details?id=com.ranpicklotto&hl=ko",
     linkLabel: "Google Play에서 보기",
     presentation: "screens",
+    icon: lottoIcon,
     images: lottoScreens,
   },
 ];

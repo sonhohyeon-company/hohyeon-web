@@ -165,7 +165,7 @@ Spacing is encoded in component rules rather than a global spacing-token scale. 
 
 ## Elevation & Depth
 
-Depth comes from flat tonal surfaces and fine rules. Rendered components have no box shadows. A shadow variable exists in the stylesheet but is unused; it is not part of the rendered elevation vocabulary. Hovered project actions move upward slightly (2px).
+Depth comes from flat tonal surfaces and fine rules. Rendered components have no box shadows. Hovered project actions move upward slightly (2px). The image viewer uses the native top layer and a dim backdrop; it is not a persistent overlay.
 
 ## Shapes
 
@@ -177,13 +177,13 @@ Large project and social containers share the `radius` token. Actions and web-im
 
 Primary project actions use accent and accent ink, with a minimum height (48px). Secondary project actions use soft surface and reading ink; the portrait card narrows their desktop padding to fit its layout. Hover changes the fill and lifts the action; active returns it to its resting position. State transitions take (180ms).
 
-Header links and text links have a minimum height (44px). Header hover changes to accent; text-link hover also underlines. Mobile hides the header Instagram link while preserving the social destination below. Every link, button and disclosure summary has a visible accent outline (3px) offset by (4px).
+Header links and text links have a minimum height (44px). Header hover changes to accent; text-link hover also underlines. Mobile hides the header Instagram link while preserving the social destination below. Every link, button and disclosure summary has a visible accent outline (3px) offset by (4px); gallery links use inset offsets so the clipped stage cannot cut off the focus ring.
 
 ### Project directory and containers
 
-Directory rows combine a project name, short description, optional platform and outward arrow. Their desktop minimum height (94px) becomes (78px) on mobile. Hover changes the text color and adds horizontal padding (8px); touch devices suppress that padding change.
+Directory rows combine a recognizable project marker, project name, short description, optional platform and outward arrow. Official app icons and a text-based 머꼬 marker occupy (48px), reducing to (44px) below 800px. Their desktop minimum height (94px) becomes (78px) on mobile. Hover changes text color and translates only the arrow (2px); the row itself never reflows.
 
-The featured container uses panel fill and a wide web gallery. The compact container uses surface fill and the official app icon. The portrait-screen container uses surface fill and a narrow gallery. Feature labels are underlined text in a wrapping list, not interactive chips.
+The featured container uses panel fill and a wide web gallery. The compact container uses surface fill and the official app icon. The portrait-screen container uses surface fill and a narrow gallery. Feature labels are underlined text in a wrapping list, not interactive chips. Below 600px, the two Android cards omit redundant headlines and keep their explanatory text. The portrait screenshot stage is (256px) high on phones.
 
 ### Verified media and slideshow
 
@@ -192,6 +192,14 @@ Use only the actual screens and official icon documented in `public/images/SOURC
 Native enhancement advances visible galleries every (5 seconds) on desktop and mobile, with a horizontal transition (450ms, `cubic-bezier(0.22, 0.68, 0, 1)`). Previous, next and pause/resume controls have square touch targets (44px). Horizontal touch swipes advance slides. Keyboard focus pauses playback, and inactive slides are hidden from assistive technology and made inert.
 
 Playback waits while the gallery is offscreen or the document is hidden. Reduced-motion preference starts playback paused and responds to preference changes; an explicit play action can resume it. Reduced motion also disables smooth scrolling and reduces CSS transition duration to (0.01ms). Without JavaScript, all slides remain available in a horizontal scroll-snap gallery and nonfunctional controls stay hidden.
+
+### Image viewer
+
+Image links and the explicit 크게 보기 action open a named native dialog. Its title, live caption, full-resolution image, previous/next controls and close action stay visible in light and dark appearances. Arrow keys change screens; Escape closes, restores focus and unlocks page scrolling. Opening it pauses the associated gallery. The loading state reserves the image area; an error exposes a direct original-image link. Native image links remain usable without JavaScript or dialog support.
+
+The viewer is at most (1200px × 940px), with a (24px) desktop inset and (8px) phone inset. Header/caption sizes are (22px/13px) on desktop and (18px/12px) on phones. Controls remain at least (44px) tall. This focused inspection task is the only modal surface.
+
+The CSS detector's side-border warning refers to the two strokes of the pause icon, not decorated cards. Its responsive type-size advisories describe intentional component variants, not a second font system; these retain the same Pretendard hierarchy and are reviewed in the responsive captures.
 
 ### Career disclosure
 

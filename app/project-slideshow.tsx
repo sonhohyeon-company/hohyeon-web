@@ -42,7 +42,8 @@ export function ProjectSlideshow({
                 href={screen.src.src}
                 target="_blank"
                 rel="noreferrer"
-                aria-label={`${screen.alt} / 큰 이미지 새 탭으로 열기`}
+                aria-label={`${screen.alt} / 크게 보기 (새 탭)`}
+                data-gallery-open
               >
                 <picture>
                   <source
@@ -71,20 +72,29 @@ export function ProjectSlideshow({
                   />
                 </picture>
               </a>
-              <p className="slide-caption">
-                {screen.url ? (
+              <div className="slide-caption">
+                <p>{screen.url ? (
                   <a href={screen.url}>
                     {screen.label} <span aria-hidden="true" className="arrow" />
                   </a>
                 ) : (
                   (screen.label ?? screen.alt.split(": ")[1])
-                )}
-              </p>
+                )}</p>
+                <a
+                  className="gallery-expand"
+                  href={screen.src.src}
+                  target="_blank"
+                  rel="noreferrer"
+                  data-gallery-open
+                  aria-label={`${screen.alt} / 크게 보기 (새 탭)`}
+                >
+                  크게 보기
+                </a>
+              </div>
             </div>
           ))}
         </div>
       </div>
-      <div className="slide-progress" aria-hidden="true" />
       <div className="slideshow-controls" hidden>
         <div className="slide-meta">
           <span className="slide-count" aria-live="off" aria-atomic="true">

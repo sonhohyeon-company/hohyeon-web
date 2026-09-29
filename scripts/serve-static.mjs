@@ -20,7 +20,7 @@ const types = {
   ".woff2": "font/woff2",
   ".json": "application/json",
 };
-const imageRoutes = new Set(["/icon", "/opengraph-image", "/twitter-image"]);
+const imageRoutes = new Set(["/icon", "/apple-icon", "/opengraph-image", "/twitter-image"]);
 await stat(path.join(root, "index.html"));
 
 const server = createServer(async (request, response) => {
