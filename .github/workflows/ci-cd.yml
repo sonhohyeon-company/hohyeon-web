@@ -147,7 +147,7 @@ jobs:
       cancel-in-progress: false
     env:
       # lotto.ranpick.com은 Cloudflare 프록시(웹만 전달)라 SSH는 원서버를 바로 가리키는 이름(DNS only)으로
-      DEPLOY_HOST: deploy.ranpick.com
+      DEPLOY_HOST: ssh.ranpick.com
       # 호스트 키는 DEPLOY_KNOWN_HOSTS에 등록된 이름으로 확인 (같은 서버)
       DEPLOY_HOST_KEY_ALIAS: lotto.ranpick.com
       DEPLOY_USER: sjw
