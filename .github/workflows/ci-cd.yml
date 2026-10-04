@@ -146,7 +146,10 @@ jobs:
       group: hohyeon-production
       cancel-in-progress: false
     env:
-      DEPLOY_HOST: lotto.ranpick.com
+      # lotto.ranpick.com은 Cloudflare 프록시(웹만 전달)라 SSH는 원서버를 바로 가리키는 이름(DNS only)으로
+      DEPLOY_HOST: deploy.ranpick.com
+      # 호스트 키는 DEPLOY_KNOWN_HOSTS에 등록된 이름으로 확인 (같은 서버)
+      DEPLOY_HOST_KEY_ALIAS: lotto.ranpick.com
       DEPLOY_USER: sjw
       DEPLOY_PORT: "22"
       DEPLOY_PATH: /home/sjw/hohyeon-dev
@@ -174,10 +177,10 @@ jobs:
         shell: bash
         run: |
           ssh -p "$DEPLOY_PORT" -i "$HOME/.ssh/deploy_key" \
-            -o BatchMode=yes -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes \
+            -o BatchMode=yes -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes -o HostKeyAlias="$DEPLOY_HOST_KEY_ALIAS" \
             "$DEPLOY_USER@$DEPLOY_HOST" "mkdir -p '$DEPLOY_PATH'"
           scp -P "$DEPLOY_PORT" -i "$HOME/.ssh/deploy_key" \
-            -o BatchMode=yes -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes \
+            -o BatchMode=yes -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes -o HostKeyAlias="$DEPLOY_HOST_KEY_ALIAS" \
             deploy/compose.production.yml deploy/deploy.sh \
             "$DEPLOY_USER@$DEPLOY_HOST:$DEPLOY_PATH/"
 
@@ -192,6 +195,7 @@ jobs:
             -o BatchMode=yes
             -o IdentitiesOnly=yes
             -o StrictHostKeyChecking=yes
+            -o HostKeyAlias="$DEPLOY_HOST_KEY_ALIAS"
           )
           cleanup() {
             ssh "${ssh_args[@]}" "$DEPLOY_USER@$DEPLOY_HOST" \
