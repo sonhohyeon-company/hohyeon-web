@@ -71,7 +71,7 @@ const server = createServer(async (request, response) => {
             : "public, max-age=0, must-revalidate",
       "X-Content-Type-Options": "nosniff",
       "Content-Security-Policy":
-        "script-src 'self'; object-src 'none'; base-uri 'self'",
+        "script-src 'self' https://static.cloudflareinsights.com; connect-src 'self' https://cloudflareinsights.com; img-src 'self' data:; object-src 'none'; base-uri 'self'",
       ETag: etag,
       Vary: "Accept-Encoding",
     };
