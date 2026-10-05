@@ -7,7 +7,8 @@ Verified/captured on 2026-09-26. These are actual screens and official assets, n
 - `meokko*.webp`: viewport capture of https://meokko.com at 1280 × 900.
 - `meokko-learn-{400,800,1280}.webp`: viewport capture of https://dev.meokko.com/learn at 1280 × 900.
 - `meokko-notes-{400,800,1280}.webp`: viewport capture of https://dev.meokko.com/notes at 1280 × 900.
-- `community-icon-192.webp`: official icon from [Google Play](https://play.google.com/store/apps/details?id=com.ic.allinonecommuity&hl=ko). Source: https://play-lh.googleusercontent.com/8vXM6PQKp5mD5HJfNnX7SD8kTRBiO2K3v_qjPJ5aS6wn-HazEDBjHDYF1w8DFwH9aMxcjM-a8Q_yDVn3cB1cRvQ=w384
+- `community-icon-192.webp`: the 올인원 커뮤니티 3.0 app icon (Σ on charcoal), rendered from the app's own adaptive icon (`AOS_allInOneCommunity/store/icon_512.png`, 2026-10-05). It is the same icon as the current Google Play listing.
+- `community-01` through `community-08`, with 320/600-width WebP variants: the eight store screenshots of 올인원 커뮤니티 3.0 (`AOS_allInOneCommunity/store/ko/`), captured 2026-10-05 on an Android emulator at 1080 × 1920 with ads hidden by the app's debug screenshot mode. Order: board tabs and post list, post with a code block, links and next post, dark-mode list, dark-mode post, saved posts, settings, community picker. Content shown is the 개발 머꼬 community (the maker's own site).
 - `lotto-icon-144.webp`: existing official app icon from the 응답하라 로또 [Google Play listing](https://play.google.com/store/apps/details?id=com.ranpicklotto&hl=ko), now also used for the project directory and heading. The Korean 머꼬 directory marker is text, not a claimed official logo asset.
 - `lotto-01` through `lotto-08`, with 320/600-width WebP variants: eight mobile screenshots from [Google Play](https://play.google.com/store/apps/details?id=com.ranpicklotto&hl=ko). Exact image sources are recorded in `lotto-sources.json`.
 

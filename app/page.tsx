@@ -18,7 +18,7 @@ const experience = [
 
 const projectNotes: Record<string, { summary: string; headline: string }> = {
   meokko: { summary: "개발 노트와 코딩 강좌", headline: "읽고, 실행하고, 내 것으로." },
-  "all-in-one-community": { summary: "여러 커뮤니티를 한 앱에서", headline: "읽고 싶은 커뮤니티, 한곳에." },
+  "all-in-one-community": { summary: "커뮤니티 글을 한 앱에서", headline: "읽고 싶은 커뮤니티, 한곳에서 읽기 편하게." },
   "reply-lotto": { summary: "번호 생성부터 당첨 확인까지", headline: "번호부터 결과까지, 한 번에." },
 };
 

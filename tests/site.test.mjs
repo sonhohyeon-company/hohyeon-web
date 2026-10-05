@@ -288,12 +288,12 @@ test("static pages load only the native slideshow without framework hydration", 
     ),
   );
   assert.ok(
-    Buffer.byteLength(html) < 60000,
-    "Homepage HTML including CSS exceeds its 60 KB budget",
+    Buffer.byteLength(html) < 64000, // 스크린샷 갤러리 두 개(올인원 커뮤니티·로또) 분량
+    "Homepage HTML including CSS exceeds its 64 KB budget",
   );
 });
 
-test("community is icon-led and lotto shows its actual screenshots", () => {
+test("community and lotto show their icons and actual screenshots", () => {
   const articles = nodes.filter((node) => node.tagName === "article");
   const community = articles.find(
     (node) => attr(node, "aria-labelledby") === "all-in-one-community-title",
@@ -301,11 +301,15 @@ test("community is icon-led and lotto shows its actual screenshots", () => {
   const lotto = articles.find(
     (node) => attr(node, "aria-labelledby") === "reply-lotto-title",
   );
-  assert.ok(attr(community, "class").includes("thing--compact"));
+  assert.ok(attr(community, "class").includes("thing--screens"));
   assert.ok(attr(lotto, "class").includes("thing--screens"));
   const images = nodes.filter((node) => node.tagName === "img");
   assert.ok(
     images.some((node) => attr(node, "src").includes("community-icon")),
+  );
+  assert.equal(
+    images.filter((node) => /community-\d{2}-600/.test(attr(node, "src"))).length,
+    8,
   );
   assert.equal(
     images.filter((node) => /lotto-\d{2}-600/.test(attr(node, "src"))).length,
@@ -330,7 +334,7 @@ test("learning and development notes show actual screens and every gallery opens
       node.tagName === "a" &&
       /^(image-link|gallery-preview)$/.test(attr(node, "class")),
   );
-  assert.equal(previews.length, 11);
+  assert.equal(previews.length, 19); // 머꼬 3 + 올인원 커뮤니티 8 + 로또 8
   for (const preview of previews) {
     assert.equal(attr(preview, "target"), "_blank");
     const image = await fetch(new URL(attr(preview, "href"), base));
@@ -405,7 +409,7 @@ test("enhanced image viewer is a named native dialog with usable fallback links"
   assert.equal(attr(dialog, "aria-labelledby"), "viewer-title");
   assert.equal(attr(dialog, "open"), undefined);
   const expandLinks = nodes.filter((node) => node.tagName === "a" && attr(node, "data-gallery-open") !== undefined);
-  assert.equal(expandLinks.length, 22);
+  assert.equal(expandLinks.length, 38); // 화면 19장 × (그림 + 크게 보기)
   for (const link of expandLinks) {
     assert.ok(attr(link, "href").endsWith(".webp"));
     assert.equal(attr(link, "target"), "_blank");

@@ -6,6 +6,7 @@ import meokkoMedium from "../public/images/meokko-800.webp";
 import communityIcon from "../public/images/community-icon-192.webp";
 import lottoIcon from "../public/images/lotto-icon-144.webp";
 import { lottoScreens } from "./lotto-screens";
+import { communityScreens } from "./community-screens";
 import learn from "../public/images/meokko-learn-1280.webp";
 import learnSmall from "../public/images/meokko-learn-400.webp";
 import learnMedium from "../public/images/meokko-learn-800.webp";
@@ -65,12 +66,14 @@ export const things: readonly Thing[] = [
     id: "all-in-one-community",
     title: "올인원 커뮤니티",
     type: "Android",
-    description: "즐겨찾는 게시판을 정리하고, 다시 읽을 글은 스크랩하세요. 여러 커뮤니티를 한 앱에서 볼 수 있습니다.",
+    description:
+      "더쿠·뽐뿌·개드립 같은 커뮤니티의 글을 한 앱에서 읽습니다. 게시판은 탭으로, 글과 댓글은 앱 화면으로. 주소만 넣으면 다른 커뮤니티도 추가됩니다.",
     url: "https://play.google.com/store/apps/details?id=com.ic.allinonecommuity&hl=ko",
     linkLabel: "Google Play에서 보기",
-    presentation: "compact",
+    presentation: "screens",
     icon: communityIcon,
-    features: ["게시판 편집", "스크랩", "다크 모드"],
+    features: ["모아보기", "게시판 탭", "저장·숨기기", "폴드 두 칸"],
+    images: communityScreens,
   },
   {
     id: "reply-lotto",
