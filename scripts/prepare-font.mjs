@@ -9,7 +9,7 @@ async function sourceText(directory) {
   for (const entry of await readdir(directory, { withFileTypes: true })) {
     const filename = path.join(directory, entry.name);
     if (entry.isDirectory()) parts.push(await sourceText(filename));
-    else if (/\.(tsx?|css)$/.test(entry.name)) {
+    else if (/\.(tsx?|css|txt)$/.test(entry.name)) {
       parts.push(await readFile(filename, "utf8"));
     }
   }
@@ -42,6 +42,26 @@ const socialFont = await subsetFont(
   },
 );
 await writeFile(path.join(root, "app/fonts/pretendard-social.woff"), socialFont);
+// Legal documents (content/, rendered by app/legal) need many more Korean characters.
+// They load their own subset from app/legal/layout.tsx so the home page font stays compact.
+const legalCharacters = [
+  ...new Set(
+    (await sourceText(path.join(root, "content"))) +
+      (await sourceText(path.join(root, "app/legal"))),
+  ),
+]
+  .sort()
+  .join("");
+const legalFont = await subsetFont(
+  await readFile(path.join(root, "assets/fonts/PretendardVariable.woff2")),
+  legalCharacters,
+  {
+    targetFormat: "woff2",
+    variationAxes: { wght: { min: 400, max: 700 } },
+    preserveNameIds: [0, 13, 14],
+  },
+);
+await writeFile(path.join(root, "app/fonts/pretendard-legal.woff2"), legalFont);
 console.log(
-  `Local variable font: ${characters.length} characters, ${(font.length / 1024).toFixed(1)} KiB.`,
+  `Local variable font: ${characters.length} characters, ${(font.length / 1024).toFixed(1)} KiB; legal ${legalCharacters.length} characters, ${(legalFont.length / 1024).toFixed(1)} KiB.`,
 );
