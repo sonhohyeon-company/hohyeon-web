@@ -227,7 +227,7 @@ img { display: block; max-width: 100%; }
 .legal-document h3 { margin-top: 24px; font-size: 16px; font-weight: 650; }
 .legal-document p, .legal-document li { font-size: 16px; line-height: 1.8; }
 .legal-document h1 + p:not(.legal-meta), .legal-meta + p, .legal-document h2 + p, .legal-document h3 + p { margin-top: 14px; }
-.legal-document p + p { margin-top: 14px; }
+.legal-document p + p, .legal-document ul + p { margin-top: 14px; }
 .legal-document ul { margin: 12px 0 0; padding-left: 22px; }
 .legal-document li + li { margin-top: 6px; }
 .legal-document li::marker { color: var(--muted); }
