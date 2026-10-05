@@ -7,6 +7,6 @@ export const dynamic = "force-static";
 export default function sitemap(): MetadataRoute.Sitemap {
   return [
     { url: site.url },
-    ...allLegalPages().map(({ app, doc }) => ({ url: `${site.url}${legalPath(app, doc)}` })),
+    ...allLegalPages().map(({ app, doc, lang }) => ({ url: `${site.url}${legalPath(app, doc, lang)}` })),
   ];
 }
