@@ -35,7 +35,7 @@ for (const [app, doc, title] of pages) {
     assert.ok(!html.includes("# "), "Source markers must not leak into the page");
     assert.match(html, new RegExp(`<link rel="canonical" href="https://hohyeon.dev/legal/${app}/${doc}"`));
     assert.match(html, /<meta name="robots" content="index, follow"/);
-    assert.ok(html.includes("wassupnull@gmail.com"), "The document names its contact");
+    assert.ok(html.includes("sonhohyeon.company@gmail.com"), "The document names its contact");
     assert.ok(!nodes.some((node) => node.tagName === "script"), "Legal pages ship no JavaScript");
     const other = doc === "terms" ? "privacy" : "terms";
     assert.ok(nodes.some((node) => node.tagName === "a" && attr(node, "href") === `/legal/${app}/${other}`));
