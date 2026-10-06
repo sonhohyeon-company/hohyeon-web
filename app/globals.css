@@ -95,7 +95,7 @@ img { display: block; max-width: 100%; }
 .section-heading { display: flex; align-items: center; justify-content: space-between; gap: 20px; padding-bottom: 20px; }
 .section-heading h2 { font-size: 24px; letter-spacing: -0.03em; }
 .section-heading .text-link { color: var(--muted); }
-.things { display: grid; grid-template-columns: 0.9fr 1.35fr; gap: 24px; }
+.things { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; }
 .thing { min-width: 0; scroll-margin-top: 24px; border-radius: var(--radius); }
 .thing-copy { min-width: 0; }
 .project-heading { display: flex; align-items: center; gap: 16px; }
@@ -246,7 +246,7 @@ img { display: block; max-width: 100%; }
   .directory-link > .arrow { margin-left: auto; }
   .thing--feature { gap: 32px; padding: 32px 28px 16px; }
   .thing--feature .project-headline { font-size: 32px; }
-  .things { grid-template-columns: 0.85fr 1.3fr; gap: 20px; }
+  .things { grid-template-columns: 1fr 1fr; gap: 20px; }
   .thing--compact { padding: 26px; }
   .thing--screens { grid-template-columns: 1fr 170px; padding: 26px 18px 14px 24px; gap: 12px; }
   .thing--screens .image-link picture { height: 280px; }
