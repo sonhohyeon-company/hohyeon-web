@@ -5,6 +5,8 @@ import {
   legalApps,
   legalDocs,
   legalLabels,
+  legalLangNames,
+  legalLangs,
   legalPath,
   loadLegal,
   type LegalApp,
@@ -38,16 +40,28 @@ export async function LegalDocument({ app, doc, lang }: { app: LegalApp; doc: Le
   const blocks = await loadLegal(app, doc, lang);
   const labels = legalLabels[lang];
   const other = (Object.keys(legalDocs) as LegalDocKind[]).filter((kind) => kind !== doc);
-  const otherLang: LegalLang = lang === "ko" ? "en" : "ko";
   return (
     <main className="shell legal" id="main" lang={lang}>
       <header className="legal-header">
         <a className="legal-brand" href="/">
           hohyeon<span>.dev</span>
         </a>
-        <p className="legal-app">{legalApps[app].name[lang]}</p>
+        <nav className="legal-lang" aria-label={labels.language}>
+          {legalLangs.map((code) => (
+            <a
+              key={code}
+              href={legalPath(app, doc, code, true)}
+              hrefLang={code}
+              lang={code}
+              aria-current={code === lang ? "page" : undefined}
+            >
+              {legalLangNames[code]}
+            </a>
+          ))}
+        </nav>
       </header>
       <article className="legal-document" aria-labelledby="legal-title">
+        <p className="legal-app">{legalApps[app].name[lang]}</p>
         {blocks.map((block, index) => {
           switch (block.kind) {
             case "title":
@@ -82,13 +96,10 @@ export async function LegalDocument({ app, doc, lang }: { app: LegalApp; doc: Le
       <footer className="legal-footer">
         <nav aria-label={labels.otherDocs}>
           {other.map((kind) => (
-            <a className="text-link" href={legalPath(app, kind, lang)} key={kind}>
+            <a className="text-link" href={legalPath(app, kind, lang, true)} key={kind}>
               {legalDocs[kind][lang]} <span aria-hidden="true" className="arrow" />
             </a>
           ))}
-          <a className="text-link" href={legalPath(app, doc, otherLang)} hrefLang={otherLang} lang={otherLang}>
-            {labels.otherLang} <span aria-hidden="true" className="arrow" />
-          </a>
         </nav>
         <p>
           {labels.contact} <a href={`mailto:${site.email}`}>{site.email}</a>

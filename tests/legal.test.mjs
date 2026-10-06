@@ -5,14 +5,16 @@ import { parse } from "parse5";
 
 // Legal pages are served to the apps' web views; run against the built site like site.test.mjs.
 const base = process.env.TEST_BASE_URL || "http://localhost:3000";
-// [app, doc, lang, title]: Korean at /legal/<app>/<doc>, English at /legal/<app>/<doc>/en.
+// [app, doc, lang, title]: Korean at /legal/<app>/<doc> (canonical) and /legal/<app>/<doc>/ko, English at /legal/<app>/<doc>/en.
 const pages = [
   ["all-in-one-community", "terms", "ko", "서비스 이용약관"],
   ["all-in-one-community", "privacy", "ko", "개인정보 처리방침"],
   ["all-in-one-community", "terms", "en", "Terms of Service"],
   ["all-in-one-community", "privacy", "en", "Privacy Policy"],
 ];
-const pathOf = (app, doc, lang) => `/legal/${app}/${doc}${lang === "ko" ? "" : `/${lang}`}`;
+const pathOf = (app, doc, lang, explicit = false) => `/legal/${app}/${doc}${lang === "ko" && !explicit ? "" : `/${lang}`}`;
+const korean = { "Accept-Language": "ko-KR,ko;q=0.9,en-US;q=0.8" };
+const english = { "Accept-Language": "en-US,en;q=0.9,ko;q=0.8" };
 
 function nodesOf(html) {
   const nodes = [];
@@ -29,7 +31,7 @@ const text = (node) =>
 for (const [app, doc, lang, title] of pages) {
   const path = pathOf(app, doc, lang);
   test(`${path} is a complete static document`, async () => {
-    const response = await fetch(`${base}${path}`);
+    const response = await fetch(`${base}${path}`, { headers: korean });
     assert.equal(response.status, 200);
     const html = await response.text();
     const nodes = nodesOf(html);
@@ -45,10 +47,37 @@ for (const [app, doc, lang, title] of pages) {
     assert.ok(!nodes.some((node) => node.tagName === "script"), "Legal pages ship no JavaScript");
     const other = doc === "terms" ? "privacy" : "terms";
     const links = nodes.filter((node) => node.tagName === "a").map((node) => attr(node, "href"));
-    assert.ok(links.includes(pathOf(app, other, lang)), "Links to the other document in the same language");
-    assert.ok(links.includes(pathOf(app, doc, lang === "ko" ? "en" : "ko")), "Links to the same document in the other language");
+    assert.ok(links.includes(pathOf(app, other, lang, true)), "Links to the other document in the same language");
+    // 언어 단추: 두 언어 모두 명시 주소로, 지금 언어는 aria-current
+    const picker = nodes.find((node) => node.tagName === "nav" && attr(node, "class") === "legal-lang");
+    assert.ok(picker, "The header has a language picker");
+    const choices = nodes.filter((node) => node.tagName === "a" && attr(node, "hreflang") && attr(node, "href").startsWith("/legal/"));
+    assert.deepEqual(choices.map((node) => attr(node, "href")), [pathOf(app, doc, "ko", true), pathOf(app, doc, "en", true)]);
+    assert.deepEqual(choices.map((node) => attr(node, "aria-current")), lang === "ko" ? ["page", undefined] : [undefined, "page"]);
+    assert.deepEqual(choices.map((node) => text(node).trim()), ["한국어", "English"]);
   });
 }
+
+test("the explicit Korean address serves Korean regardless of the browser language", async () => {
+  const response = await fetch(`${base}/legal/all-in-one-community/privacy/ko`, { headers: english });
+  assert.equal(response.status, 200);
+  const html = await response.text();
+  assert.match(html, /<main[^>]* lang="ko"/);
+  assert.match(html, /<link rel="canonical" href="https:\/\/hohyeon.dev\/legal\/all-in-one-community\/privacy"/, "Canonical stays on the default address");
+});
+
+test("the default address follows the browser language", async () => {
+  const toEnglish = await fetch(`${base}/legal/all-in-one-community/privacy`, { headers: english, redirect: "manual" });
+  assert.equal(toEnglish.status, 302);
+  assert.equal(toEnglish.headers.get("location"), "/legal/all-in-one-community/privacy/en");
+  assert.match(toEnglish.headers.get("vary") || "", /Accept-Language/);
+  const stays = await fetch(`${base}/legal/all-in-one-community/privacy`, { headers: korean, redirect: "manual" });
+  assert.equal(stays.status, 200);
+  const noPreference = await fetch(`${base}/legal/all-in-one-community/privacy`, { headers: { "Accept-Language": "" }, redirect: "manual" });
+  assert.equal(noPreference.status, 200);
+  const explicitEnglish = await fetch(`${base}/legal/all-in-one-community/privacy/en`, { headers: korean, redirect: "manual" });
+  assert.equal(explicitEnglish.status, 200);
+});
 
 test("unknown legal pages are not generated", async () => {
   const response = await fetch(`${base}/legal/all-in-one-community/cookies`);
@@ -63,7 +92,7 @@ test("the sitemap lists every legal page", async () => {
 test("legal pages preload their own compact font without growing the home font", async () => {
   const prepare = await readFile(new URL("../scripts/prepare-font.mjs", import.meta.url), "utf8");
   assert.match(prepare, /pretendard-legal\.woff2/);
-  const html = await (await fetch(`${base}/legal/all-in-one-community/privacy`)).text();
+  const html = await (await fetch(`${base}/legal/all-in-one-community/privacy`, { headers: korean })).text();
   const fonts = nodesOf(html).filter((node) => node.tagName === "link" && attr(node, "as") === "font");
   assert.ok(fonts.some((node) => attr(node, "href").includes("pretendard_legal")), "The legal subset is preloaded");
   for (const node of fonts) {

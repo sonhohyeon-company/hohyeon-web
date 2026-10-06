@@ -215,11 +215,16 @@ img { display: block; max-width: 100%; }
 
 /* Legal documents (/legal/<app>/<doc>): a quiet reading column, also shown inside the apps' web views. */
 .legal { max-width: 720px; padding: 28px 0 72px; font-family: var(--font-legal), var(--font-text), Arial, sans-serif; }
-.legal-header { display: flex; align-items: baseline; justify-content: space-between; gap: 16px; min-height: 44px; }
+.legal-header { display: flex; align-items: center; justify-content: space-between; gap: 16px; min-height: 44px; }
+/* 언어 고르기: 두 언어를 각자 이름으로, 지금 보는 언어는 채움 */
+.legal-lang { display: inline-flex; align-items: center; gap: 2px; padding: 3px; border: 1px solid var(--line); border-radius: 999px; }
+.legal-lang a { display: inline-flex; align-items: center; min-height: 32px; padding: 0 14px; border-radius: 999px; font-size: 13px; font-weight: 550; color: var(--muted); }
+.legal-lang a:hover { color: var(--ink); }
+.legal-lang a[aria-current="page"] { background: var(--ink); color: var(--surface); }
 .legal-brand { display: inline-flex; align-items: center; min-height: 44px; font-size: 18px; font-weight: 700; letter-spacing: -0.03em; }
 .legal-brand span { color: var(--muted); font-weight: 450; }
 .legal-brand:hover { color: var(--accent); }
-.legal-app { color: var(--muted); font-size: 14px; font-weight: 550; }
+.legal-app { margin-bottom: 10px; color: var(--muted); font-size: 14px; font-weight: 550; }
 .legal-document { margin-top: 36px; word-break: keep-all; overflow-wrap: anywhere; }
 .legal-document h1 { font-size: clamp(28px, 4.2vw, 38px); letter-spacing: -0.035em; }
 .legal-meta { margin-top: 10px; color: var(--muted); font-size: 14px; font-variant-numeric: tabular-nums; }

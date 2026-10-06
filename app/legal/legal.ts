@@ -24,11 +24,14 @@ export const legalDocs = {
   privacy: { ko: "개인정보 처리방침", en: "Privacy Policy" },
 } as const;
 
-/** 문서 둘레의 짧은 글자(같은 앱의 다른 문서, 문의, 다른 언어로 가는 링크) */
+/** 문서 둘레의 짧은 글자(같은 앱의 다른 문서, 문의, 언어 고르기) */
 export const legalLabels = {
-  ko: { otherDocs: "같은 앱의 다른 문서", contact: "문의", otherLang: "English" },
-  en: { otherDocs: "Other documents for this app", contact: "Contact", otherLang: "한국어" },
+  ko: { otherDocs: "같은 앱의 다른 문서", contact: "문의", language: "언어" },
+  en: { otherDocs: "Other documents for this app", contact: "Contact", language: "Language" },
 } as const;
+
+/** 언어 고르기 단추는 각 언어를 그 언어 이름으로 */
+export const legalLangNames: Record<LegalLang, string> = { ko: "한국어", en: "English" };
 
 export type LegalApp = keyof typeof legalApps;
 export type LegalDocKind = keyof typeof legalDocs;
@@ -70,8 +73,12 @@ export async function loadLegal(app: LegalApp, doc: LegalDocKind, lang: LegalLan
   return parseLegal(await readFile(filename, "utf8"));
 }
 
-export function legalPath(app: LegalApp, doc: LegalDocKind, lang: LegalLang = "ko") {
-  return `/legal/${app}/${doc}${lang === "ko" ? "" : `/${lang}`}`;
+/**
+ * 한국어는 /legal/<앱>/<문서>(대표 주소), 영어는 …/en.
+ * 대표 주소는 브라우저 언어가 영어면 서버(nginx)가 /en으로 보내므로, 언어 단추의 한국어 링크는 [explicit]로 …/ko를 씀
+ */
+export function legalPath(app: LegalApp, doc: LegalDocKind, lang: LegalLang = "ko", explicit = false) {
+  return `/legal/${app}/${doc}${lang === "ko" && !explicit ? "" : `/${lang}`}`;
 }
 
 export function allLegalPages() {

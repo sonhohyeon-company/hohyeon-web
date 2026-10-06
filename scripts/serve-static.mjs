@@ -32,6 +32,11 @@ const server = createServer(async (request, response) => {
     const pathname = decodeURIComponent(
       new URL(request.url, "http://localhost").pathname,
     );
+    // 약관 대표 주소는 브라우저 첫 언어가 영어면 영어판으로 (deploy/nginx.conf와 같은 규칙)
+    if (/^\/legal\/[a-z0-9-]+\/(terms|privacy)$/.test(pathname) && /^\s*en/i.test(request.headers["accept-language"] || "")) {
+      response.writeHead(302, { Location: `${pathname}/en`, Vary: "Accept-Language", "Cache-Control": "public, max-age=0, must-revalidate" }).end();
+      return;
+    }
     const relative = pathname === "/" ? "index.html" : pathname.slice(1);
     let filename = path.resolve(root, relative);
     if (!filename.startsWith(root) || relative.includes("\\")) {
