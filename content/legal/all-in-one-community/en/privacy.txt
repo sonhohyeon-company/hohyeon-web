@@ -1,5 +1,5 @@
 # Privacy Policy
-@ Effective October 5, 2026
+@ Effective October 15, 2026
 
 The operator of All-in-One Community (the "Operator") complies with the Personal Information Protection Act of the Republic of Korea and other applicable laws, and handles personal information in connection with the All-in-One Community app (the "Service") as described below. The Service has no sign-up and does not ask users for information such as their name, phone number or email address.
 
@@ -10,6 +10,9 @@ The following information is stored only on your device and is never sent to the
 - The names of hidden authors
 - Read marks on posts (the last 30 days)
 - App settings such as theme and text size
+- Community login state (cookies issued by the site) and the list of communities you are logged in to
+
+If you use the community login feature, your ID and password are entered directly on that site's own login page shown inside the app and are sent only to that site; neither the app nor the Operator receives or stores them. The login state issued by the site is used only when connecting to that site, and it is excluded from device backups and device transfers. You can delete it with Log out in board settings, by removing the community, or by deleting the app.
 
 A file created with the backup feature is saved to the location you choose and is not sent to the Operator. You are responsible for keeping and managing backup files.
 
@@ -41,7 +44,7 @@ To provide and improve the Service free of charge, the Operator uses services fr
 This information is sent over the internet from time to time while you use the app. The addresses and contents of the posts you read and your saved posts are not sent as usage statistics. The Operator can only see aggregated statistics provided by Google and receives no information that identifies an individual user.
 
 ## 4. Connections to source sites
-To show posts, the Service connects directly from your device to each source site. The source site may receive your IP address and device information, just as when you visit it with an ordinary web browser, and sites shown as web pages may store cookies. Source sites are independent businesses unrelated to the Operator, and the information they handle is governed by each site's own privacy policy. The Operator is not involved in, and is not responsible for, the handling of personal information by source sites.
+To show posts, the Service connects directly from your device to each source site. The source site may receive your IP address and device information, just as when you visit it with an ordinary web browser, and sites shown as web pages may store cookies. For sites you are logged in to, your login state is sent along when connecting, so the site may record the visit as coming from your logged-in account. Source sites are independent businesses unrelated to the Operator, and the information they handle is governed by each site's own privacy policy. The Operator is not involved in, and is not responsible for, the handling of personal information by source sites.
 
 ## 5. Provision to third parties
 The Operator does not provide users' personal information to third parties, except where required by law through the prescribed procedure, such as a request from an investigative authority.
@@ -81,4 +84,4 @@ Users in other countries may contact the data protection authority in their own 
 ## 12. Changes to this policy
 Changes to this policy are announced in the Service or on the Operator's website at least 7 days before they take effect, or at least 30 days before if the changes significantly affect users' rights.
 
-This policy takes effect on October 5, 2026.
+This policy takes effect on October 15, 2026.
