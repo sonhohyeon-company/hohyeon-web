@@ -1,5 +1,5 @@
 # Privacy Policy
-@ Effective October 15, 2026
+@ Effective October 16, 2026
 
 The operator of All-in-One Community (the "Operator") complies with the Personal Information Protection Act of the Republic of Korea and other applicable laws, and handles personal information in connection with the All-in-One Community app (the "Service") as described below. The Service has no sign-up and does not ask users for information such as their name, phone number or email address.
 
@@ -41,7 +41,13 @@ To provide and improve the Service free of charge, the Operator uses services fr
 - Purpose: understanding and improving how the Service is used
 - Retention: 14 months from collection
 
-This information is sent over the internet from time to time while you use the app. The addresses and contents of the posts you read and your saved posts are not sent as usage statistics. The Operator can only see aggregated statistics provided by Google and receives no information that identifies an individual user.
+### Firebase Crashlytics (crash reports)
+- Processor: Google LLC (United States)
+- Data: records of crashes and errors in the app (the error and where in the code it happened, time, app version), device information (model, operating system version, free memory and storage, screen orientation), an identifier set for each app installation
+- Purpose: finding and fixing the causes of app errors
+- Retention: 90 days from collection
+
+This information is sent over the internet from time to time while you use the app. The addresses and contents of the posts you read and your saved posts are not sent as usage statistics. The Operator can only see aggregated statistics provided by Google for usage, and only the error and device information for crash reports, and receives no information that identifies an individual user.
 
 ## 4. Connections to source sites
 To show posts, the Service connects directly from your device to each source site. The source site may receive your IP address and device information, just as when you visit it with an ordinary web browser, and sites shown as web pages may store cookies. For sites you are logged in to, your login state is sent along when connecting, so the site may record the visit as coming from your logged-in account. Source sites are independent businesses unrelated to the Operator, and the information they handle is governed by each site's own privacy policy. The Operator is not involved in, and is not responsible for, the handling of personal information by source sites.
