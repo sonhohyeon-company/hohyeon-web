@@ -25,7 +25,7 @@ const font = await subsetFont(
   characters,
   {
     targetFormat: "woff2",
-    variationAxes: { wght: { min: 400, max: 700 } },
+    variationAxes: { wght: { min: 400, max: 800 } },
     preserveNameIds: [0, 13, 14],
   },
 );
@@ -37,7 +37,7 @@ const socialFont = await subsetFont(
   characters,
   {
     targetFormat: "woff",
-    variationAxes: { wght: 600 },
+    variationAxes: { wght: 700 },
     preserveNameIds: [0, 13, 14],
   },
 );

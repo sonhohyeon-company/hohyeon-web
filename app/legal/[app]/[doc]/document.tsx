@@ -97,7 +97,7 @@ export async function LegalDocument({ app, doc, lang }: { app: LegalApp; doc: Le
         <nav aria-label={labels.otherDocs}>
           {other.map((kind) => (
             <a className="text-link" href={legalPath(app, kind, lang, true)} key={kind}>
-              {legalDocs[kind][lang]} <span aria-hidden="true" className="arrow" />
+              {legalDocs[kind][lang]}
             </a>
           ))}
         </nav>

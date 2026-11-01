@@ -73,7 +73,9 @@ const server = createServer(async (request, response) => {
           ? "no-store"
           : pathname.startsWith("/_next/static/")
             ? "public, max-age=31536000, immutable"
-            : "public, max-age=0, must-revalidate",
+            : pathname.startsWith("/images/")
+              ? "public, max-age=604800"
+              : "public, max-age=0, must-revalidate",
       "X-Content-Type-Options": "nosniff",
       "Content-Security-Policy":
         "script-src 'self' https://static.cloudflareinsights.com; connect-src 'self' https://cloudflareinsights.com; img-src 'self' data:; object-src 'none'; base-uri 'self'",

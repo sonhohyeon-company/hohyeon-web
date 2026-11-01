@@ -7,7 +7,7 @@ import "./globals.css";
 const textFont = localFont({
   src: "./fonts/pretendard-subset.woff2",
   variable: "--font-text",
-  weight: "400 700",
+  weight: "400 800",
   display: "swap",
   preload: true,
   fallback: ["Arial", "Apple SD Gothic Neo", "Malgun Gothic", "sans-serif"],
@@ -37,8 +37,8 @@ export const metadata: Metadata = {
 
 export const viewport: Viewport = {
   themeColor: [
-    { media: "(prefers-color-scheme: light)", color: "#f5f7fb" },
-    { media: "(prefers-color-scheme: dark)", color: "#111824" },
+    { media: "(prefers-color-scheme: light)", color: "#eceef1" },
+    { media: "(prefers-color-scheme: dark)", color: "#0f1013" },
   ],
   width: "device-width",
   initialScale: 1,
@@ -52,9 +52,9 @@ export default function RootLayout({
     <html lang="ko" className={textFont.variable}>
       <body>
         {children}
-        {/* In development, wait for hydration before enhancing the galleries.
+        {/* In development, wait for hydration before enhancing the galleries (public/gallery.js).
             The static exporter replaces this with one deferred native script. */}
-        <Script src="/slideshow.js" strategy="afterInteractive" />
+        <Script src="/gallery.js" strategy="afterInteractive" />
       </body>
     </html>
   );

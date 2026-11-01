@@ -1,6 +1,5 @@
-THESIS: A maker's launchpad: recognize Hohyeon and open a real project immediately, not a hiring portfolio.
-OWN-WORLD: Locally served Pretendard, cool mist, blue ink, open directory rows, generous rounded product stages. One coherent light or dark system.
-STORY: Meet the builder, choose among three real services, see working screens, then connect on Instagram. Career stays collapsed.
-FIRST VIEWPORT: Two-line identity at left, three direct project destinations at right; a compact single-line mobile title puts all three links before the showcase. Real web preview leads the product section.
-FORM: Personal app launcher, grounded candidate 3; seed d85c6feb. Signature behavior: native five-second gallery playback across mobile and desktop with explicit pause, keyboard and reduced-motion support. User delegated design judgment; code-led using verified assets.
-FINISH: unreviewed and undocumented is unfinished; this build ends with the finish review, the verdict, DESIGN.md, and every shipping raster carrying its provenance
+THESIS: A maker's shelf of three real product brands. Recognize Hohyeon, then open 랜픽, 올인원 커뮤니티 or 머꼬 in its own colours.
+OWN-WORLD: Cool grey hub and ink in Pretendard 400 to 800. Each chapter wears its product's own identity: ranpick navy, gold pick and lotto balls; the community app's charcoal, white surface and red tab marker; 머꼬 black tile, lime question mark, sky travel and the duck 꽥꼬.
+STORY: Identity, one sentence that names the three products with their icons, then one rounded sheet per product stacked over the last, then the maker and Instagram. Career stays collapsed.
+FIRST VIEWPORT: I build things. with the icon sentence below it; the ranpick sheet rises into view.
+FORM: Native horizontal rails of real store screens with a full-screen viewer; browser frames for web screens. Motion only for the hero icons arriving once and the 머꼬 caret.

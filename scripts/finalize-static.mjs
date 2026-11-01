@@ -22,7 +22,7 @@ async function filesIn(directory) {
   return files;
 }
 
-// Native slideshow enhancement is separate from React. Refuse Client Components
+// Native gallery enhancement is separate from React. Refuse Client Components
 // instead of silently breaking them when removing framework hydration scripts.
 for (const filename of await filesIn(path.join(root, "app"))) {
   if (!/\.(tsx?|jsx?)$/.test(filename)) continue;
@@ -75,9 +75,9 @@ for (const filename of files) {
   });
   // Add native enhancement only after framework hydration has been removed.
   // Next dev loads the same script with afterInteractive after hydration.
-  if (collect(body, (node) => node.attrs?.some((attr) => attr.name === "data-slideshow")).length) {
+  if (collect(body, (node) => node.attrs?.some((attr) => attr.name === "data-gallery")).length) {
     const script = parseFragment(
-      '<script src="/slideshow.js" defer data-static-script="slideshow"></script>',
+      '<script src="/gallery.js" defer data-static-script="gallery"></script>',
     ).childNodes[0];
     script.parentNode = body;
     body.childNodes.push(script);
@@ -140,5 +140,5 @@ for (const filename of files) {
 }
 const homepage = await readFile(path.join(output, "index.html"));
 console.log(
-  `Static export: ${htmlCount} HTML pages; home ${homepage.length} B / ${gzipSync(homepage).length} B gzip; native slideshow only, no framework runtime.`,
+  `Static export: ${htmlCount} HTML pages; home ${homepage.length} B / ${gzipSync(homepage).length} B gzip; native gallery only, no framework runtime.`,
 );
