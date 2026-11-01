@@ -178,8 +178,10 @@ export default function Home() {
               <h2 id="meokko-title" className="meokko-logo">
                 머꼬<MeokkoMark className="meokko-logo-mark" />
               </h2>
-              <p className="meokko-ask" aria-label="이거 머꼬?">
-                <span aria-hidden="true">이거 <span className="meokko-blank" /> 머꼬<MeokkoMark className="meokko-ask-mark" /></span>
+              {/* meokko.com 첫 화면의 빈칸을 그림으로만: 힌트 "이거" 앞에서 커서가 깜빡임 (누를 수 없음) */}
+              <p className="meokko-ask">
+                <span className="meokko-blank">이거</span>
+                <span>머꼬<MeokkoMark className="meokko-ask-mark" /></span>
               </p>
               <p className="chapter-lead">
                 막히면 묻고, 떠나기 전엔 찾아보는 곳이에요. 주제마다 따로 있는 서비스를 계정 하나로 써요.

@@ -60,6 +60,11 @@ test("each product is a section with its own heading and real destinations", () 
     for (const url of destinations[id]) assert.ok(hrefs.includes(url), `${id} links to ${url}`);
   }
   assert.ok(!html.includes("응답하라 로또"), "The lottery app is now 랜픽");
+  // 머꼬의 빈칸은 그림일 뿐 누를 수 없음: 힌트 "이거"만
+  const meokkoNodes = within(byId("meokko"));
+  assert.ok(!meokkoNodes.some((node) => ["form", "input"].includes(node.tagName)), "The blank is not a field");
+  const blank = meokkoNodes.find((node) => attr(node, "class") === "meokko-blank");
+  assert.equal(blank.childNodes[0].value, "이거");
 });
 
 test("Instagram identity is linked and career details start collapsed", () => {

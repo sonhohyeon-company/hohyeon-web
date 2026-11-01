@@ -100,6 +100,8 @@
     previous.addEventListener("click", () => step(-1));
     next.addEventListener("click", () => step(1));
     track.addEventListener("scroll", sync, { passive: true });
+    // Keyboard focus turns a panning row back into a scroller (CSS); bring the item into view.
+    track.addEventListener("focusin", (event) => requestAnimationFrame(() => event.target.scrollIntoView({ block: "nearest", inline: "nearest" })));
     addEventListener("resize", sync);
     sync();
   });
