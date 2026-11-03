@@ -79,20 +79,6 @@ export const webScreens = {
   movie: { name: "web-movie", alt: "영화 머꼬 홈: 박스오피스 1위 영화와 어제 극장에서 많이 본 영화" },
 } as const satisfies Record<string, Screen>;
 
-// 각 저장소의 실제 구성 (ranpick-web·ranpick-aos·ranpick-ios, aioc-aos·aioc-ios, meokko-web)
-export const stacks = {
-  ranpick: [
-    { platform: "Web", items: ["Next.js 16", "React 19", "MySQL"] },
-    { platform: "Android", items: ["Kotlin", "Jetpack Compose", "Hilt", "Room", "Ktor"] },
-    { platform: "iOS 준비 중", items: ["Swift 6", "SwiftUI", "Firebase"] },
-  ],
-  community: [
-    { platform: "Android", items: ["Kotlin", "Jetpack Compose", "Jsoup", "Room", "Media3"] },
-    { platform: "iOS 준비 중", items: ["Swift 6", "SwiftUI", "SwiftData", "SwiftSoup"] },
-  ],
-  meokko: ["Next.js App Router", "TypeScript strict", "Tailwind CSS v4", "Turborepo", "MariaDB", "Drizzle ORM"],
-} as const;
-
 export const experience = [
   { period: "2025.09 - 현재", company: "클루커스", work: "Microsoft 365 서비스 개발·유지보수와 배치 개발" },
   { period: "2024.11 - 2025.10", company: "스타오토모빌", work: "자동차 금융·렌트·리스 플랫폼과 업무 자동화" },

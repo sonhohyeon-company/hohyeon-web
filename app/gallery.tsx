@@ -61,10 +61,10 @@ function PhoneBody({ screen, kind, sizes, eager }: { screen: Screen; kind: Kind;
   );
 }
 
-export function Phone({ screen, sizes, eager, className = "" }: { screen: Screen; sizes: string; eager?: boolean; className?: string }) {
+export function Phone({ screen, sizes, eager, app: isApp = false, className = "" }: { screen: Screen; sizes: string; eager?: boolean; app?: boolean; className?: string }) {
   return (
     <span className={`phone ${className}`}>
-      <PhoneBody screen={screen} kind={site} sizes={sizes} eager={eager} />
+      <PhoneBody screen={screen} kind={isApp ? app : site} sizes={sizes} eager={eager} />
     </span>
   );
 }

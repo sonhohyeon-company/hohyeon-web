@@ -1,0 +1,53 @@
+{
+  "asOf": "2026-11-04",
+  "total": 1492,
+  "activeDays": 80,
+  "recentDays": 90,
+  "recentActive": 77,
+  "width": 792,
+  "height": 120,
+  "repos": [
+    {
+      "name": "ranpick-web",
+      "product": "랜픽",
+      "platform": "Web",
+      "commits": 132
+    },
+    {
+      "name": "ranpick-aos",
+      "product": "랜픽",
+      "platform": "Android",
+      "commits": 202
+    },
+    {
+      "name": "ranpick-ios",
+      "product": "랜픽",
+      "platform": "iOS",
+      "commits": 118
+    },
+    {
+      "name": "aioc-aos",
+      "product": "올인원 커뮤니티",
+      "platform": "Android",
+      "commits": 246
+    },
+    {
+      "name": "aioc-ios",
+      "product": "올인원 커뮤니티",
+      "platform": "iOS",
+      "commits": 16
+    },
+    {
+      "name": "meokko-web",
+      "product": "머꼬",
+      "platform": "Web",
+      "commits": 708
+    },
+    {
+      "name": "hohyeon-web",
+      "product": "hohyeon.dev",
+      "platform": "Web",
+      "commits": 70
+    }
+  ]
+}

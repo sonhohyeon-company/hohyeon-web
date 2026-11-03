@@ -84,7 +84,7 @@
     if (!track) return;
     const slides = [...track.children];
     const tabs = [...group.querySelectorAll("[data-show-to]")];
-    let current = -1, frame = 0;
+    let current = -1, frame = 0, settle = 0;
     function mark(index) {
       if (index === current) return;
       current = index;
@@ -100,7 +100,11 @@
       event.preventDefault();
       const index = +tab.dataset.showTo;
       const slide = slides[index];
+      // Safari can snap a programmatic scroll straight back; let it travel, then snap again.
+      track.style.scrollSnapType = "none";
       track.scrollTo({ left: slide.offsetLeft - (track.clientWidth - slide.offsetWidth) / 2 });
+      clearTimeout(settle);
+      settle = setTimeout(() => { track.style.scrollSnapType = ""; }, 700);
       mark(index);
     }));
     track.addEventListener("scroll", () => {

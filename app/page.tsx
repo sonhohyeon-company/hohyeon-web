@@ -1,9 +1,9 @@
 import type { Viewport } from "next";
 import Image from "next/image";
+import activity from "./activity.json";
 import { Browser, Phone, Showcase, Viewer } from "./gallery";
-import { community, communityScreens, experience, meokko, phoneScreens, ranpick, ranpickScreens, stacks, things, webScreens } from "./things";
+import { community, communityScreens, experience, meokko, phoneScreens, ranpick, ranpickScreens, things, webScreens } from "./things";
 import { site } from "./site";
-import { legalPath } from "./legal/legal";
 
 // The home page is one fixed dark stage (legal pages keep light/dark).
 export const viewport: Viewport = { themeColor: "#000000", colorScheme: "dark" };
@@ -22,11 +22,28 @@ function AppIcon({ thing, size }: { thing: { icon: string }; size: number }) {
   return <Image className="app-icon" src={thing.icon} alt="" width={size} height={size} unoptimized />;
 }
 
-function Chips({ items }: { items: readonly string[] }) {
-  return <ul className="chips">{items.map((item) => <li key={item}>{item}</li>)}</ul>;
+// Apple-style tech specs: a label and plain text per row, no badges.
+function Specs({ rows }: { rows: readonly (readonly [string, React.ReactNode])[] }) {
+  return (
+    <dl className="specs">
+      {rows.map(([label, value]) => <div key={label}><dt>{label}</dt><dd>{value}</dd></div>)}
+    </dl>
+  );
 }
 
 const mail = (subject: string) => `mailto:${site.email}?subject=${encodeURIComponent(subject)}`;
+const count = (value: number) => value.toLocaleString("ko-KR");
+const commits = (product: string) => {
+  const rows = activity.repos.filter((repo) => repo.product === product);
+  return `${count(rows.reduce((sum, repo) => sum + repo.commits, 0))}번 · ${rows.map((repo) => `${repo.platform} ${count(repo.commits)}`).join(" · ")}`;
+};
+const busiest = Math.max(...activity.repos.map((repo) => repo.commits));
+
+const shelf = [
+  { thing: ranpick, tone: "ranpick", line: "로또·연금복권 당첨 번호와 통계", platforms: "Web · Android", screen: phoneScreens.ranpick },
+  { thing: community, tone: "community", line: "커뮤니티들을 앱 하나로 모아 읽기", platforms: "Android", screen: communityScreens[0], app: true },
+  { thing: meokko, tone: "meokko", line: "개발·여행·영화, 이거 머꼬?", platforms: "Web", screen: phoneScreens.meokko },
+] as const;
 
 const series = [
   {
@@ -44,21 +61,6 @@ const series = [
     lead: "어제 극장에서 많이 본 영화부터 내 자리 시야까지.",
     detail: "박스오피스와 지난 흥행작, 결말을 가린 후기, 영화관 좌석 시야와 굿즈 교환.",
   },
-];
-
-const steps = [
-  { name: "기획", text: "쓰는 사람이 귀찮은 곳부터. 산 로또 번호를 하나하나 맞춰 보는 대신 QR 한 번으로." },
-  { name: "디자인", text: "제품마다 색과 아이콘을 따로. 랜픽의 네이비와 골드, 머꼬의 물음표와 꽥꼬." },
-  { name: "개발", text: "웹은 Next.js, 안드로이드는 Kotlin과 Compose, iOS는 SwiftUI로 같은 서비스를." },
-  { name: "배포", text: "git push 한 번이면 검사, 이미지, 서버 교체까지. 새 버전이 안 뜨면 이전 버전으로." },
-  { name: "운영", text: "새 회차는 매주 자동으로 들어오고, 앱에서 온 신고는 서버에서 바로 확인해요." },
-];
-
-const toolbox = [
-  { group: "언어", items: ["TypeScript", "Kotlin", "Swift", "SQL"] },
-  { group: "화면", items: ["React", "Next.js", "Jetpack Compose", "SwiftUI", "Tailwind CSS"] },
-  { group: "서버와 데이터", items: ["Node.js", "MariaDB", "MySQL", "Drizzle", "Room", "SwiftData"] },
-  { group: "배포와 운영", items: ["Docker", "nginx", "GitHub Actions", "Cloudflare", "Firebase"] },
 ];
 
 export default function Home() {
@@ -86,7 +88,7 @@ export default function Home() {
         "@type": "SoftwareApplication", "@id": `${site.url}/#${community.id}`, name: community.name,
         description: "여러 커뮤니티의 글과 댓글을 한 앱에서 읽는 커뮤니티 뷰어",
         url: community.url, operatingSystem: "Android", applicationCategory: "SocialNetworkingApplication",
-        image: image("community-02", 720), creator: { "@id": `${site.url}/#person` },
+        image: image(communityScreens[0].name, 720), creator: { "@id": `${site.url}/#person` },
       },
       {
         "@type": "WebSite", "@id": `${site.url}/#${meokko.id}`, name: meokko.name, alternateName: "MEOKKO",
@@ -121,49 +123,37 @@ export default function Home() {
         <section className="hero" aria-labelledby="hero-title">
           <div className="hero-copy shell">
             <p className="hero-identity" lang="en">Hohyeon | Builder</p>
-            <h1 id="hero-title" lang="en">I build <span className="shine">things.</span></h1>
-            <p className="lineup">
-              {things.map((thing) => (
-                <a key={thing.id} className="lineup-item" href={`#${thing.id}`}>
-                  <AppIcon thing={thing} size={44} />
-                  {thing.name}
-                </a>
-              ))}
-            </p>
+            <h1 id="hero-title" lang="en">I build things<span className="hero-dot">.</span></h1>
             <p className="hero-lead">
-              로또 통계 웹앱, 커뮤니티 뷰어 앱, 개발·여행·영화 서비스까지.
-              <br />기획부터 디자인, 개발, 배포, 운영까지 직접 해요.
+              손호현이에요. 웹과 앱을 기획부터 디자인, 개발, 배포, 운영까지 직접 해요. 지금 서비스 셋을 운영하고 있어요.
             </p>
             <div className="hero-actions">
-              <a className="btn btn--light" href="#ranpick">만든 것 보기</a>
-              <a className="btn btn--line" href="#contact">일 맡기기</a>
+              <a className="btn btn--light" href="#contact">일 맡기기</a>
+              <a className="btn btn--line" href="#craft">얼마나 만드는지 보기</a>
             </div>
           </div>
-          <div className="stage">
-            <div className="stage-glow" aria-hidden="true" />
-            <Phone screen={phoneScreens.meokko} className="phone--left" sizes="(max-width: 600px) 40vw, 260px" />
-            <Phone screen={phoneScreens.ranpick} eager className="phone--center" sizes="(max-width: 600px) 48vw, 300px" />
-            <Phone screen={phoneScreens.movie} className="phone--right" sizes="(max-width: 600px) 40vw, 260px" />
-          </div>
-        </section>
-
-        <section className="facts shell" aria-label="숫자로 보는 손호현">
-          <dl>
-            <div><dt>직접 운영하는 서비스</dt><dd>3</dd></div>
-            <div><dt>만드는 플랫폼, 웹·Android·iOS</dt><dd>3</dd></div>
-            <div><dt>처음 만든 해</dt><dd>2015</dd></div>
-            <div><dt>2021년부터 실무</dt><dd>5<small>곳</small></dd></div>
-          </dl>
+          <ul className="lineup shell" aria-label="운영 중인 서비스">
+            {shelf.map((item) => (
+              <li key={item.thing.id}>
+                <a className={`shelf-card shelf-card--${item.tone}`} href={`#${item.thing.id}`}>
+                  <AppIcon thing={item.thing} size={52} />
+                  <span className="shelf-name">{item.thing.name}</span>
+                  <span className="shelf-line">{item.line}</span>
+                  <span className="shelf-platforms">{item.platforms}</span>
+                  <Phone screen={{ ...item.screen, alt: "" }} app={"app" in item} sizes="(max-width: 760px) 52vw, 240px" eager className="shelf-phone" />
+                </a>
+              </li>
+            ))}
+          </ul>
         </section>
 
         <section id={ranpick.id} className="chapter ranpick" aria-labelledby="ranpick-title">
           <div className="panel">
-            <div className="chapter-head shell reveal">
+            <div className="chapter-head shell">
               <h2 id="ranpick-title" className="product">
                 <AppIcon thing={ranpick} size={64} />
                 <Image className="ranpick-wordmark" src="/images/ranpick-wordmark.svg" alt="랜픽" width={173} height={52} unoptimized />
               </h2>
-              <p className="kicker">로또·연금복권 당첨 번호와 통계</p>
               <p className="headline">산 번호는 저장만,<br />등수는 자동으로.</p>
               <p className="lead">
                 로또 6/45와 연금복권 720+의 당첨 번호, 역대 통계, 1등 판매점을 웹과 안드로이드 앱에서 봐요. 새 회차는 매주 자동으로 들어와요.
@@ -174,32 +164,26 @@ export default function Home() {
               </div>
             </div>
             <Showcase id={ranpick.id} title={ranpick.name} shots={ranpickScreens} />
-            <div className="bento shell">
-              <div className="card card--wide reveal">
-                <p className="card-kicker">한 서비스, 세 개의 앱</p>
-                <h3 className="card-title">웹에서 보던 그대로, 앱에서도.</h3>
-                <dl className="stack">
-                  {stacks.ranpick.map((row) => (
-                    <div key={row.platform}><dt>{row.platform}</dt><dd><Chips items={row.items} /></dd></div>
-                  ))}
-                </dl>
-              </div>
-              <div className="card card--note reveal">
-                <p className="odds"><strong>1 / 8,145,060</strong></p>
-                <p>어떤 번호를 골라도 1등 확률은 8,145,060분의 1로 같아요. 랜픽은 지난 기록을 보여 줄 뿐, 당첨을 예측하지 않아요.</p>
-              </div>
+            <div className="shell">
+              <Specs rows={[
+                ["플랫폼", "웹 ranpick.com · Android · iOS 준비 중"],
+                ["웹", "Next.js 16, React 19, MySQL"],
+                ["Android", "Kotlin, Jetpack Compose, Hilt, Room, Ktor. core와 feature 모듈로 나눔"],
+                ["iOS", "Swift 6, SwiftUI, Firebase"],
+                ["지난 1년 커밋", commits(ranpick.name)],
+              ]} />
+              <p className="fineprint">어떤 번호를 골라도 1등 확률은 8,145,060분의 1로 같아요. 랜픽은 지난 기록을 보여 줄 뿐, 당첨을 예측하지 않아요.</p>
             </div>
           </div>
         </section>
 
         <section id={community.id} className="chapter community" aria-labelledby="community-title">
           <div className="panel">
-            <div className="chapter-head shell reveal">
+            <div className="chapter-head shell">
               <h2 id="community-title" className="product">
                 <AppIcon thing={community} size={64} />
                 <span className="product-name">{community.name}</span>
               </h2>
-              <p className="kicker">게시판 모아보기</p>
               <p className="headline">커뮤니티 여러 곳을<br />앱 하나로 모아 읽기.</p>
               <p className="lead">
                 인기 커뮤니티의 글과 댓글을 읽기 편한 화면으로 보여 줘요. 회원가입 없이 바로 쓰고, 다른 곳도 주소만 넣으면 탭으로 추가돼요.
@@ -207,22 +191,16 @@ export default function Home() {
               <div className="actions">
                 <a className="btn community-primary" href={community.url}>Google Play에서 받기</a>
               </div>
-              <p className="community-legal">
-                <a href={legalPath("all-in-one-community", "terms")}>이용약관</a>
-                <a href={legalPath("all-in-one-community", "privacy")}>개인정보 처리방침</a>
-              </p>
             </div>
             <Showcase id={community.id} title={community.name} shots={communityScreens} framed />
-            <div className="bento shell">
-              <div className="card card--full reveal">
-                <p className="card-kicker">기술 구성</p>
-                <h3 className="card-title">안드로이드에서 먼저, 아이폰도 준비 중.</h3>
-                <dl className="stack">
-                  {stacks.community.map((row) => (
-                    <div key={row.platform}><dt>{row.platform}</dt><dd><Chips items={row.items} /></dd></div>
-                  ))}
-                </dl>
-              </div>
+            <div className="shell">
+              <Specs rows={[
+                ["플랫폼", "Android · iOS 준비 중"],
+                ["Android", "Kotlin, Jetpack Compose, Jsoup, Room, Media3, Hilt"],
+                ["iOS", "Swift 6, SwiftUI, SwiftData, SwiftSoup"],
+                ["화면", "폴드·태블릿 두 칸, 다크 모드, 본문 글자 크기 네 단계, 한국어·영어"],
+                ["지난 1년 커밋", commits(community.name)],
+              ]} />
             </div>
           </div>
         </section>
@@ -230,7 +208,7 @@ export default function Home() {
         <section id={meokko.id} className="chapter meokko" aria-labelledby="meokko-title" data-gallery>
           <div className="panel">
             <div className="meokko-head shell">
-              <div className="reveal">
+              <div>
                 <h2 id="meokko-title" className="meokko-logo">
                   머꼬<MeokkoMark className="meokko-logo-mark" />
                 </h2>
@@ -252,7 +230,7 @@ export default function Home() {
 
             <div className="series shell">
               {series.map((space) => (
-                <article key={space.id} className={`space space--${space.id} reveal`} aria-labelledby={`${space.id}-title`}>
+                <article key={space.id} className={`space space--${space.id}`} aria-labelledby={`${space.id}-title`}>
                   <h3 id={`${space.id}-title`} className="space-name">
                     <span className="space-tile"><MeokkoMark /></span>{space.name}
                   </h3>
@@ -264,38 +242,43 @@ export default function Home() {
               ))}
             </div>
 
-            <div className="bento shell">
-              <div className="card card--wide reveal">
-                <p className="card-kicker">개발 머꼬 강좌</p>
-                <h3 className="card-title">코드는 브라우저 안에서 바로 돌아가요.</h3>
-                <p className="card-text">
-                  예제를 고치고 실행하면 결과가 바로 나와요. 웹 예제는 격리된 iframe에서, Python·Java·SQL은 각자의 Worker에서 시간과 출력 제한을 두고 실행해요.
-                </p>
-              </div>
-              <div className="card reveal">
-                <p className="card-kicker">한 저장소, 여러 서비스</p>
-                <Chips items={stacks.meokko} />
-              </div>
+            <div className="shell">
+              <Specs rows={[
+                ["구성", "한 저장소(Turborepo)에 서비스마다 앱 하나, 계정은 하나"],
+                ["웹", "Next.js App Router, TypeScript strict, Tailwind CSS v4"],
+                ["데이터", "MariaDB, Drizzle ORM 마이그레이션"],
+                ["강좌 실행", "브라우저 안에서. 웹 예제는 격리된 iframe, Python·Java·SQL은 Worker에서 시간과 출력 제한을 두고"],
+                ["지난 1년 커밋", commits(meokko.name)],
+              ]} />
             </div>
           </div>
         </section>
 
         <section id="craft" className="craft shell" aria-labelledby="craft-title">
-          <p className="eyebrow" lang="en">How I build</p>
-          <h2 id="craft-title" className="section-title">기획부터 운영까지,<br /><span className="shine">끝까지 직접.</span></h2>
+          <p className="eyebrow" lang="en">Build log</p>
+          <h2 id="craft-title" className="section-title">최근 {activity.recentDays}일 중<br />{`${activity.recentActive}일 커밋.`}</h2>
+          <p className="craft-lead">
+            지난 1년 동안 저장소 {activity.repos.length}개에 <strong>{`${count(activity.total)}번`}</strong> 커밋했어요. 같은 서비스를 웹, 안드로이드, iOS로 따로 만들고 직접 배포해요.
+          </p>
+          <figure className="grass">
+            <div className="grass-scroll">
+              <Image src={`/images/activity-${activity.asOf}.svg`} width={activity.width} height={activity.height} alt={`지난 1년 날짜별 커밋 수. 커밋한 날 ${activity.activeDays}일, 2026년 8월부터 크게 늘었어요.`} unoptimized />
+            </div>
+            <figcaption>{activity.asOf.replaceAll("-", ". ")} 기준 · 칸 하나가 하루, 진할수록 커밋이 많은 날 · 커밋한 날 {activity.activeDays}일</figcaption>
+          </figure>
           <div className="craft-grid">
-            <ol className="card steps reveal">
-              {steps.map((step, index) => (
-                <li key={step.name}>
-                  <span className="step-index">{String(index + 1).padStart(2, "0")}</span>
-                  <h3>{step.name}</h3>
-                  <p>{step.text}</p>
+            <ol className="repos" aria-label="저장소별 지난 1년 커밋">
+              {[...activity.repos].sort((a, b) => b.commits - a.commits).map((repo) => (
+                <li key={repo.name} style={{ "--share": `${(repo.commits / busiest) * 100}%` } as React.CSSProperties}>
+                  <span className="repo-name">{repo.name}</span>
+                  <span className="repo-meta">{repo.product} · {repo.platform}</span>
+                  <span className="repo-count">{count(repo.commits)}</span>
                 </li>
               ))}
             </ol>
-            <figure className="card term reveal" aria-labelledby="term-title">
+            <figure className="term" aria-labelledby="term-title">
               <div className="term-bar" aria-hidden="true"><span className="browser-dots" /></div>
-              <figcaption id="term-title" className="term-title">이 사이트가 배포되는 과정</figcaption>
+              <figcaption id="term-title" className="term-title">이 사이트가 배포되는 과정 (GitHub Actions)</figcaption>
               <pre className="term-body"><code>
                 <span className="term-line"><span className="term-prompt">~/hohyeon-web</span> git push origin main</span>
                 <span className="term-line"><b>✓</b> 타입 검사, lint</span>
@@ -305,36 +288,18 @@ export default function Home() {
                 <span className="term-line"><b>✓</b> 서버 교체, 안 뜨면 이전 버전으로</span>
                 <span className="term-line term-done">배포 완료 <span className="term-caret" /></span>
               </code></pre>
-              <ol className="term-flow" aria-label="배포 경로">
-                <li>GitHub Actions</li>
-                <li>ghcr.io</li>
-                <li>Cloudflare 뒤 자체 서버</li>
-              </ol>
             </figure>
-            <div className="card toolbox reveal">
-              <p className="card-kicker">자주 쓰는 도구</p>
-              <dl className="stack">
-                {toolbox.map((row) => (
-                  <div key={row.group}><dt>{row.group}</dt><dd><Chips items={row.items} /></dd></div>
-                ))}
-              </dl>
-            </div>
-            <div className="card site-note reveal">
-              <p className="card-kicker">이 페이지도</p>
-              <h3 className="card-title">React 런타임 없이, 정적 HTML 한 장.</h3>
-              <p className="card-text">Next.js로 미리 그려 내보내고, 글꼴은 이 페이지에 쓰인 글자만 담았어요. 자바스크립트는 갤러리 스크립트 하나뿐이에요.</p>
-            </div>
           </div>
         </section>
 
         <section id="about" className="about shell" aria-labelledby="about-title">
-          <div className="about-copy reveal">
+          <div className="about-copy">
             <p className="eyebrow" lang="en">About</p>
             <h2 id="about-title" className="section-title">만드는 사람,<br />손호현</h2>
             <p>2015년부터 웹과 앱을 만들고 있어요. 회사에서는 은행 태블릿 뱅킹부터 자동차 금융 플랫폼, Microsoft 365 서비스까지 만들었고, 회사 밖에서는 직접 만든 서비스를 운영해요.</p>
             <p>웹과 앱 말고도 임베디드, 이모티콘까지. 궁금한 건 직접 만들어 봐요.</p>
           </div>
-          <div className="career reveal" id="experience">
+          <div className="career" id="experience">
             <h3 className="career-title">그동안 일한 곳</h3>
             <ol className="timeline">
               {experience.map((item) => (
@@ -348,19 +313,15 @@ export default function Home() {
           </div>
         </section>
 
-        <section id="contact" className="contact" aria-labelledby="contact-title">
-          <div className="shell">
-            <p className="eyebrow" lang="en">Let’s build</p>
-            <h2 id="contact-title" className="contact-title">같이 만들 것이<br /><span className="shine">있나요?</span></h2>
-            <p className="contact-lead">외주와 협업 의뢰도, 채용 제안도 좋아요. 무엇을 만들고 싶은지 메일로 보내 주세요.</p>
-            <div className="contact-actions">
-              <a className="btn btn--light" href={mail("[의뢰] ")}>프로젝트 의뢰하기</a>
-              <a className="btn btn--line" href={mail("[채용 제안] ")}>채용 제안하기</a>
-            </div>
-            <p className="contact-links">
-              <a href={`mailto:${site.email}`}>{site.email}</a>
-              <a href={site.instagram} rel="me">Instagram @hohyeon.dev</a>
-            </p>
+        <section id="contact" className="contact shell" aria-labelledby="contact-title">
+          <p className="eyebrow" lang="en">Contact</p>
+          <h2 id="contact-title" className="contact-title">같이 만들 것이 있나요?</h2>
+          <p className="contact-lead">외주와 협업 의뢰도, 채용 제안도 좋아요. 무엇을 만들고 싶은지 메일로 보내 주세요.</p>
+          <a className="contact-mail" href={`mailto:${site.email}`}>{site.email}</a>
+          <div className="contact-actions">
+            <a className="btn btn--light" href={mail("[의뢰] ")}>프로젝트 의뢰하기</a>
+            <a className="btn btn--line" href={mail("[채용 제안] ")}>채용 제안하기</a>
+            <a className="btn btn--line" href={site.instagram} rel="me">Instagram</a>
           </div>
         </section>
       </main>

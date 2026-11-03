@@ -32,8 +32,8 @@ test("the compiled design contract is the first body child", async () => {
   assert.equal(body.childNodes[0].data.trim(), `DESIGN_CONTRACT\n${contract}`);
 });
 
-test("the hero names every product with its icon and jumps to its chapter", () => {
-  const lineup = nodes.find((node) => attr(node, "class") === "lineup");
+test("the hero shelf names every product with its icon and jumps to its chapter", () => {
+  const lineup = nodes.find((node) => (attr(node, "class") || "").split(" ").includes("lineup"));
   const links = within(lineup).filter((node) => node.tagName === "a");
   assert.deepEqual(links.map((node) => attr(node, "href")), products.map((id) => `#${id}`));
   for (const link of links) {
@@ -45,11 +45,7 @@ test("the hero names every product with its icon and jumps to its chapter", () =
 test("each product is a section with its own heading and real destinations", () => {
   const destinations = {
     ranpick: ["https://ranpick.com", "https://play.google.com/store/apps/details?id=com.ranpicklotto&hl=ko"],
-    "all-in-one-community": [
-      "https://play.google.com/store/apps/details?id=com.ic.allinonecommuity&hl=ko",
-      "/legal/all-in-one-community/terms",
-      "/legal/all-in-one-community/privacy",
-    ],
+    "all-in-one-community": ["https://play.google.com/store/apps/details?id=com.ic.allinonecommuity&hl=ko"],
     meokko: ["https://meokko.com", "https://dev.meokko.com", "https://travel.meokko.com", "https://movie.meokko.com"],
   };
   for (const id of products) {
@@ -60,6 +56,7 @@ test("each product is a section with its own heading and real destinations", () 
     for (const url of destinations[id]) assert.ok(hrefs.includes(url), `${id} links to ${url}`);
   }
   assert.ok(!html.includes("응답하라 로또"), "The lottery app is now 랜픽");
+  assert.ok(!html.includes("/legal/"), "Legal pages are for the apps, not linked from the home page");
   // 머꼬의 빈칸은 그림일 뿐 누를 수 없음: 힌트 "이거"만
   const meokkoNodes = within(byId("meokko"));
   assert.ok(!meokkoNodes.some((node) => ["form", "input"].includes(node.tagName)), "The blank is not a field");
@@ -106,9 +103,9 @@ test("lottery copy states the odds instead of promising wins", () => {
 test("store screens and site screens are real local images that open full size", async () => {
   const images = nodes.filter((node) => node.tagName === "img").map((node) => attr(node, "src"));
   assert.equal(images.filter((src) => /\/ranpick-0\d-360\.webp$/.test(src)).length, 7);
-  assert.equal(images.filter((src) => /\/aioc-0\d-360\.webp$/.test(src)).length, 6);
+  assert.equal(images.filter((src) => /\/aioc-0\d-360\.webp$/.test(src)).length, 7, "Six in the showcase, one on the shelf");
   assert.equal(images.filter((src) => /\/web-(meokko|dev|travel|movie)-800\.webp$/.test(src)).length, 4);
-  assert.equal(images.filter((src) => /\/phone-(rp|meokko|movie)-360\.webp$/.test(src)).length, 3);
+  assert.equal(images.filter((src) => /\/phone-(rp|meokko)-360\.webp$/.test(src)).length, 2);
   const opens = nodes.filter((node) => node.tagName === "a" && attr(node, "data-gallery-open") !== undefined);
   assert.equal(opens.length, 17);
   for (const link of opens) {
@@ -171,7 +168,7 @@ test("gallery script syncs showcase tabs and opens the viewer", async () => {
   const active = new Set();
   const slides = [0, 1, 2].map((position) => ({ offsetLeft: position * 314, offsetWidth: 300, classList: { toggle: (_, on) => (on ? active.add(position) : active.delete(position)) } }));
   const scrolled = [];
-  const track = element({ scrollLeft: 0, clientWidth: 300, children: slides, scrollTo: ({ left }) => scrolled.push(left) });
+  const track = element({ scrollLeft: 0, clientWidth: 300, children: slides, style: {}, scrollTo: ({ left }) => scrolled.push(left) });
   const tabs = [0, 1, 2].map((position) => element({ dataset: { showTo: String(position) } }));
   const img = { alt: "화면 1" };
   const link = element({ href: "/images/x-1080.webp", querySelector: () => img });
@@ -199,6 +196,8 @@ test("gallery script syncs showcase tabs and opens the viewer", async () => {
       documentElement: { classList: { add: (name) => classes.add(name), remove: (name) => classes.delete(name) } },
     },
     requestAnimationFrame: (callback) => callback(),
+    setTimeout: () => 0,
+    clearTimeout() {},
     cancelAnimationFrame() {},
     addEventListener() {},
   });
@@ -208,6 +207,7 @@ test("gallery script syncs showcase tabs and opens the viewer", async () => {
   tabs[2].dispatch("click", { preventDefault() { prevented = true; } });
   assert.ok(prevented, "A tab moves the row instead of jumping the page");
   assert.deepEqual(scrolled, [628], "The chosen slide is centred in the row");
+  assert.equal(track.style.scrollSnapType, "none", "Snapping waits until the programmatic scroll has travelled");
   assert.deepEqual(tabs.map((tab) => tab.getAttribute("aria-current")), ["false", "false", "true"]);
   track.scrollLeft = 314;
   track.dispatch("scroll");
@@ -221,6 +221,20 @@ test("gallery script syncs showcase tabs and opens the viewer", async () => {
   assert.ok(classes.has("viewer-open"));
   assert.equal(caption.textContent, "1 / 1  화면 1");
   assert.equal(errorLink.href, "/images/x-1080.webp", "The error state links to the original image");
+});
+
+test("the build log shows a real dated commit snapshot", async () => {
+  const activity = JSON.parse(await readFile(new URL("../app/activity.json", import.meta.url), "utf8"));
+  const craft = within(byId("craft"));
+  const grass = craft.find((node) => node.tagName === "img");
+  assert.equal(attr(grass, "src"), `/images/activity-${activity.asOf}.svg`);
+  const image = await fetch(new URL(attr(grass, "src"), base));
+  assert.equal(image.status, 200);
+  assert.match(image.headers.get("content-type"), /image\/svg\+xml/);
+  assert.ok(attr(grass, "alt").length > 10);
+  assert.equal(craft.filter((node) => attr(node, "class") === "repo-name").length, activity.repos.length);
+  assert.equal(activity.total, activity.repos.reduce((sum, repo) => sum + repo.commits, 0));
+  assert.ok(html.includes(`${activity.total.toLocaleString("ko-KR")}번`));
 });
 
 test("search and social metadata describe the builder and its products", () => {
