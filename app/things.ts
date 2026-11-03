@@ -59,12 +59,34 @@ export const communityScreens: readonly Screen[] = [
   { name: "community-07", caption: "화면 모드와 글자 크기", alt: "올인원 커뮤니티: 설정, 화면 모드와 본문 글자 크기" },
 ];
 
-// 실제 사이트 1440×900 화면, 2026-11-01
-export const meokkoScreens = {
-  home: { name: "meokko-meokko", alt: "머꼬 홈: 이거 머꼬? 빈칸에 궁금한 걸 적는 첫 화면과 머꼬 시리즈" },
-  dev: { name: "meokko-dev", alt: "개발 머꼬 홈: 코드가 막히면 묻고, 풀리면 노트로 남깁니다. 트랙별 강좌" },
-  travel: { name: "meokko-travel", alt: "여행 머꼬 홈: 어디로 떠날까? 국내 여행지 지도와 꽥꼬" },
+// 실제 사이트 휴대폰 화면(390×844, 위쪽 790px), 2026-11-04
+export const phoneScreens = {
+  ranpick: { name: "phone-ranpick", alt: "ranpick.com 휴대폰 화면: 이번 회차 로또 당첨 번호와 등수별 당첨자" },
+  meokko: { name: "phone-meokko", alt: "meokko.com 휴대폰 화면: 이거 머꼬? 빈칸과 꽥꼬, 머꼬 시리즈" },
+  movie: { name: "phone-movie", alt: "영화 머꼬 휴대폰 화면: 박스오피스 1위 영화와 어제 극장에서 많이 본 영화" },
 } as const satisfies Record<string, Screen>;
+
+// 실제 사이트 1440×900 화면, 2026-11-04
+export const webScreens = {
+  meokko: { name: "web-meokko", alt: "머꼬 홈: 이거 머꼬? 빈칸에 궁금한 걸 적는 첫 화면과 머꼬 시리즈" },
+  dev: { name: "web-dev", alt: "개발 머꼬 홈: 코드가 막히면 묻고, 풀리면 노트로 남깁니다. 트랙별 강좌" },
+  travel: { name: "web-travel", alt: "여행 머꼬 홈: 어디로 떠날까? 국내 여행지 지도와 꽥꼬" },
+  movie: { name: "web-movie", alt: "영화 머꼬 홈: 박스오피스 1위 영화와 어제 극장에서 많이 본 영화" },
+} as const satisfies Record<string, Screen>;
+
+// 각 저장소의 실제 구성 (ranpick-web·ranpick-aos·ranpick-ios, aioc-aos·aioc-ios, meokko-web)
+export const stacks = {
+  ranpick: [
+    { platform: "Web", items: ["Next.js 16", "React 19", "MySQL"] },
+    { platform: "Android", items: ["Kotlin", "Jetpack Compose", "Hilt", "Room", "Ktor"] },
+    { platform: "iOS 준비 중", items: ["Swift 6", "SwiftUI", "Firebase"] },
+  ],
+  community: [
+    { platform: "Android", items: ["Kotlin", "Jetpack Compose", "Jsoup", "Room", "Media3"] },
+    { platform: "iOS 준비 중", items: ["Swift 6", "SwiftUI", "SwiftData", "SwiftSoup"] },
+  ],
+  meokko: ["Next.js App Router", "TypeScript strict", "Tailwind CSS v4", "Turborepo", "MariaDB", "Drizzle ORM"],
+} as const;
 
 export const experience = [
   { period: "2025.09 - 현재", company: "클루커스", work: "Microsoft 365 서비스 개발·유지보수와 배치 개발" },

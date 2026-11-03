@@ -1,5 +1,5 @@
-THESIS: A maker's shelf of three real product brands. Recognize Hohyeon, then open 랜픽, 올인원 커뮤니티 or 머꼬 in its own colours.
-OWN-WORLD: Cool grey hub and ink in Pretendard 400 to 800. Each chapter wears its product's own identity: ranpick navy, gold pick and lotto balls; the community app's charcoal, white surface and red tab marker; 머꼬 black tile, lime question mark, sky travel and the duck 꽥꼬.
-STORY: Identity, one sentence that names the three products with their icons, then one full-width band per product with straight edges, then the maker and Instagram. Career stays collapsed.
-FIRST VIEWPORT: I build things. with the icon sentence below it; the ranpick band starts below it.
-FORM: Rows of real store screens that pan sideways as the page scrolls (native rails as fallback) with a full-screen viewer; browser frames for web screens. Motion only for the hero icons arriving once and the 머꼬 caret.
+THESIS: A builder's product page. Recognize Hohyeon, see three real products in their own colours, see how he builds, then commission or hire him.
+OWN-WORLD: A black stage in Pretendard 400 to 800 with a shine of gold, coral, rose and sky taken from the products. Each product sits on its own rounded panel: ranpick navy, gold and lotto balls; the community app's charcoal and red tab marker; 머꼬 bone paper, ink tile, sun question mark and the duck 꽥꼬.
+STORY: I build things. with the three app icons and three real phone screens rising from a glow, verified numbers, one panel per product with screens and stack, how I build with the real deploy pipeline, the visible career timeline, then commission and hiring mail.
+FIRST VIEWPORT: I build things. with icon pills, two actions and the tops of three phones.
+FORM: CSS phone bodies and browser windows around real captures, rails that pan as the page scrolls with a full-screen viewer, bento cards. Motion only for arrival, glow, shine, reveal, terminal lines and carets; all stop for reduced motion.

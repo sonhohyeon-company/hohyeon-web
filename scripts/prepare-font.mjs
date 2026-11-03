@@ -17,7 +17,10 @@ async function sourceText(directory) {
 }
 
 // Rebuilt whenever copy changes; includes Korean copy, Latin, CSS symbols and years.
-const characters = [...new Set(await sourceText(path.join(root, "app")))]
+// Code comments are never rendered, so their characters stay out of the font.
+const withoutComments = (text) =>
+  text.replace(/\{?\/\*[\s\S]*?\*\/\}?/g, "").replace(/(^|[^:"'])\/\/.*$/gm, "$1");
+const characters = [...new Set(withoutComments(await sourceText(path.join(root, "app"))))]
   .sort()
   .join("");
 const font = await subsetFont(

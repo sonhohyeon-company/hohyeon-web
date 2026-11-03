@@ -50,7 +50,7 @@ test("each product is a section with its own heading and real destinations", () 
       "/legal/all-in-one-community/terms",
       "/legal/all-in-one-community/privacy",
     ],
-    meokko: ["https://meokko.com", "https://dev.meokko.com", "https://travel.meokko.com"],
+    meokko: ["https://meokko.com", "https://dev.meokko.com", "https://travel.meokko.com", "https://movie.meokko.com"],
   };
   for (const id of products) {
     const section = byId(id);
@@ -67,22 +67,32 @@ test("each product is a section with its own heading and real destinations", () 
   assert.equal(blank.childNodes[0].value, "이거");
 });
 
-test("Instagram identity is linked and career details start collapsed", () => {
+test("Instagram identity is linked and the career timeline is visible", () => {
   const profileLinks = nodes.filter((node) => node.tagName === "a" && attr(node, "href") === "https://www.instagram.com/hohyeon.dev/");
   assert.ok(profileLinks.some((node) => (attr(node, "rel") || "").split(/\s+/).includes("me")));
-  const career = byId("experience");
-  assert.equal(career.tagName, "details");
-  assert.equal(attr(career, "open"), undefined);
-  assert.ok(career.childNodes.some((node) => node.tagName === "summary"));
+  const career = within(byId("experience"));
+  assert.ok(!career.some((node) => node.tagName === "details"), "Scouts see the career without opening anything");
+  assert.equal(career.filter((node) => node.tagName === "h4").length, 5);
+});
+
+test("contact offers a commission mail and a hiring mail", () => {
+  const hrefs = within(byId("contact")).filter((node) => node.tagName === "a").map((node) => attr(node, "href"));
+  const mail = "mailto:sonhohyeon.company@gmail.com";
+  for (const subject of ["[의뢰] ", "[채용 제안] "]) {
+    assert.ok(hrefs.includes(`${mail}?subject=${encodeURIComponent(subject)}`), subject);
+  }
+  assert.ok(hrefs.includes(mail));
+  const cta = nodes.find((node) => attr(node, "class") === "masthead-cta");
+  assert.equal(attr(cta, "href"), "#contact");
 });
 
 test("the initial HTML contains the identity, every product and navigation", () => {
   assert.equal(response.status, 200);
   assert.equal((html.match(/<h1\b/g) || []).length, 1);
-  for (const text of ["I build things", "랜픽", "올인원 커뮤니티", "머꼬", "개발 머꼬", "여행 머꼬", "그동안 일한 곳"]) {
+  for (const text of ["I build", "things.", "랜픽", "올인원 커뮤니티", "머꼬", "개발 머꼬", "여행 머꼬", "영화 머꼬", "그동안 일한 곳", "만드는 방식"]) {
     assert.ok(html.includes(text), `Missing server-rendered content: ${text}`);
   }
-  for (const id of ["main", "about", "top"]) assert.ok(html.includes(`id="${id}"`));
+  for (const id of ["main", "about", "top", "craft", "contact"]) assert.ok(html.includes(`id="${id}"`));
   assert.match(html, /<html lang="ko"/);
   assert.match(html, /<nav class="masthead-nav" aria-label="주요 메뉴"/);
   assert.match(html, /<footer/);
@@ -97,9 +107,10 @@ test("store screens and site screens are real local images that open full size",
   const images = nodes.filter((node) => node.tagName === "img").map((node) => attr(node, "src"));
   assert.equal(images.filter((src) => /\/ranpick-0\d-360\.webp$/.test(src)).length, 7);
   assert.equal(images.filter((src) => /\/community-0\d-360\.webp$/.test(src)).length, 7);
-  assert.equal(images.filter((src) => /\/meokko-(meokko|dev|travel)-800\.webp$/.test(src)).length, 3);
+  assert.equal(images.filter((src) => /\/web-(meokko|dev|travel|movie)-800\.webp$/.test(src)).length, 4);
+  assert.equal(images.filter((src) => /\/phone-(ranpick|meokko|movie)-360\.webp$/.test(src)).length, 3);
   const opens = nodes.filter((node) => node.tagName === "a" && attr(node, "data-gallery-open") !== undefined);
-  assert.equal(opens.length, 17);
+  assert.equal(opens.length, 18);
   for (const link of opens) {
     assert.equal(attr(link, "target"), "_blank");
     const image = await fetch(new URL(attr(link, "href"), base));
@@ -122,7 +133,8 @@ test("gallery enhancement waits for dev hydration and appears once in the static
   assert.equal(attr(scripts[1], "src"), "/gallery.js");
   assert.notEqual(attr(scripts[1], "defer"), undefined);
   assert.ok(!html.includes("self.__next_f"), "No framework hydration in production");
-  assert.ok(Buffer.byteLength(html) < 64000, "Homepage HTML including CSS exceeds its 64 KB budget");
+  // 2026-11-04 개편(제품 패널·만드는 방식·이력·연락)으로 64 KB에서 72 KB로. gzip으로는 약 17 KB
+  assert.ok(Buffer.byteLength(html) < 72000, "Homepage HTML including CSS exceeds its 72 KB budget");
 });
 
 test("gallery script steps rails and opens the viewer", async () => {

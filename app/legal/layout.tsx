@@ -1,4 +1,5 @@
 import localFont from "next/font/local";
+import "./legal.css";
 
 // Legal documents use far more Korean characters than the home page. They get their own
 // subset (scripts/prepare-font.mjs) so the home page keeps its compact font.

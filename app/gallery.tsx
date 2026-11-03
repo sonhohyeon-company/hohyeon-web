@@ -4,10 +4,12 @@ import type { Screen } from "./things";
 // Static markup works without JavaScript: rails scroll natively and every shot opens
 // its full image in a new tab. public/gallery.js adds rail buttons and the viewer dialog.
 
-const phone = { widths: [360, 720], full: 1080, width: 360, height: 640 };
+const store = { widths: [360, 720], full: 1080, width: 360, height: 640 };
+const phone = { widths: [360, 720], full: 1080, width: 360, height: 730 };
 const web = { widths: [800, 1600], full: 1600, width: 800, height: 500 };
+type Kind = typeof store;
 
-function Picture({ screen, kind, sizes }: { screen: Screen; kind: typeof phone; sizes: string }) {
+function Picture({ screen, kind, sizes, eager }: { screen: Screen; kind: Kind; sizes: string; eager?: boolean }) {
   return (
     <picture>
       <source
@@ -20,14 +22,14 @@ function Picture({ screen, kind, sizes }: { screen: Screen; kind: typeof phone; 
         alt={screen.alt}
         width={kind.width}
         height={kind.height}
-        loading="lazy"
+        loading={eager ? "eager" : "lazy"}
         unoptimized
       />
     </picture>
   );
 }
 
-function Open({ screen, kind, children }: { screen: Screen; kind: typeof phone; children: React.ReactNode }) {
+function Open({ screen, kind, children }: { screen: Screen; kind: Kind; children: React.ReactNode }) {
   return (
     <a
       className="shot"
@@ -42,14 +44,39 @@ function Open({ screen, kind, children }: { screen: Screen; kind: typeof phone; 
   );
 }
 
+// A phone body drawn in CSS. Web captures get a status bar; app captures already have one.
+export function Phone({ screen, sizes, eager, className = "", bar }: { screen: Screen; sizes: string; eager?: boolean; className?: string; bar?: boolean }) {
+  return (
+    <div className={`phone ${className}`}>
+      <div className="phone-screen">
+        {bar && (
+          <div className="phone-status" aria-hidden="true">
+            <span>9:41</span>
+            <span className="phone-signal" />
+          </div>
+        )}
+        <Picture screen={screen} kind={bar ? phone : store} sizes={sizes} eager={eager} />
+      </div>
+    </div>
+  );
+}
+
 export function Rail({ id, title, screens, framed = false }: { id: string; title: string; screens: readonly Screen[]; framed?: boolean }) {
   return (
     <div className={`rail${framed ? " rail--framed" : ""}`} data-gallery role="region" aria-label={`${title} 화면`}>
       <ul className="rail-track" id={`${id}-screens`}>
         {screens.map((screen) => (
           <li className="rail-item" key={screen.name}>
-            <Open screen={screen} kind={phone}>
-              <Picture screen={screen} kind={phone} sizes="(max-width: 600px) 64vw, 280px" />
+            <Open screen={screen} kind={store}>
+              {framed ? (
+                <span className="phone">
+                  <span className="phone-screen">
+                    <Picture screen={screen} kind={store} sizes="(max-width: 600px) 60vw, 260px" />
+                  </span>
+                </span>
+              ) : (
+                <Picture screen={screen} kind={store} sizes="(max-width: 600px) 64vw, 300px" />
+              )}
             </Open>
             {screen.caption && <p className="rail-caption">{screen.caption}</p>}
           </li>

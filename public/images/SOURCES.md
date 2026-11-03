@@ -9,7 +9,8 @@ When an image changes, give it a new file name: `/images/` is cached for 7 days 
 - `community-icon.webp` (and `app/community-icon.png` for the social card): 올인원 커뮤니티 icon (Σ) from its [Google Play listing](https://play.google.com/store/apps/details?id=com.ic.allinonecommuity&hl=ko).
 - `community-01` … `community-07` (360/720/1080 WebP): the seven phone screenshots on that listing, in listing order (community picker, board list, post with code, post end, dark list, dark post, dark settings).
 - `meokko-icon.svg`: 머꼬 icon, `meokko-web/apps/web/app/icon.svg`. The ? mark drawn inline on the page is `packages/ui` `BrandSymbol`.
-- `meokko-meokko`, `meokko-dev`, `meokko-travel` (800/1600 WebP): headless Chrome captures of https://meokko.com, https://dev.meokko.com and https://travel.meokko.com at 1440 × 900.
+- `web-meokko`, `web-dev`, `web-travel`, `web-movie` (800/1600 WebP): headless Chrome captures of https://meokko.com, https://dev.meokko.com, https://travel.meokko.com and https://movie.meokko.com at 1440 × 900, 2026-11-04.
+- `phone-ranpick`, `phone-meokko`, `phone-movie` (360/720/1080 WebP): headless Chrome captures of https://ranpick.com, https://meokko.com and https://movie.meokko.com with iPhone emulation (390 × 844, 3×), top 790 CSS px kept so the page's own status bar fits above it, 2026-11-04.
 - `meokko-duck.webp`: 여행 머꼬 mascot 꽥꼬, `meokko-web/apps/travel/public/mascot/duck-wave.png`.
 
-Resized with `cwebp`; nothing retouched.
+Cropped and resized with `cwebp`; nothing retouched.

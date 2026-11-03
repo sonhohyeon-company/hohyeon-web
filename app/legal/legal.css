@@ -1,0 +1,33 @@
+/* Legal documents (/legal/<app>/<doc>): a quiet reading column, also shown inside the apps' web views. */
+.legal { max-width: 720px; padding: 28px 0 72px; font-family: var(--font-legal), var(--font-text), Arial, sans-serif; font-size: 16px; }
+.legal-header { display: flex; align-items: center; justify-content: space-between; gap: 16px; min-height: 44px; }
+/* 언어 고르기: 두 언어를 각자 이름으로, 지금 보는 언어는 채움 */
+.legal-lang { display: inline-flex; align-items: center; gap: 2px; padding: 3px; border: 1px solid var(--line); border-radius: 999px; }
+.legal-lang a { display: inline-flex; align-items: center; min-height: 32px; padding: 0 14px; border-radius: 999px; font-size: 13px; font-weight: 600; color: var(--muted); }
+.legal-lang a:hover { color: var(--ink); }
+.legal-lang a[aria-current="page"] { background: var(--ink); color: var(--surface); }
+.legal-brand { display: inline-flex; align-items: center; min-height: 44px; font-size: 18px; font-weight: 700; letter-spacing: -0.03em; }
+.legal-brand span { color: var(--muted); font-weight: 450; }
+.legal-brand:hover { color: var(--accent); }
+.legal-app { margin-bottom: 10px; color: var(--muted); font-size: 14px; font-weight: 600; }
+.legal-document { margin-top: 36px; }
+.legal-document h1 { font-size: clamp(28px, 4.2vw, 38px); letter-spacing: -0.035em; }
+.legal-meta { margin-top: 10px; color: var(--muted); font-size: 14px; font-variant-numeric: tabular-nums; }
+.legal-document h2 { margin-top: 44px; padding-top: 20px; border-top: 1px solid var(--line); font-size: 20px; letter-spacing: -0.03em; }
+.legal-document h3 { margin-top: 24px; font-size: 16px; font-weight: 650; }
+.legal-document p, .legal-document li { font-size: 16px; line-height: 1.8; }
+.legal-document h1 + p:not(.legal-meta), .legal-meta + p, .legal-document h2 + p, .legal-document h3 + p { margin-top: 14px; }
+.legal-document p + p, .legal-document ul + p { margin-top: 14px; }
+.legal-document ul { margin: 12px 0 0; padding-left: 22px; list-style: disc; }
+.legal-document li + li { margin-top: 6px; }
+.legal-document li::marker { color: var(--muted); }
+.legal-footer { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px 24px; margin-top: 56px; padding-top: 20px; border-top: 1px solid var(--line); }
+.legal-footer nav { display: flex; flex-wrap: wrap; gap: 4px 28px; }
+.legal-footer p { color: var(--muted); font-size: 14px; }
+.legal-footer p a { color: var(--ink); text-decoration: underline; text-underline-offset: 4px; }
+.legal-footer p a:hover { color: var(--accent); }
+@media (max-width: 600px) {
+  .legal { padding-top: 16px; }
+  .legal-document { margin-top: 28px; }
+  .legal-document h2 { margin-top: 36px; font-size: 18px; }
+}
