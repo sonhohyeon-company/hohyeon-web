@@ -1,5 +1,5 @@
-// Native enhancement for a static page. Without it, rails scroll natively and
-// every shot opens its full image in a new tab.
+// Native enhancement for a static page. Without it, showcases scroll natively, their tabs
+// jump by anchor and every shot opens its full image in a new tab.
 (() => {
   const dialog = document.querySelector(".viewer");
   const canView = dialog && typeof dialog.showModal === "function";
@@ -79,30 +79,34 @@
       });
     }
 
-    const track = group.querySelector(".rail-track");
-    const controls = group.querySelector(".rail-controls");
-    if (!track || !controls) return;
-    const previous = controls.querySelector("[data-prev]");
-    const next = controls.querySelector("[data-next]");
-    function sync() {
-      const end = track.scrollWidth - track.clientWidth;
-      previous.disabled = track.scrollLeft <= 4;
-      next.disabled = track.scrollLeft >= end - 4;
-      controls.hidden = end <= 4;
+    // Showcase: the list (wide screens) and dots (phones) follow the shown slide.
+    const track = group.querySelector(".show-track");
+    if (!track) return;
+    const slides = [...track.children];
+    const tabs = [...group.querySelectorAll("[data-show-to]")];
+    let current = -1, frame = 0;
+    function mark(index) {
+      if (index === current) return;
+      current = index;
+      tabs.forEach((tab) => tab.setAttribute("aria-current", String(+tab.dataset.showTo === index)));
+      slides.forEach((slide, position) => slide.classList.toggle("is-active", position === index));
     }
-    function step(direction) {
-      const item = track.querySelector(".rail-item");
-      const gap = parseFloat(getComputedStyle(track).columnGap) || 0;
-      const width = item ? item.getBoundingClientRect().width + gap : track.clientWidth;
-      const count = Math.max(1, Math.floor((track.clientWidth * 0.9) / width));
-      track.scrollBy({ left: direction * count * width });
+    function nearest() {
+      const middle = track.scrollLeft + track.clientWidth / 2;
+      const distance = (slide) => Math.abs(slide.offsetLeft + slide.offsetWidth / 2 - middle);
+      return slides.reduce((best, slide, index) => (distance(slide) < distance(slides[best]) ? index : best), 0);
     }
-    previous.addEventListener("click", () => step(-1));
-    next.addEventListener("click", () => step(1));
-    track.addEventListener("scroll", sync, { passive: true });
-    // Keyboard focus turns a panning row back into a scroller (CSS); bring the item into view.
-    track.addEventListener("focusin", (event) => requestAnimationFrame(() => event.target.scrollIntoView({ block: "nearest", inline: "nearest" })));
-    addEventListener("resize", sync);
-    sync();
+    tabs.forEach((tab) => tab.addEventListener("click", (event) => {
+      event.preventDefault();
+      const index = +tab.dataset.showTo;
+      const slide = slides[index];
+      track.scrollTo({ left: slide.offsetLeft - (track.clientWidth - slide.offsetWidth) / 2 });
+      mark(index);
+    }));
+    track.addEventListener("scroll", () => {
+      cancelAnimationFrame(frame);
+      frame = requestAnimationFrame(() => mark(nearest()));
+    }, { passive: true });
+    mark(0);
   });
 })();

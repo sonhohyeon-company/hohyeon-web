@@ -1,11 +1,14 @@
 import Image from "next/image";
-import type { Screen } from "./things";
+import type { CSSProperties } from "react";
+import type { Screen, Shot } from "./things";
 
-// Static markup works without JavaScript: rails scroll natively and every shot opens
-// its full image in a new tab. public/gallery.js adds rail buttons and the viewer dialog.
+// Static markup works without JavaScript: showcases scroll natively, their tabs are anchors
+// and every shot opens its full image in a new tab. public/gallery.js syncs the tabs with the
+// swiped slide and adds the viewer dialog.
 
 const store = { widths: [360, 720], full: 1080, width: 360, height: 640 };
-const phone = { widths: [360, 720], full: 1080, width: 360, height: 730 };
+const app = { widths: [360, 720], full: 1080, width: 360, height: 620 };
+const site = { widths: [360, 720], full: 1080, width: 360, height: 730 };
 const web = { widths: [800, 1600], full: 1600, width: 800, height: 500 };
 type Kind = typeof store;
 
@@ -44,51 +47,66 @@ function Open({ screen, kind, children }: { screen: Screen; kind: Kind; children
   );
 }
 
-// A phone body drawn in CSS. Web captures get a status bar; app captures already have one.
-export function Phone({ screen, sizes, eager, className = "", bar }: { screen: Screen; sizes: string; eager?: boolean; className?: string; bar?: boolean }) {
+// A phone body drawn in CSS. Every capture starts below its own status bar, so the drawn
+// status bar (in the capture's top colour) never collides with the island or the corners.
+function PhoneBody({ screen, kind, sizes, eager }: { screen: Screen; kind: Kind; sizes: string; eager?: boolean }) {
   return (
-    <div className={`phone ${className}`}>
-      <div className="phone-screen">
-        {bar && (
-          <div className="phone-status" aria-hidden="true">
-            <span>9:41</span>
-            <span className="phone-signal" />
-          </div>
-        )}
-        <Picture screen={screen} kind={bar ? phone : store} sizes={sizes} eager={eager} />
-      </div>
-    </div>
+    <span className="phone-screen" style={screen.bar ? ({ "--bar": screen.bar } as CSSProperties) : undefined}>
+      <span className={`phone-status${screen.dark ? " phone-status--light" : ""}`} aria-hidden="true">
+        <span>9:41</span>
+        <span className="phone-battery" />
+      </span>
+      <Picture screen={screen} kind={kind} sizes={sizes} eager={eager} />
+    </span>
   );
 }
 
-export function Rail({ id, title, screens, framed = false }: { id: string; title: string; screens: readonly Screen[]; framed?: boolean }) {
+export function Phone({ screen, sizes, eager, className = "" }: { screen: Screen; sizes: string; eager?: boolean; className?: string }) {
   return (
-    <div className={`rail${framed ? " rail--framed" : ""}`} data-gallery role="region" aria-label={`${title} 화면`}>
-      <ul className="rail-track" id={`${id}-screens`}>
-        {screens.map((screen) => (
-          <li className="rail-item" key={screen.name}>
-            <Open screen={screen} kind={store}>
-              {framed ? (
-                <span className="phone">
-                  <span className="phone-screen">
-                    <Picture screen={screen} kind={store} sizes="(max-width: 600px) 60vw, 260px" />
-                  </span>
-                </span>
-              ) : (
-                <Picture screen={screen} kind={store} sizes="(max-width: 600px) 64vw, 300px" />
-              )}
-            </Open>
-            {screen.caption && <p className="rail-caption">{screen.caption}</p>}
+    <span className={`phone ${className}`}>
+      <PhoneBody screen={screen} kind={site} sizes={sizes} eager={eager} />
+    </span>
+  );
+}
+
+// Wide screens: the list of what each screen shows beside one large screen.
+// Phones: a swipe row with a caption under each screen and dots.
+export function Showcase({ id, title, shots, framed = false }: { id: string; title: string; shots: readonly Shot[]; framed?: boolean }) {
+  const kind = framed ? app : store;
+  const target = (index: number) => `#${id}-shot-${index + 1}`;
+  return (
+    <div className={`show shell${framed ? " show--framed" : ""}`} data-gallery role="region" aria-label={`${title} 화면`}>
+      <ol className="show-list">
+        {shots.map((shot, index) => (
+          <li key={shot.name}>
+            <a href={target(index)} data-show-to={index} aria-current={index === 0}>
+              <span className="show-num" aria-hidden="true">{index + 1}</span>
+              <span className="show-title">{shot.title}</span>
+              <span className="show-text">{shot.text}</span>
+            </a>
           </li>
         ))}
-      </ul>
-      <div className="rail-controls shell" hidden>
-        <button type="button" data-prev aria-controls={`${id}-screens`} aria-label={`${title} 이전 화면`}>
-          <span className="chevron chevron--left" aria-hidden="true" />
-        </button>
-        <button type="button" data-next aria-controls={`${id}-screens`} aria-label={`${title} 다음 화면`}>
-          <span className="chevron" aria-hidden="true" />
-        </button>
+      </ol>
+      <div className="show-stage">
+        <ul className="show-track">
+          {shots.map((shot, index) => (
+            <li key={shot.name} id={target(index).slice(1)} className="show-slide">
+              <Open screen={shot} kind={kind}>
+                {framed ? (
+                  <span className="phone"><PhoneBody screen={shot} kind={kind} sizes="(max-width: 900px) 64vw, 320px" /></span>
+                ) : (
+                  <Picture screen={shot} kind={kind} sizes="(max-width: 900px) 70vw, 360px" />
+                )}
+              </Open>
+              <p className="show-caption"><strong>{shot.title}</strong>{shot.text}</p>
+            </li>
+          ))}
+        </ul>
+        <p className="show-dots">
+          {shots.map((shot, index) => (
+            <a key={shot.name} href={target(index)} data-show-to={index} aria-current={index === 0} aria-label={`${index + 1}번째 화면: ${shot.title}`} />
+          ))}
+        </p>
       </div>
     </div>
   );

@@ -1,6 +1,6 @@
 import type { Viewport } from "next";
 import Image from "next/image";
-import { Browser, Phone, Rail, Viewer } from "./gallery";
+import { Browser, Phone, Showcase, Viewer } from "./gallery";
 import { community, communityScreens, experience, meokko, phoneScreens, ranpick, ranpickScreens, stacks, things, webScreens } from "./things";
 import { site } from "./site";
 import { legalPath } from "./legal/legal";
@@ -27,23 +27,6 @@ function Chips({ items }: { items: readonly string[] }) {
 }
 
 const mail = (subject: string) => `mailto:${site.email}?subject=${encodeURIComponent(subject)}`;
-
-const ranpickFeatures = [
-  "회차별 당첨 번호와 당첨금",
-  "QR로 산 번호 저장, 등수는 자동 확인",
-  "역대 회차 번호별 통계와 조합 패턴",
-  "연금복권 720+ 당첨 번호와 등수",
-  "조건을 골라 나만의 번호 만들기",
-  "1등 판매점 순위와 지도",
-];
-
-const communityFeatures = [
-  "글, 사진, 댓글과 답글만 깔끔하게",
-  "코드 블록은 색과 줄 그대로, 복사 버튼까지",
-  "본문 글자 크기 네 단계, 다크 모드",
-  "길게 눌러 저장, 공유, 작성자 차단",
-  "폴드를 펴면 목록과 본문을 나란히",
-];
 
 const series = [
   {
@@ -158,9 +141,9 @@ export default function Home() {
           </div>
           <div className="stage">
             <div className="stage-glow" aria-hidden="true" />
-            <Phone screen={phoneScreens.meokko} bar className="phone--left" sizes="(max-width: 600px) 40vw, 260px" />
-            <Phone screen={phoneScreens.ranpick} bar eager className="phone--center" sizes="(max-width: 600px) 48vw, 300px" />
-            <Phone screen={phoneScreens.movie} bar className="phone--right" sizes="(max-width: 600px) 40vw, 260px" />
+            <Phone screen={phoneScreens.meokko} className="phone--left" sizes="(max-width: 600px) 40vw, 260px" />
+            <Phone screen={phoneScreens.ranpick} eager className="phone--center" sizes="(max-width: 600px) 48vw, 300px" />
+            <Phone screen={phoneScreens.movie} className="phone--right" sizes="(max-width: 600px) 40vw, 260px" />
           </div>
         </section>
 
@@ -190,13 +173,8 @@ export default function Home() {
                 <a className="btn btn--line" href={ranpick.playUrl}>Google Play에서 받기</a>
               </div>
             </div>
-            <Rail id={ranpick.id} title={ranpick.name} screens={ranpickScreens} />
+            <Showcase id={ranpick.id} title={ranpick.name} shots={ranpickScreens} />
             <div className="bento shell">
-              <div className="card reveal">
-                <ul className="ball-list" aria-label="랜픽으로 할 수 있는 일">
-                  {ranpickFeatures.map((feature) => <li key={feature}>{feature}</li>)}
-                </ul>
-              </div>
               <div className="card card--wide reveal">
                 <p className="card-kicker">한 서비스, 세 개의 앱</p>
                 <h3 className="card-title">웹에서 보던 그대로, 앱에서도.</h3>
@@ -229,10 +207,14 @@ export default function Home() {
               <div className="actions">
                 <a className="btn community-primary" href={community.url}>Google Play에서 받기</a>
               </div>
+              <p className="community-legal">
+                <a href={legalPath("all-in-one-community", "terms")}>이용약관</a>
+                <a href={legalPath("all-in-one-community", "privacy")}>개인정보 처리방침</a>
+              </p>
             </div>
-            <Rail id={community.id} title={community.name} screens={communityScreens} framed />
+            <Showcase id={community.id} title={community.name} shots={communityScreens} framed />
             <div className="bento shell">
-              <div className="card card--wide reveal">
+              <div className="card card--full reveal">
                 <p className="card-kicker">기술 구성</p>
                 <h3 className="card-title">안드로이드에서 먼저, 아이폰도 준비 중.</h3>
                 <dl className="stack">
@@ -240,15 +222,6 @@ export default function Home() {
                     <div key={row.platform}><dt>{row.platform}</dt><dd><Chips items={row.items} /></dd></div>
                   ))}
                 </dl>
-              </div>
-              <div className="card reveal">
-                <ul className="tick-list" aria-label="읽기 편한 점">
-                  {communityFeatures.map((feature) => <li key={feature}>{feature}</li>)}
-                </ul>
-                <p className="community-legal">
-                  <a href={legalPath("all-in-one-community", "terms")}>이용약관</a>
-                  <a href={legalPath("all-in-one-community", "privacy")}>개인정보 처리방침</a>
-                </p>
               </div>
             </div>
           </div>

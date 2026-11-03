@@ -3,8 +3,13 @@ export type Screen = {
   /** public/images/<name>-<width>.webp */
   name: string;
   alt: string;
-  caption?: string;
+  /** Colour at the top of the capture, so the drawn status bar continues it */
+  bar?: string;
+  dark?: boolean;
 };
+
+/** A screen in a showcase: a short title and one line beside or under it */
+export type Shot = Screen & { title: string; text: string };
 
 export type Thing = {
   id: string;
@@ -38,31 +43,32 @@ export const meokko = {
 
 export const things: readonly Thing[] = [ranpick, community, meokko];
 
-// Google Play 등록 화면 7장, 2026-11-01 (순서 그대로)
-export const ranpickScreens: readonly Screen[] = [
-  { name: "ranpick-01", alt: "랜픽: 당첨 번호와 당첨금, 한눈에. 로또 회차별 당첨 번호와 등수별 당첨금" },
-  { name: "ranpick-02", alt: "랜픽: 산 번호는 저장만, 등수는 자동으로. 저장한 번호와 맞힌 등수" },
-  { name: "ranpick-03", alt: "랜픽: 역대 당첨 통계. 번호별 출현 횟수" },
-  { name: "ranpick-04", alt: "랜픽: 연금복권 720+ 당첨 번호와 등수별 당첨금" },
-  { name: "ranpick-05", alt: "랜픽: 조건을 골라 나만의 번호 만들기" },
-  { name: "ranpick-06", alt: "랜픽: 내 번호의 패턴 분석. 번호판 위치와 지난 회차 결과" },
-  { name: "ranpick-07", alt: "랜픽: 1등 판매점 순위와 지도" },
+// Google Play 등록 화면 7장, 2026-11-01 (순서 그대로). 제목과 한 줄은 각 화면의 문구에서
+export const ranpickScreens: readonly Shot[] = [
+  { name: "ranpick-01", title: "당첨 번호와 당첨금", text: "로또 회차별 당첨 번호와 등수별 당첨금을 한눈에.", alt: "랜픽: 당첨 번호와 당첨금, 한눈에. 로또 회차별 당첨 번호와 등수별 당첨금" },
+  { name: "ranpick-02", title: "산 번호는 저장만", text: "QR을 한 번 찍어 두면 추첨 뒤 등수는 자동으로.", alt: "랜픽: 산 번호는 저장만, 등수는 자동으로. 저장한 번호와 맞힌 등수" },
+  { name: "ranpick-03", title: "역대 당첨 통계", text: "번호별 출현 횟수와 조합 패턴을 기간별로.", alt: "랜픽: 역대 당첨 통계. 번호별 출현 횟수" },
+  { name: "ranpick-04", title: "연금복권 720+", text: "당첨 번호, 등수, 1등 판매점까지 한 앱에서.", alt: "랜픽: 연금복권 720+ 당첨 번호와 등수별 당첨금" },
+  { name: "ranpick-05", title: "나만의 번호 만들기", text: "고정수·제외수와 조건을 골라 마음에 드는 게임만.", alt: "랜픽: 조건을 골라 나만의 번호 만들기" },
+  { name: "ranpick-06", title: "내 번호 패턴 분석", text: "마킹 위치부터 지난 회차 결과까지.", alt: "랜픽: 내 번호의 패턴 분석. 번호판 위치와 지난 회차 결과" },
+  { name: "ranpick-07", title: "1등 판매점", text: "1등이 많이 나온 판매점 순위와 지도.", alt: "랜픽: 1등 판매점 순위와 지도" },
 ];
 
-export const communityScreens: readonly Screen[] = [
-  { name: "community-02", caption: "게시판 탭과 글 목록", alt: "올인원 커뮤니티: 게시판 탭과 글 목록" },
-  { name: "community-03", caption: "코드 블록은 색과 줄 그대로", alt: "올인원 커뮤니티: 글 화면, 코드 블록은 색과 줄 그대로" },
-  { name: "community-04", caption: "원문 열기와 다음 글", alt: "올인원 커뮤니티: 글 끝의 원문 열기와 다음 글" },
-  { name: "community-05", caption: "다크 모드 글 목록", alt: "올인원 커뮤니티: 다크 모드 글 목록" },
-  { name: "community-06", caption: "다크 모드 글 화면", alt: "올인원 커뮤니티: 다크 모드 글 화면" },
-  { name: "community-07", caption: "화면 모드와 글자 크기", alt: "올인원 커뮤니티: 설정, 화면 모드와 본문 글자 크기" },
+// Google Play 등록 화면 중 6장(위쪽 안드로이드 상태 줄은 잘라 냄), 2026-11-01
+export const communityScreens: readonly Shot[] = [
+  { name: "aioc-02", bar: "#ffffff", title: "게시판 탭과 글 목록", text: "자주 가는 커뮤니티들의 게시판을 탭으로.", alt: "올인원 커뮤니티: 게시판 탭과 글 목록" },
+  { name: "aioc-03", bar: "#ffffff", title: "코드 블록은 그대로", text: "색과 줄을 살리고, 복사 버튼까지.", alt: "올인원 커뮤니티: 글 화면, 코드 블록은 색과 줄 그대로" },
+  { name: "aioc-04", bar: "#ffffff", title: "원문 열기와 다음 글", text: "글 끝에서 원문으로, 또는 바로 다음 글로.", alt: "올인원 커뮤니티: 글 끝의 원문 열기와 다음 글" },
+  { name: "aioc-05", bar: "#17191a", dark: true, title: "다크 모드", text: "밤에도 눈부시지 않은 목록.", alt: "올인원 커뮤니티: 다크 모드 글 목록" },
+  { name: "aioc-06", bar: "#17191a", dark: true, title: "읽기에만 집중", text: "글, 사진, 댓글과 답글만 깔끔하게.", alt: "올인원 커뮤니티: 다크 모드 글 화면" },
+  { name: "aioc-07", bar: "#17191a", dark: true, title: "화면 모드와 글자 크기", text: "본문 글자 크기 네 단계, 원하는 화면 모드로.", alt: "올인원 커뮤니티: 설정, 화면 모드와 본문 글자 크기" },
 ];
 
 // 실제 사이트 휴대폰 화면(390×844, 위쪽 790px), 2026-11-04
 export const phoneScreens = {
-  ranpick: { name: "phone-ranpick", alt: "ranpick.com 휴대폰 화면: 이번 회차 로또 당첨 번호와 등수별 당첨자" },
-  meokko: { name: "phone-meokko", alt: "meokko.com 휴대폰 화면: 이거 머꼬? 빈칸과 꽥꼬, 머꼬 시리즈" },
-  movie: { name: "phone-movie", alt: "영화 머꼬 휴대폰 화면: 박스오피스 1위 영화와 어제 극장에서 많이 본 영화" },
+  ranpick: { name: "phone-rp", bar: "#ffffff", alt: "ranpick.com 휴대폰 화면: 이번 회차 로또 당첨 번호와 등수별 당첨자" },
+  meokko: { name: "phone-meokko", bar: "#fcfaf8", alt: "meokko.com 휴대폰 화면: 이거 머꼬? 빈칸과 꽥꼬, 머꼬 시리즈" },
+  movie: { name: "phone-movie", bar: "#0c0a12", dark: true, alt: "영화 머꼬 휴대폰 화면: 박스오피스 1위 영화와 어제 극장에서 많이 본 영화" },
 } as const satisfies Record<string, Screen>;
 
 // 실제 사이트 1440×900 화면, 2026-11-04

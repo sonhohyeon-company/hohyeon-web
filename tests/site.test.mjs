@@ -106,9 +106,9 @@ test("lottery copy states the odds instead of promising wins", () => {
 test("store screens and site screens are real local images that open full size", async () => {
   const images = nodes.filter((node) => node.tagName === "img").map((node) => attr(node, "src"));
   assert.equal(images.filter((src) => /\/ranpick-0\d-360\.webp$/.test(src)).length, 7);
-  assert.equal(images.filter((src) => /\/community-0\d-360\.webp$/.test(src)).length, 6);
+  assert.equal(images.filter((src) => /\/aioc-0\d-360\.webp$/.test(src)).length, 6);
   assert.equal(images.filter((src) => /\/web-(meokko|dev|travel|movie)-800\.webp$/.test(src)).length, 4);
-  assert.equal(images.filter((src) => /\/phone-(ranpick|meokko|movie)-360\.webp$/.test(src)).length, 3);
+  assert.equal(images.filter((src) => /\/phone-(rp|meokko|movie)-360\.webp$/.test(src)).length, 3);
   const opens = nodes.filter((node) => node.tagName === "a" && attr(node, "data-gallery-open") !== undefined);
   assert.equal(opens.length, 17);
   for (const link of opens) {
@@ -133,11 +133,23 @@ test("gallery enhancement waits for dev hydration and appears once in the static
   assert.equal(attr(scripts[1], "src"), "/gallery.js");
   assert.notEqual(attr(scripts[1], "defer"), undefined);
   assert.ok(!html.includes("self.__next_f"), "No framework hydration in production");
-  // 2026-11-04 개편(제품 패널·만드는 방식·이력·연락)으로 64 KB에서 72 KB로. gzip으로는 약 17 KB
-  assert.ok(Buffer.byteLength(html) < 72000, "Homepage HTML including CSS exceeds its 72 KB budget");
+  // 2026-11-04 개편(제품 패널·화면 목록과 캡션·만드는 방식·이력·연락)으로 64 KB에서 80 KB로. gzip으로는 약 17 KB
+  assert.ok(Buffer.byteLength(html) < 80000, "Homepage HTML including CSS exceeds its 80 KB budget");
 });
 
-test("gallery script steps rails and opens the viewer", async () => {
+test("showcases pair every tab with a slide that exists, without page-scroll animation", () => {
+  for (const id of ["ranpick", "all-in-one-community"]) {
+    const section = within(byId(id));
+    const slides = section.filter((node) => attr(node, "class") === "show-slide");
+    const tabs = section.filter((node) => attr(node, "data-show-to") !== undefined);
+    assert.equal(tabs.length, slides.length * 2, `${id}: one list item and one dot per slide`);
+    for (const tab of tabs) assert.ok(byId(attr(tab, "href").slice(1)), attr(tab, "href"));
+    assert.equal(tabs.filter((tab) => attr(tab, "aria-current") === "true").length, 2);
+  }
+  assert.ok(!html.includes("rail-pan"), "Galleries never move with the page scroll");
+});
+
+test("gallery script syncs showcase tabs and opens the viewer", async () => {
   const served = await fetch(`${base}/gallery.js`);
   assert.equal(served.status, 200);
   assert.match(served.headers.get("content-type"), /javascript/);
@@ -156,16 +168,17 @@ test("gallery script steps rails and opens the viewer", async () => {
       ...extra,
     };
   }
+  const active = new Set();
+  const slides = [0, 1, 2].map((position) => ({ offsetLeft: position * 314, offsetWidth: 300, classList: { toggle: (_, on) => (on ? active.add(position) : active.delete(position)) } }));
   const scrolled = [];
-  const track = element({ scrollLeft: 0, scrollWidth: 3000, clientWidth: 1000, scrollBy: ({ left }) => scrolled.push(left), querySelector: () => ({ getBoundingClientRect: () => ({ width: 280 }) }) });
-  const previous = element(), next = element();
-  const controls = element({ querySelector: (selector) => (selector === "[data-prev]" ? previous : next) });
+  const track = element({ scrollLeft: 0, clientWidth: 300, children: slides, scrollTo: ({ left }) => scrolled.push(left) });
+  const tabs = [0, 1, 2].map((position) => element({ dataset: { showTo: String(position) } }));
   const img = { alt: "화면 1" };
   const link = element({ href: "/images/x-1080.webp", querySelector: () => img });
   link.setAttribute("aria-label", "화면 1 / 크게 보기 (새 탭)");
   const group = element({
-    querySelectorAll: () => [link],
-    querySelector: (selector) => ({ ".rail-track": track, ".rail-controls": controls })[selector],
+    querySelectorAll: (selector) => (selector === "[data-show-to]" ? tabs : [link]),
+    querySelector: (selector) => (selector === ".show-track" ? track : undefined),
   });
   const stage = element({ querySelector: () => null, prepend() {} });
   const errorLink = {};
@@ -185,17 +198,24 @@ test("gallery script steps rails and opens the viewer", async () => {
       createElement: () => ({}),
       documentElement: { classList: { add: (name) => classes.add(name), remove: (name) => classes.delete(name) } },
     },
-    getComputedStyle: () => ({ columnGap: "20px" }),
+    requestAnimationFrame: (callback) => callback(),
+    cancelAnimationFrame() {},
     addEventListener() {},
   });
-  assert.equal(previous.disabled, true, "At the start, previous is disabled");
-  assert.equal(next.disabled, false);
-  assert.equal(controls.hidden, false, "Controls appear when the rail overflows");
-  next.dispatch("click");
-  assert.deepEqual(scrolled, [900], "Next scrolls by the whole 300px items that fit in 90% of the rail");
+  assert.deepEqual(tabs.map((tab) => tab.getAttribute("aria-current")), ["true", "false", "false"]);
+  assert.deepEqual([...active], [0]);
+  let prevented = false;
+  tabs[2].dispatch("click", { preventDefault() { prevented = true; } });
+  assert.ok(prevented, "A tab moves the row instead of jumping the page");
+  assert.deepEqual(scrolled, [628], "The chosen slide is centred in the row");
+  assert.deepEqual(tabs.map((tab) => tab.getAttribute("aria-current")), ["false", "false", "true"]);
+  track.scrollLeft = 314;
+  track.dispatch("scroll");
+  assert.equal(tabs[1].getAttribute("aria-current"), "true", "Swiping marks the slide in the middle");
+  assert.deepEqual([...active], [1]);
   assert.equal(link.getAttribute("aria-haspopup"), "dialog");
   assert.equal(link.getAttribute("aria-label"), "화면 1 / 크게 보기");
-  let prevented = false;
+  prevented = false;
   link.dispatch("click", { preventDefault() { prevented = true; } });
   assert.ok(prevented && opened, "A plain click opens the viewer instead of a new tab");
   assert.ok(classes.has("viewer-open"));
