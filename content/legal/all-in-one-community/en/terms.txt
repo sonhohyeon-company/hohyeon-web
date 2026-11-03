@@ -1,5 +1,5 @@
 # Terms of Service
-@ Effective October 5, 2026
+@ Effective November 3, 2026
 
 ## Article 1 (Purpose)
 These Terms set out the conditions and procedures for using the All-in-One Community app (the "Service") provided by the operator of All-in-One Community (the "Operator"), the rights, obligations and responsibilities of the Operator and users, and other necessary matters.
@@ -25,7 +25,7 @@ These Terms set out the conditions and procedures for using the All-in-One Commu
 The Operator provides the following features free of charge, as is.
 - Loading the boards and posts of the communities a user has chosen and displaying them in the app's own layout
 - Displaying sites that cannot be converted into the app's layout as their original web pages
-- Saving posts, hiding authors, reporting, and backup and restore
+- Saving posts, blocking authors, reporting posts and comments, and backup and restore
 - Any other features the Operator may add
 
 ## Article 6 (Rights and responsibilities for posts)
@@ -47,9 +47,13 @@ A site that a user adds by entering its address is one the user has chosen to co
 
 If a user's violation of these Terms or the law causes damage to the Operator or results in a claim against the Operator by a third party, the user must compensate the Operator for that damage and the related costs.
 
-## Article 8 (Reporting and hiding)
-- Users may report inappropriate posts. A report is a request for the Operator to review; it does not oblige the Operator to take any specific action or to notify the user of the outcome.
-- Posts from the author of a reported post are hidden only on the reporting user's device. The Operator cannot delete or edit posts on source sites.
+## Article 8 (Reporting and blocking)
+- The Operator has no tolerance for unlawful or objectionable posts, or for authors who harass or harm others.
+- Users may report inappropriate posts and comments and block their authors: from the menu in the list and on the post screen for posts, and from the more (⋯) menu on a comment.
+- When reporting, users can choose whether to block the author as well. Posts and comments from a blocked author are hidden immediately on the user's device, and a block can be undone with Undo right after or under Settings > Blocked authors. Reports and blocks are sent to the Operator.
+- Blocking an author on an anonymous board where many users share one name (such as "무명의 더쿠" on theqoo) also hides every other post and comment under that name in the same community. The app tells users this before they block.
+- The Operator reviews the reports and blocks it receives and, where needed, takes the actions it can, such as removing the community or board from the default list. A report is a request for the Operator to review; it does not oblige the Operator to take any specific action or to notify the user of the outcome.
+- The Operator cannot delete or edit posts on source sites. Requests to delete a post itself should be made to the source site.
 - The reporting user is responsible for any consequences of false or repeated unjustified reports.
 
 ## Article 9 (Advertising)
@@ -78,7 +82,7 @@ To the maximum extent permitted by law, the Operator is not liable for the follo
 Even where the Operator is found liable, given that the Service is provided free of charge, the Operator compensates only ordinary damages within the limits set by applicable law. These limitations do not apply to damage caused by the Operator's willful misconduct or gross negligence.
 
 ## Article 13 (User data)
-- Saved posts, hidden authors, added communities and similar data are stored only on the user's device. They may be lost when the app is deleted or the device is changed, and users must keep their own copies using the backup feature.
+- Saved posts, blocked authors, added communities and similar data are stored only on the user's device. They may be lost when the app is deleted or the device is changed, and users must keep their own copies using the backup feature.
 - The Operator does not keep user data and therefore cannot recover it.
 
 ## Article 14 (Intellectual property)
@@ -94,4 +98,4 @@ Even where the Operator is found liable, given that the Service is provided free
 - You can also send an email from Settings > Contact in the app.
 
 ## Supplementary provision
-These Terms take effect on October 5, 2026.
+These Terms take effect on November 3, 2026.

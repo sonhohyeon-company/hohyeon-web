@@ -1,5 +1,5 @@
 # Privacy Policy
-@ Effective October 16, 2026
+@ Effective November 3, 2026
 
 The operator of All-in-One Community (the "Operator") complies with the Personal Information Protection Act of the Republic of Korea and other applicable laws, and handles personal information in connection with the All-in-One Community app (the "Service") as described below. The Service has no sign-up and does not ask users for information such as their name, phone number or email address.
 
@@ -7,7 +7,7 @@ The operator of All-in-One Community (the "Operator") complies with the Personal
 The following information is stored only on your device and is never sent to the Operator's servers. The Operator cannot see it, and it is deleted together with the app.
 - The communities you have added and their board settings
 - The titles and addresses of saved posts
-- The names of hidden authors
+- The names of blocked authors
 - Read marks on posts (the last 30 days)
 - App settings such as theme and text size
 - Community login state (cookies issued by the site) and the list of communities you are logged in to
@@ -19,9 +19,11 @@ A file created with the backup feature is saved to the location you choose and i
 ## 2. Information handled by the Operator
 The Operator receives information only in the following cases. This information contains nothing that identifies you.
 - When you report a post: the address of the reported post and the reason for the report
+- When you report a comment: the address of the post, the name of the comment's author, the first part of the comment (up to 120 characters) and the reason for the report
+- When you block an author: the author's name and the address of their post
 - When you add a site the app does not support: the address and name of that site
 
-Purpose: reviewing and acting on reports, and choosing which sites to support
+Purpose: reviewing and acting on reports and blocks, and choosing which sites to support
 Retention: deleted without delay once the purpose is fulfilled, and in any case no later than one year after receipt.
 
 When this information is sent, the Operator's server may record the connecting IP address and time, as any ordinary web server does. These records are used only for server security and incident response and are deleted within the same period.
@@ -90,4 +92,4 @@ Users in other countries may contact the data protection authority in their own 
 ## 12. Changes to this policy
 Changes to this policy are announced in the Service or on the Operator's website at least 7 days before they take effect, or at least 30 days before if the changes significantly affect users' rights.
 
-This policy takes effect on October 15, 2026.
+This policy takes effect on November 3, 2026.
