@@ -150,9 +150,9 @@ jobs:
       DEPLOY_HOST: ssh.ranpick.com
       # 호스트 키는 DEPLOY_KNOWN_HOSTS에 등록된 이름으로 확인 (같은 서버)
       DEPLOY_HOST_KEY_ALIAS: lotto.ranpick.com
-      DEPLOY_USER: sjw
+      DEPLOY_USER: hohyeon
       DEPLOY_PORT: "22"
-      DEPLOY_PATH: /home/sjw/hohyeon-dev
+      DEPLOY_PATH: /home/hohyeon/hohyeon-dev
       IMAGE_REF: ${{ needs.image.outputs.image_ref }}
     steps:
       - name: Check out deployment files

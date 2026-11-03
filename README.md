@@ -30,7 +30,7 @@ Next.js App Router / React / TypeScript는 빌드에만 사용합니다. `npm ru
 
 - 요청: `GET https://hohyeon.dev/api/allinone/report?url=<글 주소>&msg=<내용>` → `200 ok`. `msg`가 없으면 `400`, 같은 손님 IP(`CF-Connecting-IP`)가 분당 20건·순간 10건을 넘으면 `429`
 - 저장: 컨테이너의 `/var/log/reports/allinone.log`(JSON 한 줄씩, `url`·`msg`는 받은 그대로 URL 인코딩). 이름 있는 볼륨 `hohyeon-dev_reports`라 새 이미지로 배포해도 남음
-- 보기: 서버의 배포 폴더(`/home/sjw/hohyeon-dev`)에서 `./reports.sh`(최근 50건), `./reports.sh 200`(최근 200건), `./reports.sh 2026-11-03`(그날 하루치), `./reports.sh today`·`yesterday`, `./reports.sh all`(전부). 한 줄에 시각(한국 시간) | 손님 IP | 내용 | 글 주소, 끝에 건수
+- 보기: 서버의 배포 폴더(`/home/hohyeon/hohyeon-dev`)에서 `./reports.sh`(최근 50건), `./reports.sh 200`(최근 200건), `./reports.sh 2026-11-03`(그날 하루치), `./reports.sh today`·`yesterday`, `./reports.sh all`(전부). 한 줄에 시각(한국 시간) | 손님 IP | 내용 | 글 주소, 끝에 건수
 - 검사: 운영 컨테이너를 띄운 CI 단계(`TEST_NGINX=1`)에서 200·400 확인. `npm start`(로컬 미리 보기 서버)에는 없음
 
 ## 실행과 확인
