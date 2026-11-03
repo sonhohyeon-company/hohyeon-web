@@ -71,7 +71,7 @@ jobs:
             if curl --fail --silent http://localhost:3001 > /dev/null; then break; fi
             sleep 1
           done
-          TEST_BASE_URL=http://localhost:3001 npm test
+          TEST_BASE_URL=http://localhost:3001 TEST_NGINX=1 npm test
 
   image:
     name: Publish image
@@ -181,7 +181,7 @@ jobs:
             "$DEPLOY_USER@$DEPLOY_HOST" "mkdir -p '$DEPLOY_PATH'"
           scp -P "$DEPLOY_PORT" -i "$HOME/.ssh/deploy_key" \
             -o BatchMode=yes -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes -o HostKeyAlias="$DEPLOY_HOST_KEY_ALIAS" \
-            deploy/compose.production.yml deploy/deploy.sh \
+            deploy/compose.production.yml deploy/deploy.sh deploy/reports.sh \
             "$DEPLOY_USER@$DEPLOY_HOST:$DEPLOY_PATH/"
 
       - name: Pull image and deploy with rollback

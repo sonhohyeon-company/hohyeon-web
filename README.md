@@ -24,6 +24,15 @@ Next.js App Router / React / TypeScript는 빌드에만 사용합니다. `npm ru
 
 정적 파일 전송에 필요한 서버 작업은 남지만, 요청마다 페이지를 렌더링하거나 이미지를 변환하는 작업은 없습니다. `out/`을 정적 호스팅/CDN에도 올릴 수 있습니다.
 
+### 앱 신고 받기 (올인원 커뮤니티)
+
+앱의 글·댓글 신고, 작성자 차단 알림, 지원 요청·제보를 받습니다(예전 `lotto.ranpick.com/allinonereport.jsp`를 대신함). 서버 프로그램이나 DB 없이 nginx가 받은 것을 파일에 한 줄씩 남깁니다(`deploy/nginx.conf`의 `/api/allinone/report`).
+
+- 요청: `GET https://hohyeon.dev/api/allinone/report?url=<글 주소>&msg=<내용>` → `200 ok`. `msg`가 없으면 `400`, 같은 손님 IP(`CF-Connecting-IP`)가 분당 20건·순간 10건을 넘으면 `429`
+- 저장: 컨테이너의 `/var/log/reports/allinone.log`(JSON 한 줄씩, `url`·`msg`는 받은 그대로 URL 인코딩). 이름 있는 볼륨 `hohyeon-dev_reports`라 새 이미지로 배포해도 남음
+- 보기: 서버의 배포 폴더(`/home/sjw/hohyeon-dev`)에서 `./reports.sh`(최근 50건, `./reports.sh 200`처럼 수), 한 줄에 시각(UTC) | 손님 IP | 내용 | 글 주소
+- 검사: 운영 컨테이너를 띄운 CI 단계(`TEST_NGINX=1`)에서 200·400 확인. `npm start`(로컬 미리 보기 서버)에는 없음
+
 ## 실행과 확인
 
 Node.js 22.13 이상을 권장합니다.

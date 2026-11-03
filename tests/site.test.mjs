@@ -275,3 +275,13 @@ test("CSS is inlined and the compact local font has immutable caching", async ()
   assert.match(asset.headers.get("cache-control"), /max-age=31536000, immutable/);
   assert.ok((await asset.arrayBuffer()).byteLength < 75000);
 });
+
+// 앱 신고 받기는 nginx에만 있음 (deploy/nginx.conf): 운영 컨테이너를 띄운 검사(TEST_NGINX=1)에서만
+test("the app report endpoint accepts a report and rejects an empty one", { skip: !process.env.TEST_NGINX }, async () => {
+  const ok = await fetch(`${base}/api/allinone/report?url=${encodeURIComponent("https://example.com/post/1")}&msg=${encodeURIComponent("[iOS v1.0.0] [게시물 신고] 기타 - 시험")}`);
+  assert.equal(ok.status, 200);
+  assert.equal((await ok.text()).trim(), "ok");
+  assert.equal(ok.headers.get("cache-control"), "no-store");
+  const empty = await fetch(`${base}/api/allinone/report?url=x`);
+  assert.equal(empty.status, 400);
+});

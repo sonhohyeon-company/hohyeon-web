@@ -13,6 +13,10 @@ services:
     ports:
       - "127.0.0.1:8080:8080"
 
+    # 앱 신고 파일 (새 이미지로 바꿔도 남게)
+    volumes:
+      - reports:/var/log/reports
+
     environment:
       HOSTNAME: "0.0.0.0"
       NODE_ENV: production
@@ -27,3 +31,6 @@ services:
     pids_limit: 256
     mem_limit: ${WEB_MEMORY_LIMIT:-1g}
     cpus: ${WEB_CPU_LIMIT:-1.5}
+
+volumes:
+  reports:
