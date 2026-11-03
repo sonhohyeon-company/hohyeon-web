@@ -50,7 +50,6 @@ export const ranpickScreens: readonly Screen[] = [
 ];
 
 export const communityScreens: readonly Screen[] = [
-  { name: "community-01", caption: "자주 가는 커뮤니티 고르기", alt: "올인원 커뮤니티: 자주 가는 커뮤니티 고르기" },
   { name: "community-02", caption: "게시판 탭과 글 목록", alt: "올인원 커뮤니티: 게시판 탭과 글 목록" },
   { name: "community-03", caption: "코드 블록은 색과 줄 그대로", alt: "올인원 커뮤니티: 글 화면, 코드 블록은 색과 줄 그대로" },
   { name: "community-04", caption: "원문 열기와 다음 글", alt: "올인원 커뮤니티: 글 끝의 원문 열기와 다음 글" },

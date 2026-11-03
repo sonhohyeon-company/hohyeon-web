@@ -106,11 +106,11 @@ test("lottery copy states the odds instead of promising wins", () => {
 test("store screens and site screens are real local images that open full size", async () => {
   const images = nodes.filter((node) => node.tagName === "img").map((node) => attr(node, "src"));
   assert.equal(images.filter((src) => /\/ranpick-0\d-360\.webp$/.test(src)).length, 7);
-  assert.equal(images.filter((src) => /\/community-0\d-360\.webp$/.test(src)).length, 7);
+  assert.equal(images.filter((src) => /\/community-0\d-360\.webp$/.test(src)).length, 6);
   assert.equal(images.filter((src) => /\/web-(meokko|dev|travel|movie)-800\.webp$/.test(src)).length, 4);
   assert.equal(images.filter((src) => /\/phone-(ranpick|meokko|movie)-360\.webp$/.test(src)).length, 3);
   const opens = nodes.filter((node) => node.tagName === "a" && attr(node, "data-gallery-open") !== undefined);
-  assert.equal(opens.length, 18);
+  assert.equal(opens.length, 17);
   for (const link of opens) {
     assert.equal(attr(link, "target"), "_blank");
     const image = await fetch(new URL(attr(link, "href"), base));

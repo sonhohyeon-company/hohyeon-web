@@ -51,7 +51,7 @@ If a user's violation of these Terms or the law causes damage to the Operator or
 - The Operator has no tolerance for unlawful or objectionable posts, or for authors who harass or harm others.
 - Users may report inappropriate posts and comments and block their authors: from the menu in the list and on the post screen for posts, and from the more (⋯) menu on a comment.
 - When reporting, users can choose whether to block the author as well. Posts and comments from a blocked author are hidden immediately on the user's device, and a block can be undone with Undo right after or under Settings > Blocked authors. Reports and blocks are sent to the Operator.
-- Blocking an author on an anonymous board where many users share one name (such as "무명의 더쿠" on theqoo) also hides every other post and comment under that name in the same community. The app tells users this before they block.
+- Blocking an author on an anonymous board where many users share one name also hides every other post and comment under that name in the same community. The app tells users this before they block.
 - The Operator reviews the reports and blocks it receives and, where needed, takes the actions it can, such as removing the community or board from the default list. A report is a request for the Operator to review; it does not oblige the Operator to take any specific action or to notify the user of the outcome.
 - The Operator cannot delete or edit posts on source sites. Requests to delete a post itself should be made to the source site.
 - The reporting user is responsible for any consequences of false or repeated unjustified reports.

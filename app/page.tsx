@@ -103,7 +103,7 @@ export default function Home() {
         "@type": "SoftwareApplication", "@id": `${site.url}/#${community.id}`, name: community.name,
         description: "여러 커뮤니티의 글과 댓글을 한 앱에서 읽는 커뮤니티 뷰어",
         url: community.url, operatingSystem: "Android", applicationCategory: "SocialNetworkingApplication",
-        image: image("community-01", 720), creator: { "@id": `${site.url}/#person` },
+        image: image("community-02", 720), creator: { "@id": `${site.url}/#person` },
       },
       {
         "@type": "WebSite", "@id": `${site.url}/#${meokko.id}`, name: meokko.name, alternateName: "MEOKKO",
