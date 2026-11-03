@@ -15,6 +15,11 @@ jobs:
     name: Quality
     runs-on: ubuntu-latest
     timeout-minutes: 20
+    permissions:
+      contents: read
+      packages: write
+    outputs:
+      image_ref: ${{ steps.image.outputs.image_ref }}
     steps:
       - name: Check out repository
         uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
@@ -37,35 +42,17 @@ jobs:
       - name: Lint
         run: npm run lint
 
-      - name: Build production application
-        run: npm run build
-
-      - name: Test production pages
+      - name: Build and test production container
         shell: bash
         run: |
-          PORT=3000 npm start > "$RUNNER_TEMP/hohyeon-next.log" 2>&1 &
-          server_pid=$!
-          trap 'kill "$server_pid" 2>/dev/null || true' EXIT
-          ready=false
-          for attempt in {1..30}; do
-            if curl --fail --silent http://localhost:3000 > /dev/null; then
-              ready=true
-              break
-            fi
-            sleep 1
-          done
-          if [ "$ready" != true ]; then
-            cat "$RUNNER_TEMP/hohyeon-next.log"
-            exit 1
-          fi
-          npm test
-
-      - name: Verify static production container
-        shell: bash
-        run: |
-          docker build --tag hohyeon-static-check .
-          docker run --rm hohyeon-static-check -t
-          docker run --detach --name hohyeon-static-check --publish 127.0.0.1:3001:8080 hohyeon-static-check
+          image="ghcr.io/${GITHUB_REPOSITORY,,}:${GITHUB_SHA}"
+          echo "IMAGE_REF=$image" >> "$GITHUB_ENV"
+          docker build \
+            --label "org.opencontainers.image.source=${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}" \
+            --label "org.opencontainers.image.revision=${GITHUB_SHA}" \
+            --tag "$image" .
+          docker run --rm "$image" -t
+          docker run --detach --name hohyeon-static-check --publish 127.0.0.1:3001:8080 "$image"
           trap 'docker rm --force hohyeon-static-check' EXIT
           for attempt in {1..30}; do
             if curl --fail --silent http://localhost:3001 > /dev/null; then break; fi
@@ -73,67 +60,22 @@ jobs:
           done
           TEST_BASE_URL=http://localhost:3001 TEST_NGINX=1 npm test
 
-  image:
-    name: Publish image
-    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
-    needs: quality
-    runs-on: ubuntu-latest
-    timeout-minutes: 30
-    permissions:
-      contents: read
-      packages: write
-    outputs:
-      image_ref: ${{ steps.image.outputs.image_ref }}
-    steps:
-      - name: Check out repository
-        uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
-        with:
-          persist-credentials: false
-
-      - name: Define immutable image reference
+      # 검사한 그 이미지를 그대로 올린다 (다시 빌드하지 않음)
+      - name: Publish image
         id: image
-        shell: bash
-        run: |
-          image="ghcr.io/${GITHUB_REPOSITORY,,}"
-          echo "image_ref=${image}:${GITHUB_SHA}" >> "$GITHUB_OUTPUT"
-          echo "image=${image}" >> "$GITHUB_OUTPUT"
-
-      - name: Log in to GitHub Container Registry
+        if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
         shell: bash
         env:
           GHCR_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: printf '%s' "$GHCR_TOKEN" | docker login ghcr.io --username "$GITHUB_ACTOR" --password-stdin
-
-      - name: Create BuildKit builder
         run: |
-          docker buildx create --name hohyeon-builder --driver docker-container --use
-          docker buildx inspect --bootstrap
-
-      - name: Build and publish immutable image
-        env:
-          IMAGE: ${{ steps.image.outputs.image }}
-        run: |
-          docker buildx build \
-            --platform linux/amd64 \
-            --pull \
-            --provenance=mode=max \
-            --sbom=true \
-            --cache-from type=gha \
-            --cache-to type=gha,mode=max \
-            --label "org.opencontainers.image.source=${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}" \
-            --label "org.opencontainers.image.revision=${GITHUB_SHA}" \
-            --tag "${IMAGE}:${GITHUB_SHA}" \
-            --tag "${IMAGE}:latest" \
-            --push .
-
-      - name: Log out of GitHub Container Registry
-        if: always()
-        run: docker logout ghcr.io || true
+          printf '%s' "$GHCR_TOKEN" | docker login ghcr.io --username "$GITHUB_ACTOR" --password-stdin
+          docker push "$IMAGE_REF"
+          echo "image_ref=$IMAGE_REF" >> "$GITHUB_OUTPUT"
 
   deploy:
     name: Deploy production
     if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
-    needs: image
+    needs: quality
     runs-on: ubuntu-latest
     timeout-minutes: 15
     permissions:
@@ -153,7 +95,7 @@ jobs:
       DEPLOY_USER: hohyeon
       DEPLOY_PORT: "22"
       DEPLOY_PATH: /home/hohyeon/hohyeon-dev
-      IMAGE_REF: ${{ needs.image.outputs.image_ref }}
+      IMAGE_REF: ${{ needs.quality.outputs.image_ref }}
     steps:
       - name: Check out deployment files
         uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2

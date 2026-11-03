@@ -51,7 +51,7 @@ npm run build
 npm start
 ```
 
-`npm start`는 로컬/CI용 Node 정적 파일 미리보기입니다. 실제 배포는 Nginx입니다. 다른 터미널에서 `npm test`를 실행합니다. 다른 포트는 `PORT`, 테스트 주소는 `TEST_BASE_URL`로 지정합니다. CI에서는 정적 파일 미리보기와 실제 Nginx 컨테이너를 모두 검사합니다.
+`npm start`는 로컬/CI용 Node 정적 파일 미리보기입니다. 실제 배포는 Nginx입니다. 다른 터미널에서 `npm test`를 실행합니다. 다른 포트는 `PORT`, 테스트 주소는 `TEST_BASE_URL`로 지정합니다. CI에서는 실제 Nginx 운영 컨테이너를 띄워 검사하고, 검사한 그 이미지를 그대로 올립니다.
 
 ```bash
 docker build -t hohyeon-static .

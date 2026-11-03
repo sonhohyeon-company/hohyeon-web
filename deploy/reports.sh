@@ -25,7 +25,7 @@ esac
 if [[ "$arg" =~ ^[0-9]+$ ]]; then read_log=(tail -n "$arg"); else read_log=(cat); fi
 
 docker exec hohyeon-dev "${read_log[@]}" /var/log/reports/allinone.log | DAY="$day" python3 -c '
-import json, os, sys, urllib.parse
+import json, os, re, sys, urllib.parse
 from datetime import datetime, timedelta, timezone
 
 KST = timezone(timedelta(hours=9))
@@ -33,11 +33,12 @@ day = os.environ.get("DAY", "")
 # 누구나 보낼 수 있는 글이라 제어 문자(터미널 이스케이프 등)는 \x1b 꼴로 바꿔서 출력
 clean = lambda s: "".join(c if c.isprintable() else repr(c)[1:-1] for c in s)
 text = lambda s: clean(urllib.parse.unquote_plus(str(s)))
+parse_time = lambda s: datetime.strptime(re.sub(r"([+-]\d\d):?(\d\d)$", r"\1\2", s.replace("Z", "+0000")), "%Y-%m-%dT%H:%M:%S%z")
 count = 0
 for line in sys.stdin:
     try:
         r = json.loads(line)
-        at = datetime.fromisoformat(r["time"]).astimezone(KST)
+        at = parse_time(r["time"]).astimezone(KST)
     except (ValueError, KeyError, TypeError):
         continue
     if day and at.date().isoformat() != day:
