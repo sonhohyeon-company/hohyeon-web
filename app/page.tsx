@@ -37,8 +37,6 @@ const ranpickFeatures = [
   "1등 판매점 순위와 지도",
 ];
 
-const boards = ["더쿠", "뽐뿌", "개드립", "82쿡", "오늘의유머", "보배드림", "이토랜드", "개발 머꼬"];
-
 const communityFeatures = [
   "글, 사진, 댓글과 답글만 깔끔하게",
   "코드 블록은 색과 줄 그대로, 복사 버튼까지",
@@ -103,7 +101,7 @@ export default function Home() {
       },
       {
         "@type": "SoftwareApplication", "@id": `${site.url}/#${community.id}`, name: community.name,
-        description: "더쿠, 뽐뿌, 개드립, 82쿡 같은 커뮤니티의 글과 댓글을 한 앱에서 읽는 커뮤니티 뷰어",
+        description: "여러 커뮤니티의 글과 댓글을 한 앱에서 읽는 커뮤니티 뷰어",
         url: community.url, operatingSystem: "Android", applicationCategory: "SocialNetworkingApplication",
         image: image("community-01", 720), creator: { "@id": `${site.url}/#person` },
       },
@@ -231,20 +229,12 @@ export default function Home() {
               <div className="actions">
                 <a className="btn community-primary" href={community.url}>Google Play에서 받기</a>
               </div>
-              <ul className="boards" aria-label="기본으로 들어 있는 커뮤니티">
-                <li aria-current="true">모아보기</li>
-                {boards.map((board) => <li key={board}>{board}</li>)}
-                <li className="boards-add">주소로 추가</li>
-              </ul>
             </div>
             <Rail id={community.id} title={community.name} screens={communityScreens} framed />
             <div className="bento shell">
               <div className="card card--wide reveal">
-                <p className="card-kicker">작동 방식</p>
-                <h3 className="card-title">글은 서버를 거치지 않아요.</h3>
-                <p className="card-text">
-                  브라우저처럼 휴대폰이 공개된 페이지를 직접 받아 읽기 좋은 화면으로 바꿔요. 저장한 글과 차단한 작성자, 설정도 기기에만 남아요.
-                </p>
+                <p className="card-kicker">기술 구성</p>
+                <h3 className="card-title">안드로이드에서 먼저, 아이폰도 준비 중.</h3>
                 <dl className="stack">
                   {stacks.community.map((row) => (
                     <div key={row.platform}><dt>{row.platform}</dt><dd><Chips items={row.items} /></dd></div>

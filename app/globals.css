@@ -235,10 +235,6 @@ main:focus { outline: none; }
 }
 .community-primary { background: #e0352a; color: #fff; }
 .community-primary:hover { background: #f0463a; }
-.boards { display: flex; flex-wrap: wrap; gap: 4px 2px; margin-top: 36px; font-size: 15px; font-weight: 650; color: #a2a6ac; }
-.boards li { padding: 8px 12px; border-bottom: 2px solid transparent; }
-.boards li[aria-current] { color: #fff; border-color: #ff6b5e; }
-.boards .boards-add { color: #ff6b5e; }
 .tick-list li { position: relative; padding: 9px 0 9px 32px; font-weight: 600; }
 .tick-list li + li { border-top: 1px solid rgb(255 255 255 / 0.08); }
 .tick-list li::before {
@@ -457,8 +453,6 @@ main:focus { outline: none; }
   .product .app-icon { width: 54px; height: 54px; }
   .ranpick-wordmark { height: 38px; }
   .actions .btn, .hero-actions .btn, .contact-actions .btn { flex: 1 1 100%; }
-  .boards { flex-wrap: nowrap; overflow-x: auto; margin-inline: calc(var(--gutter) * -1); padding-inline: var(--gutter); scrollbar-width: none; white-space: nowrap; }
-  .boards::-webkit-scrollbar { display: none; }
   .rail-track { gap: 14px; }
   .rail-controls { display: none; }
   .stack > div { grid-template-columns: minmax(0, 1fr); gap: 8px; }
