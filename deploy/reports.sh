@@ -10,6 +10,8 @@ for line in sys.stdin:
         r = json.loads(line)
     except ValueError:
         continue
-    text = lambda s: urllib.parse.unquote_plus(s)
-    print(r["time"], r["ip"] or "-", text(r["msg"]), text(r["url"]), sep="  |  ")
+    # 누구나 보낼 수 있는 글이라 제어 문자(터미널 이스케이프 등)는 \x1b 꼴로 바꿔서 출력
+    clean = lambda s: "".join(c if c.isprintable() else repr(c)[1:-1] for c in s)
+    text = lambda s: clean(urllib.parse.unquote_plus(str(s)))
+    print(clean(str(r.get("time", ""))), clean(str(r.get("ip") or "-")), text(r.get("msg", "")), text(r.get("url", "")), sep="  |  ")
 '
