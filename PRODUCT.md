@@ -21,7 +21,7 @@ The user requested Pretendard and, on 2026-11-01, a full rebrand: present each p
 - Three verified products: 랜픽 (ranpick.com and Android app `com.ranpicklotto`, formerly 응답하라 로또: lotto and pension lottery results, statistics, saved numbers, number generation, winning stores; iOS in preparation), 올인원 커뮤니티 (Android community reader; iOS in preparation), 머꼬 (meokko.com hub with 개발 머꼬 at dev.meokko.com, 여행 머꼬 at travel.meokko.com and 영화 머꼬 at movie.meokko.com).
 - Stacks come from the product repositories (ranpick-web/aos/ios, aioc-aos/ios, meokko-web); the deploy terminal shows this repository's real CI steps.
 - Actual screenshots and official icon only, with provenance in public/images/SOURCES.md.
-- Project destinations first; then how he builds (real commit snapshot from the product repositories, dated), career and contact (commission and hiring mail with prefilled subjects), Instagram. No legal links on the home page; the apps link their own terms.
+- Project destinations first; then career and contact (commission and hiring mail with prefilled subjects), Instagram. No legal links on the home page; the apps link their own terms.
 - Preserve career dates without guessing, including overlapping periods. Shown open as a timeline.
 - No fabricated metrics, testimonials, posting cadence, availability status or lottery predictions.
 - Static export; no React hydration in production. The native gallery script (public/gallery.js) is injected after export; development loads the same script after hydration.

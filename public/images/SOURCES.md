@@ -13,6 +13,4 @@ When an image changes, give it a new file name: `/images/` is cached for 7 days 
 - `phone-rp`, `phone-meokko`, `phone-movie` (360/720/1080 WebP): headless Chrome captures of https://ranpick.com, https://meokko.com and https://movie.meokko.com with iPhone emulation (390 × 844, 3×), top 790 CSS px kept so the drawn status bar fits above it (ranpick.com also without its 5 px top strip), 2026-11-04.
 - `meokko-duck.webp`: 여행 머꼬 mascot 꽥꼬, `meokko-web/apps/travel/public/mascot/duck-wave.png`.
 
-- `activity-<date>.svg`: commit grass drawn by `scripts/activity.mjs` from the git history of the seven repositories listed there (one square per day, last 53 weeks).
-
 Cropped and resized with `cwebp`; nothing retouched.

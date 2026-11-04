@@ -1,6 +1,5 @@
 import type { Viewport } from "next";
 import Image from "next/image";
-import activity from "./activity.json";
 import { Browser, Phone, Showcase, Viewer } from "./gallery";
 import { community, communityScreens, experience, meokko, phoneScreens, ranpick, ranpickScreens, things, webScreens } from "./things";
 import { site } from "./site";
@@ -32,12 +31,6 @@ function Specs({ rows }: { rows: readonly (readonly [string, React.ReactNode])[]
 }
 
 const mail = (subject: string) => `mailto:${site.email}?subject=${encodeURIComponent(subject)}`;
-const count = (value: number) => value.toLocaleString("ko-KR");
-const commits = (product: string) => {
-  const rows = activity.repos.filter((repo) => repo.product === product);
-  return `${count(rows.reduce((sum, repo) => sum + repo.commits, 0))}번 · ${rows.map((repo) => `${repo.platform} ${count(repo.commits)}`).join(" · ")}`;
-};
-const busiest = Math.max(...activity.repos.map((repo) => repo.commits));
 
 const shelf = [
   { thing: ranpick, tone: "ranpick", line: "로또·연금복권 당첨 번호와 통계", platforms: "Web · Android", screen: phoneScreens.ranpick },
@@ -112,7 +105,6 @@ export default function Home() {
             {things.map((thing) => (
               <a key={thing.id} href={`#${thing.id}`}>{thing.name}</a>
             ))}
-            <a href="#craft">만드는 방식</a>
             <a href="#about">소개</a>
           </nav>
           <a className="masthead-cta" href="#contact">일 맡기기</a>
@@ -129,7 +121,7 @@ export default function Home() {
             </p>
             <div className="hero-actions">
               <a className="btn btn--light" href="#contact">일 맡기기</a>
-              <a className="btn btn--line" href="#craft">얼마나 만드는지 보기</a>
+              <a className="btn btn--line" href={`#${ranpick.id}`}>만든 것 보기</a>
             </div>
           </div>
           <ul className="lineup shell" aria-label="운영 중인 서비스">
@@ -170,7 +162,6 @@ export default function Home() {
                 ["웹", "Next.js 16, React 19, MySQL"],
                 ["Android", "Kotlin, Jetpack Compose, Hilt, Room, Ktor. core와 feature 모듈로 나눔"],
                 ["iOS", "Swift 6, SwiftUI, Firebase"],
-                ["지난 1년 커밋", commits(ranpick.name)],
               ]} />
               <p className="fineprint">어떤 번호를 골라도 1등 확률은 8,145,060분의 1로 같아요. 랜픽은 지난 기록을 보여 줄 뿐, 당첨을 예측하지 않아요.</p>
             </div>
@@ -199,7 +190,6 @@ export default function Home() {
                 ["Android", "Kotlin, Jetpack Compose, Jsoup, Room, Media3, Hilt"],
                 ["iOS", "Swift 6, SwiftUI, SwiftData, SwiftSoup"],
                 ["화면", "폴드·태블릿 두 칸, 다크 모드, 본문 글자 크기 네 단계, 한국어·영어"],
-                ["지난 1년 커밋", commits(community.name)],
               ]} />
             </div>
           </div>
@@ -248,47 +238,8 @@ export default function Home() {
                 ["웹", "Next.js App Router, TypeScript strict, Tailwind CSS v4"],
                 ["데이터", "MariaDB, Drizzle ORM 마이그레이션"],
                 ["강좌 실행", "브라우저 안에서. 웹 예제는 격리된 iframe, Python·Java·SQL은 Worker에서 시간과 출력 제한을 두고"],
-                ["지난 1년 커밋", commits(meokko.name)],
               ]} />
             </div>
-          </div>
-        </section>
-
-        <section id="craft" className="craft shell" aria-labelledby="craft-title">
-          <p className="eyebrow" lang="en">Build log</p>
-          <h2 id="craft-title" className="section-title">최근 {activity.recentDays}일 중<br />{`${activity.recentActive}일 커밋.`}</h2>
-          <p className="craft-lead">
-            지난 1년 동안 저장소 {activity.repos.length}개에 <strong>{`${count(activity.total)}번`}</strong> 커밋했어요. 같은 서비스를 웹, 안드로이드, iOS로 따로 만들고 직접 배포해요.
-          </p>
-          <figure className="grass">
-            <div className="grass-scroll">
-              <Image src={`/images/activity-${activity.asOf}.svg`} width={activity.width} height={activity.height} alt={`지난 1년 날짜별 커밋 수. 커밋한 날 ${activity.activeDays}일, 2026년 8월부터 크게 늘었어요.`} unoptimized />
-            </div>
-            <figcaption>{activity.asOf.replaceAll("-", ". ")} 기준 · 칸 하나가 하루, 진할수록 커밋이 많은 날 · 커밋한 날 {activity.activeDays}일</figcaption>
-          </figure>
-          <div className="craft-grid">
-            <ol className="repos" aria-label="저장소별 지난 1년 커밋">
-              {[...activity.repos].sort((a, b) => b.commits - a.commits).map((repo) => (
-                <li key={repo.name} style={{ "--share": `${(repo.commits / busiest) * 100}%` } as React.CSSProperties}>
-                  <span className="repo-name">{repo.name}</span>
-                  <span className="repo-meta">{repo.product} · {repo.platform}</span>
-                  <span className="repo-count">{count(repo.commits)}</span>
-                </li>
-              ))}
-            </ol>
-            <figure className="term" aria-labelledby="term-title">
-              <div className="term-bar" aria-hidden="true"><span className="browser-dots" /></div>
-              <figcaption id="term-title" className="term-title">이 사이트가 배포되는 과정 (GitHub Actions)</figcaption>
-              <pre className="term-body"><code>
-                <span className="term-line"><span className="term-prompt">~/hohyeon-web</span> git push origin main</span>
-                <span className="term-line"><b>✓</b> 타입 검사, lint</span>
-                <span className="term-line"><b>✓</b> docker build, nginx -t</span>
-                <span className="term-line"><b>✓</b> 운영 컨테이너를 띄워 페이지 검사</span>
-                <span className="term-line"><b>✓</b> 검사한 그 이미지를 ghcr.io에</span>
-                <span className="term-line"><b>✓</b> 서버 교체, 안 뜨면 이전 버전으로</span>
-                <span className="term-line term-done">배포 완료 <span className="term-caret" /></span>
-              </code></pre>
-            </figure>
           </div>
         </section>
 

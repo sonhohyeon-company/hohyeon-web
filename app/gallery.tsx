@@ -2,9 +2,9 @@ import Image from "next/image";
 import type { CSSProperties } from "react";
 import type { Screen, Shot } from "./things";
 
-// Static markup works without JavaScript: showcases scroll natively, their tabs are anchors
-// and every shot opens its full image in a new tab. public/gallery.js syncs the tabs with the
-// swiped slide and adds the viewer dialog.
+// Static markup works without JavaScript: highlights scroll natively, their dots are anchors
+// and every shot opens its full image in a new tab. public/gallery.js plays the highlights,
+// syncs the dots with the swiped card and adds the viewer dialog.
 
 const store = { widths: [360, 720], full: 1080, width: 360, height: 640 };
 const app = { widths: [360, 720], full: 1080, width: 360, height: 620 };
@@ -69,44 +69,37 @@ export function Phone({ screen, sizes, eager, app: isApp = false, className = ""
   );
 }
 
-// Wide screens: the list of what each screen shows beside one large screen.
-// Phones: a swipe row with a caption under each screen and dots.
+// Highlights, as on Apple's product pages: large cards with a title and the screen rising from
+// the bottom, a glass pill of dots whose active dot fills while the gallery plays by itself.
 export function Showcase({ id, title, shots, framed = false }: { id: string; title: string; shots: readonly Shot[]; framed?: boolean }) {
   const kind = framed ? app : store;
-  const target = (index: number) => `#${id}-shot-${index + 1}`;
+  const target = (index: number) => `${id}-shot-${index + 1}`;
   return (
-    <div className={`show shell${framed ? " show--framed" : ""}`} data-gallery role="region" aria-label={`${title} 화면`}>
-      <ol className="show-list">
+    <div className={`hl${framed ? " hl--framed" : ""}`} data-gallery role="region" aria-roledescription="carousel" aria-label={`${title} 화면`}>
+      <ul className="hl-track">
         {shots.map((shot, index) => (
-          <li key={shot.name}>
-            <a href={target(index)} data-show-to={index} aria-current={index === 0}>
-              <span className="show-num" aria-hidden="true">{index + 1}</span>
-              <span className="show-title">{shot.title}</span>
-              <span className="show-text">{shot.text}</span>
-            </a>
+          <li key={shot.name} id={target(index)} className="hl-card" aria-roledescription="slide" aria-label={`${index + 1} / ${shots.length}`}>
+            <div className="hl-copy">
+              <h3 className="hl-title">{shot.title}</h3>
+              <p className="hl-text">{shot.text}</p>
+            </div>
+            <Open screen={shot} kind={kind}>
+              {framed ? (
+                <span className="phone"><PhoneBody screen={shot} kind={kind} sizes="(max-width: 760px) 62vw, 300px" /></span>
+              ) : (
+                <Picture screen={shot} kind={kind} sizes="(max-width: 760px) 66vw, 330px" />
+              )}
+            </Open>
           </li>
         ))}
-      </ol>
-      <div className="show-stage">
-        <ul className="show-track">
+      </ul>
+      <div className="hl-controls">
+        <p className="hl-dots">
           {shots.map((shot, index) => (
-            <li key={shot.name} id={target(index).slice(1)} className="show-slide">
-              <Open screen={shot} kind={kind}>
-                {framed ? (
-                  <span className="phone"><PhoneBody screen={shot} kind={kind} sizes="(max-width: 900px) 64vw, 320px" /></span>
-                ) : (
-                  <Picture screen={shot} kind={kind} sizes="(max-width: 900px) 70vw, 360px" />
-                )}
-              </Open>
-              <p className="show-caption"><strong>{shot.title}</strong>{shot.text}</p>
-            </li>
-          ))}
-        </ul>
-        <p className="show-dots">
-          {shots.map((shot, index) => (
-            <a key={shot.name} href={target(index)} data-show-to={index} aria-current={index === 0} aria-label={`${index + 1}번째 화면: ${shot.title}`} />
+            <a key={shot.name} href={`#${target(index)}`} data-show-to={index} aria-current={index === 0} aria-label={`${index + 1}번째 화면: ${shot.title}`} />
           ))}
         </p>
+        <button type="button" className="hl-play" data-hl-play aria-label="자동 넘김 멈추기" hidden />
       </div>
     </div>
   );

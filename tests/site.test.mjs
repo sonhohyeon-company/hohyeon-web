@@ -86,10 +86,10 @@ test("contact offers a commission mail and a hiring mail", () => {
 test("the initial HTML contains the identity, every product and navigation", () => {
   assert.equal(response.status, 200);
   assert.equal((html.match(/<h1\b/g) || []).length, 1);
-  for (const text of ["I build", "things.", "랜픽", "올인원 커뮤니티", "머꼬", "개발 머꼬", "여행 머꼬", "영화 머꼬", "그동안 일한 곳", "만드는 방식"]) {
+  for (const text of ["I build", "things.", "랜픽", "올인원 커뮤니티", "머꼬", "개발 머꼬", "여행 머꼬", "영화 머꼬", "그동안 일한 곳"]) {
     assert.ok(html.includes(text), `Missing server-rendered content: ${text}`);
   }
-  for (const id of ["main", "about", "top", "craft", "contact"]) assert.ok(html.includes(`id="${id}"`));
+  for (const id of ["main", "about", "top", "contact"]) assert.ok(html.includes(`id="${id}"`));
   assert.match(html, /<html lang="ko"/);
   assert.match(html, /<nav class="masthead-nav" aria-label="주요 메뉴"/);
   assert.match(html, /<footer/);
@@ -134,19 +134,22 @@ test("gallery enhancement waits for dev hydration and appears once in the static
   assert.ok(Buffer.byteLength(html) < 80000, "Homepage HTML including CSS exceeds its 80 KB budget");
 });
 
-test("showcases pair every tab with a slide that exists, without page-scroll animation", () => {
+test("highlights pair every dot with a card that exists, without page-scroll animation", () => {
   for (const id of ["ranpick", "all-in-one-community"]) {
     const section = within(byId(id));
-    const slides = section.filter((node) => attr(node, "class") === "show-slide");
-    const tabs = section.filter((node) => attr(node, "data-show-to") !== undefined);
-    assert.equal(tabs.length, slides.length * 2, `${id}: one list item and one dot per slide`);
-    for (const tab of tabs) assert.ok(byId(attr(tab, "href").slice(1)), attr(tab, "href"));
-    assert.equal(tabs.filter((tab) => attr(tab, "aria-current") === "true").length, 2);
+    const cards = section.filter((node) => attr(node, "class") === "hl-card");
+    const dots = section.filter((node) => attr(node, "data-show-to") !== undefined);
+    assert.equal(dots.length, cards.length, `${id}: one dot per card`);
+    for (const dot of dots) assert.ok(byId(attr(dot, "href").slice(1)), attr(dot, "href"));
+    assert.equal(dots.filter((dot) => attr(dot, "aria-current") === "true").length, 1);
+    const play = section.find((node) => attr(node, "data-hl-play") !== undefined);
+    assert.equal(play.tagName, "button");
+    assert.notEqual(attr(play, "hidden"), undefined, "Play/pause appears only when the script can play");
   }
   assert.ok(!html.includes("rail-pan"), "Galleries never move with the page scroll");
 });
 
-test("gallery script syncs showcase tabs and opens the viewer", async () => {
+test("gallery script plays the highlights, syncs the dots and opens the viewer", async () => {
   const served = await fetch(`${base}/gallery.js`);
   assert.equal(served.status, 200);
   assert.match(served.headers.get("content-type"), /javascript/);
@@ -160,22 +163,25 @@ test("gallery script syncs showcase tabs and opens the viewer", async () => {
       dataset: {}, hidden: false, disabled: false, textContent: "",
       setAttribute: (name, value) => attributes.set(name, value),
       getAttribute: (name) => attributes.get(name),
+      hasAttribute: (name) => attributes.has(name),
+      toggleAttribute: (name, force) => (force ? attributes.set(name, "") : attributes.delete(name), force),
       addEventListener: (name, callback) => listeners.set(name, [...(listeners.get(name) || []), callback]),
       dispatch(name, event = {}) { for (const callback of listeners.get(name) || []) callback({ preventDefault() { this.defaultPrevented = true; }, ...event }); },
       ...extra,
     };
   }
   const active = new Set();
-  const slides = [0, 1, 2].map((position) => ({ offsetLeft: position * 314, offsetWidth: 300, classList: { toggle: (_, on) => (on ? active.add(position) : active.delete(position)) } }));
+  const cards = [0, 1, 2].map((position) => ({ offsetLeft: 40 + position * 320, classList: { toggle: (_, on) => (on ? active.add(position) : active.delete(position)) } }));
   const scrolled = [];
-  const track = element({ scrollLeft: 0, clientWidth: 300, children: slides, style: {}, scrollTo: ({ left }) => scrolled.push(left) });
-  const tabs = [0, 1, 2].map((position) => element({ dataset: { showTo: String(position) } }));
+  const track = element({ scrollLeft: 0, children: cards, style: {}, scrollTo: ({ left }) => scrolled.push(left) });
+  const dots = [0, 1, 2].map((position) => element({ dataset: { showTo: String(position) } }));
+  const toggle = element({ hidden: true });
   const img = { alt: "화면 1" };
   const link = element({ href: "/images/x-1080.webp", querySelector: () => img });
   link.setAttribute("aria-label", "화면 1 / 크게 보기 (새 탭)");
   const group = element({
-    querySelectorAll: (selector) => (selector === "[data-show-to]" ? tabs : [link]),
-    querySelector: (selector) => (selector === ".show-track" ? track : undefined),
+    querySelectorAll: (selector) => (selector === "[data-show-to]" ? dots : [link]),
+    querySelector: (selector) => ({ ".hl-track": track, "[data-hl-play]": toggle })[selector],
   });
   const stage = element({ querySelector: () => null, prepend() {} });
   const errorLink = {};
@@ -188,6 +194,7 @@ test("gallery script syncs showcase tabs and opens the viewer", async () => {
     querySelector: (selector) => buttons[selector] || ({ ".viewer-stage": stage, ".viewer-error": element({ querySelector: () => errorLink }), ".viewer-caption": caption })[selector],
   });
   const classes = new Set();
+  let observed;
   runInNewContext(source, {
     document: {
       querySelector: () => dialog,
@@ -196,22 +203,30 @@ test("gallery script syncs showcase tabs and opens the viewer", async () => {
       documentElement: { classList: { add: (name) => classes.add(name), remove: (name) => classes.delete(name) } },
     },
     requestAnimationFrame: (callback) => callback(),
+    cancelAnimationFrame() {},
     setTimeout: () => 0,
     clearTimeout() {},
-    cancelAnimationFrame() {},
+    IntersectionObserver: class { constructor(callback) { observed = callback; } observe() {} },
     addEventListener() {},
   });
-  assert.deepEqual(tabs.map((tab) => tab.getAttribute("aria-current")), ["true", "false", "false"]);
+  assert.deepEqual(dots.map((dot) => dot.getAttribute("aria-current")), ["true", "false", "false"]);
   assert.deepEqual([...active], [0]);
+  assert.equal(group.hasAttribute("data-playing"), false, "Nothing plays until the gallery is in view");
+  observed([{ isIntersecting: true }]);
+  assert.equal(group.hasAttribute("data-playing"), true, "In view, it plays by itself");
+  assert.equal(toggle.hidden, false);
+  toggle.dispatch("click");
+  assert.equal(group.hasAttribute("data-playing"), false, "The button pauses it");
+  assert.equal(toggle.getAttribute("aria-label"), "자동 넘김 켜기");
   let prevented = false;
-  tabs[2].dispatch("click", { preventDefault() { prevented = true; } });
-  assert.ok(prevented, "A tab moves the row instead of jumping the page");
-  assert.deepEqual(scrolled, [628], "The chosen slide is centred in the row");
+  dots[2].dispatch("click", { preventDefault() { prevented = true; } });
+  assert.ok(prevented, "A dot moves the row instead of jumping the page");
+  assert.deepEqual(scrolled, [640], "The chosen card lines up with the first card's edge");
   assert.equal(track.style.scrollSnapType, "none", "Snapping waits until the programmatic scroll has travelled");
-  assert.deepEqual(tabs.map((tab) => tab.getAttribute("aria-current")), ["false", "false", "true"]);
-  track.scrollLeft = 314;
+  assert.deepEqual(dots.map((dot) => dot.getAttribute("aria-current")), ["false", "false", "true"]);
+  track.scrollLeft = 300;
   track.dispatch("scroll");
-  assert.equal(tabs[1].getAttribute("aria-current"), "true", "Swiping marks the slide in the middle");
+  assert.equal(dots[1].getAttribute("aria-current"), "true", "Swiping marks the card in view");
   assert.deepEqual([...active], [1]);
   assert.equal(link.getAttribute("aria-haspopup"), "dialog");
   assert.equal(link.getAttribute("aria-label"), "화면 1 / 크게 보기");
@@ -221,20 +236,6 @@ test("gallery script syncs showcase tabs and opens the viewer", async () => {
   assert.ok(classes.has("viewer-open"));
   assert.equal(caption.textContent, "1 / 1  화면 1");
   assert.equal(errorLink.href, "/images/x-1080.webp", "The error state links to the original image");
-});
-
-test("the build log shows a real dated commit snapshot", async () => {
-  const activity = JSON.parse(await readFile(new URL("../app/activity.json", import.meta.url), "utf8"));
-  const craft = within(byId("craft"));
-  const grass = craft.find((node) => node.tagName === "img");
-  assert.equal(attr(grass, "src"), `/images/activity-${activity.asOf}.svg`);
-  const image = await fetch(new URL(attr(grass, "src"), base));
-  assert.equal(image.status, 200);
-  assert.match(image.headers.get("content-type"), /image\/svg\+xml/);
-  assert.ok(attr(grass, "alt").length > 10);
-  assert.equal(craft.filter((node) => attr(node, "class") === "repo-name").length, activity.repos.length);
-  assert.equal(activity.total, activity.repos.reduce((sum, repo) => sum + repo.commits, 0));
-  assert.ok(html.includes(`${activity.total.toLocaleString("ko-KR")}번`));
 });
 
 test("search and social metadata describe the builder and its products", () => {

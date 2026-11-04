@@ -1,4 +1,4 @@
-// Native enhancement for a static page. Without it, showcases scroll natively, their tabs
+// Native enhancement for a static page. Without it, highlights scroll natively, their dots
 // jump by anchor and every shot opens its full image in a new tab.
 (() => {
   const dialog = document.querySelector(".viewer");
@@ -79,38 +79,61 @@
       });
     }
 
-    // Showcase: the list (wide screens) and dots (phones) follow the shown slide.
-    const track = group.querySelector(".show-track");
+    // Highlights: dots follow the card in view; while visible the gallery plays by itself
+    // (5 s a card, the active dot fills), unless the viewer prefers reduced motion.
+    const track = group.querySelector(".hl-track");
     if (!track) return;
-    const slides = [...track.children];
+    const cards = [...track.children];
     const tabs = [...group.querySelectorAll("[data-show-to]")];
-    let current = -1, frame = 0, settle = 0;
+    const toggle = group.querySelector("[data-hl-play]");
+    const still = typeof matchMedia === "function" && matchMedia("(prefers-reduced-motion: reduce)").matches;
+    let current = -1, frame = 0, settle = 0, timer = 0, visible = false, auto = !still;
     function mark(index) {
       if (index === current) return;
       current = index;
       tabs.forEach((tab) => tab.setAttribute("aria-current", String(+tab.dataset.showTo === index)));
-      slides.forEach((slide, position) => slide.classList.toggle("is-active", position === index));
+      cards.forEach((card, position) => card.classList.toggle("is-active", position === index));
+      schedule();
     }
-    function nearest() {
-      const middle = track.scrollLeft + track.clientWidth / 2;
-      const distance = (slide) => Math.abs(slide.offsetLeft + slide.offsetWidth / 2 - middle);
-      return slides.reduce((best, slide, index) => (distance(slide) < distance(slides[best]) ? index : best), 0);
+    function schedule() {
+      clearTimeout(timer);
+      const playing = auto && visible;
+      group.toggleAttribute("data-playing", playing);
+      if (playing) timer = setTimeout(() => go((current + 1) % cards.length), 5000);
     }
-    tabs.forEach((tab) => tab.addEventListener("click", (event) => {
-      event.preventDefault();
-      const index = +tab.dataset.showTo;
-      const slide = slides[index];
+    function go(index) {
       // Safari can snap a programmatic scroll straight back; let it travel, then snap again.
       track.style.scrollSnapType = "none";
-      track.scrollTo({ left: slide.offsetLeft - (track.clientWidth - slide.offsetWidth) / 2 });
+      track.scrollTo({ left: cards[index].offsetLeft - cards[0].offsetLeft });
       clearTimeout(settle);
       settle = setTimeout(() => { track.style.scrollSnapType = ""; }, 700);
       mark(index);
+    }
+    function nearest() {
+      const distance = (card) => Math.abs(card.offsetLeft - cards[0].offsetLeft - track.scrollLeft);
+      return cards.reduce((best, card, index) => (distance(card) < distance(cards[best]) ? index : best), 0);
+    }
+    tabs.forEach((tab) => tab.addEventListener("click", (event) => {
+      event.preventDefault();
+      go(+tab.dataset.showTo);
     }));
     track.addEventListener("scroll", () => {
       cancelAnimationFrame(frame);
       frame = requestAnimationFrame(() => mark(nearest()));
     }, { passive: true });
+    if (toggle && !still) {
+      toggle.hidden = false;
+      group.toggleAttribute("data-auto", auto);
+      toggle.addEventListener("click", () => {
+        auto = !auto;
+        group.toggleAttribute("data-auto", auto);
+        toggle.setAttribute("aria-label", auto ? "자동 넘김 멈추기" : "자동 넘김 켜기");
+        schedule();
+      });
+    }
+    if (typeof IntersectionObserver === "function") {
+      new IntersectionObserver(([entry]) => { visible = entry.isIntersecting; schedule(); }, { threshold: 0.5 }).observe(track);
+    }
     mark(0);
   });
 })();
