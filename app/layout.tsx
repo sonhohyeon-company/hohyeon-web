@@ -1,7 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import localFont from "next/font/local";
 import Script from "next/script";
-import { site } from "./site";
+import { person, site } from "./_data/site";
 import "./globals.css";
 
 const textFont = localFont({
@@ -18,13 +18,18 @@ export const metadata: Metadata = {
   description: site.description,
   metadataBase: new URL(site.url),
   alternates: { canonical: "/" },
-  robots: { index: true, follow: true },
-  authors: [{ name: "Hohyeon Son", url: site.url }],
+  robots: { index: true, follow: true, googleBot: { index: true, follow: true, "max-image-preview": "large", "max-snippet": -1 } },
+  keywords: [...site.keywords],
+  authors: [{ name: `${person.name} (${person.nameEn})`, url: site.url }],
+  creator: person.name,
+  publisher: person.name,
+  applicationName: site.name,
+  category: "technology",
   openGraph: {
     title: site.title,
     description: site.description,
     url: site.url,
-    siteName: "hohyeon.dev",
+    siteName: site.name,
     type: "website",
     locale: "ko_KR",
   },
@@ -37,8 +42,8 @@ export const metadata: Metadata = {
 
 export const viewport: Viewport = {
   themeColor: [
-    { media: "(prefers-color-scheme: light)", color: "#eceef1" },
-    { media: "(prefers-color-scheme: dark)", color: "#0f1013" },
+    { media: "(prefers-color-scheme: light)", color: "#f5f5f7" },
+    { media: "(prefers-color-scheme: dark)", color: "#000000" },
   ],
   width: "device-width",
   initialScale: 1,

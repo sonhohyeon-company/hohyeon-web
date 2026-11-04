@@ -164,17 +164,17 @@ main:focus { outline: none; }
 .fineprint { margin-top: 18px; color: var(--lead, var(--muted)); font-size: 14px; }
 
 /* 랜픽 (ranpick-web brand/README.md) */
-.ranpick .panel { --lead: rgb(255 255 255 / 0.72); --hl-card: #0b2d5a; background: #041e3f; }
+.chapter--ranpick .panel { --lead: rgb(255 255 255 / 0.72); --hl-card: #0b2d5a; background: #041e3f; }
 .ranpick-primary { background: #f5c344; color: #041e3f; }
 .ranpick-primary:hover { background: #ffd35c; }
 
 /* 올인원 커뮤니티 (aioc-aos theme) */
-.community .panel { --lead: #a2a6ac; --hl-card: #222326; background: #161719; }
+.chapter--community .panel { --lead: #a2a6ac; --hl-card: #222326; background: #161719; }
 .community-primary { background: #e0352a; color: #fff; }
 .community-primary:hover { background: #f0463a; }
 
 /* 머꼬 (meokko-web tokens.css, packages/ui): a bone page inside the black stage */
-.meokko .panel {
+.chapter--meokko .panel {
   --lead: #5f5b52; --rule: #e3dfd3; --focus: #1b1a17;
   background: #fbfaf5; color: #1b1a17;
 }

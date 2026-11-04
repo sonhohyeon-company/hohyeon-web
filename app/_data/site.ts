@@ -1,0 +1,38 @@
+// The site and the person behind it. The home page, metadata, structured data and /llms.txt
+// all read from here, so a change of wording happens in one place.
+export const site = {
+  url: "https://hohyeon.dev",
+  name: "hohyeon.dev",
+  title: "손호현 | Hohyeon Builder · 웹·앱 개발자",
+  description:
+    "손호현(Hohyeon Son)은 기획부터 디자인, 개발, 배포, 운영까지 직접 하는 웹·앱 개발자예요. 로또 통계 랜픽, 커뮤니티 뷰어 올인원 커뮤니티, 개발·여행·영화 서비스 머꼬를 Next.js, Kotlin, SwiftUI로 만들고 운영해요. 외주·협업 의뢰와 채용 제안을 받아요.",
+  keywords: [
+    "손호현", "Hohyeon Son", "hohyeon.dev", "웹 개발자", "앱 개발자", "풀스택 개발자", "외주 개발",
+    "Next.js", "React", "TypeScript", "Kotlin", "Jetpack Compose", "Swift", "SwiftUI", "랜픽", "올인원 커뮤니티", "머꼬",
+  ],
+  email: "sonhohyeon.company@gmail.com",
+  instagram: "https://www.instagram.com/hohyeon.dev/",
+} as const;
+
+export const person = {
+  name: "손호현",
+  nameEn: "Hohyeon Son",
+  role: "웹·앱 개발자",
+  intro: "웹과 앱을 기획부터 디자인, 개발, 배포, 운영까지 직접 해요.",
+  since: 2015,
+  skills: [
+    "TypeScript", "Next.js", "React", "Node.js", "Kotlin", "Jetpack Compose", "Swift", "SwiftUI",
+    "MySQL", "MariaDB", "Docker", "nginx", "GitHub Actions",
+  ],
+} as const;
+
+export const career = [
+  { period: "2025.09 - 현재", company: "클루커스", work: "Microsoft 365 서비스 개발·유지보수와 배치 개발" },
+  { period: "2024.11 - 2025.10", company: "스타오토모빌", work: "자동차 금융·렌트·리스 플랫폼과 업무 자동화" },
+  { period: "2024.05 - 2024.10", company: "디에스오토네트웍스", work: "금융 비교 서비스와 클라우드 시스템 구축" },
+  { period: "2022.08 - 2023.06", company: "HY 한국야쿠르트", work: "모바일·웹 서비스 개발·운영과 테스트 자동화" },
+  { period: "2021.07 - 2022.07", company: "BNK시스템", work: "부산은행 태블릿뱅킹·모바일 영업지원·무인 디지털데스크" },
+] as const;
+
+/** Prefilled subjects so commissions and offers are easy to tell apart in the inbox */
+export const mailto = (subject?: string) => `mailto:${site.email}${subject ? `?subject=${encodeURIComponent(subject)}` : ""}`;

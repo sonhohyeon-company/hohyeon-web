@@ -84,14 +84,14 @@
     const track = group.querySelector(".hl-track");
     if (!track) return;
     const cards = [...track.children];
-    const tabs = [...group.querySelectorAll("[data-show-to]")];
+    const tabs = [...group.querySelectorAll("[data-hl-to]")];
     const toggle = group.querySelector("[data-hl-play]");
     const still = typeof matchMedia === "function" && matchMedia("(prefers-reduced-motion: reduce)").matches;
     let current = -1, frame = 0, settle = 0, timer = 0, visible = false, auto = !still;
     function mark(index) {
       if (index === current) return;
       current = index;
-      tabs.forEach((tab) => tab.setAttribute("aria-current", String(+tab.dataset.showTo === index)));
+      tabs.forEach((tab) => tab.setAttribute("aria-current", String(+tab.dataset.hlTo === index)));
       cards.forEach((card, position) => card.classList.toggle("is-active", position === index));
       schedule();
     }
@@ -115,7 +115,7 @@
     }
     tabs.forEach((tab) => tab.addEventListener("click", (event) => {
       event.preventDefault();
-      go(+tab.dataset.showTo);
+      go(+tab.dataset.hlTo);
     }));
     track.addEventListener("scroll", () => {
       cancelAnimationFrame(frame);

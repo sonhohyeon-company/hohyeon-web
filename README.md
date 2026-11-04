@@ -60,15 +60,27 @@ docker build -t hohyeon-static .
 docker run --rm -p 8080:8080 hohyeon-static
 ```
 
-기존 배포 스크립트의 환경 파일 요구는 롤백 호환성을 위해 유지했습니다. 정적 사이트 자체는 런타임 환경변수를 읽지 않습니다. [검증 기록](docs/verification.md)을 참고하세요.
+기존 배포 스크립트의 환경 파일 요구는 롤백 호환성을 위해 유지했습니다. 정적 사이트 자체는 런타임 환경변수를 읽지 않습니다.
 
-## 콘텐츠 변경
+## 구조
 
-- `app/things.ts`: 제품 주소·아이콘, 화면 목록과 설명, 경력.
-- `app/page.tsx`: 장별 문구와 구성.
-- `app/gallery.tsx`: 하이라이트 갤러리·휴대폰 틀·브라우저 틀·뷰어 마크업.
-- `public/gallery.js`: 프레임워크 없는 하이라이트 자동 넘김·점 동기화와 뷰어.
-- `app/site.ts`: 공통 브랜드·URL·연락처.
+문구와 데이터는 `app/_data` 한곳에만 있고, 화면·검색 데이터·`/llms.txt`가 모두 거기서 읽습니다. `_`로 시작하는 폴더는 주소(route)가 되지 않습니다.
+
+```
+app/
+  _data/site.ts          사이트·사람·경력·메일 주소 (제목, 설명, 키워드도 여기)
+  _data/products.ts      제품마다 이름·주소·문구·화면·스펙·검색용 분류
+  _components/           여러 곳에서 쓰는 조각: media(사진·휴대폰·브라우저 틀·뷰어), highlights(하이라이트 갤러리), brand(아이콘·머꼬 마크·스펙 표)
+  _sections/             홈의 장 하나에 파일 하나: masthead, hero, apps(랜픽·올인원), meokko, about, contact(+footer)
+  _lib/                  structured-data(JSON-LD), brand-icon(파비콘)
+  page.tsx               장을 순서대로 놓기만
+  layout.tsx             <html>, 글꼴, 메타데이터
+  robots.ts · sitemap.ts · llms.txt/route.ts · opengraph-image.tsx   검색·AI·공유용 파일 (빌드 때 정적 파일로)
+  legal/                 앱 약관·개인정보 처리방침 (/legal/<앱>/<문서>)
+public/gallery.js        프레임워크 없는 하이라이트 자동 넘김·점 동기화와 전체 화면 뷰어
+```
+
+문구를 고칠 땐 `_data`만, 모양을 고칠 땐 해당 `_sections` 파일과 `globals.css`의 같은 이름 블록만 보면 됩니다.
 
 이미지는 `public/images/<이름>-<너비>.webp`에 둡니다. 출처는 [이미지 기록](public/images/SOURCES.md), 폰트 라이선스는 [폰트 기록](assets/fonts/README.md)에 있습니다. 확인되지 않은 프로젝트·성과·상태를 만들어 넣지 않습니다.
 
@@ -76,4 +88,4 @@ docker run --rm -p 8080:8080 hohyeon-static
 
 ## 검색과 공유
 
-canonical, robots, sitemap, Person / WebSite / WebPage JSON-LD, Instagram 연결, 빌드 시 생성한 OG/X 이미지를 제공합니다. 실제 Instagram 인앱 브라우저와 공유 캐시는 배포 후 기기에서 별도 확인해야 합니다.
+canonical, robots(모든 크롤러 허용, AI 포함), sitemap(lastmod), 키워드·작성자 메타, ProfilePage / Person(기술·지금 회사) / WebSite / ItemList / SoftwareApplication(기능 목록·스크린샷) JSON-LD, AI 비서와 답변 엔진을 위한 [`/llms.txt`](https://hohyeon.dev/llms.txt), Instagram `rel=me`, 빌드 시 생성한 OG/X 이미지를 제공합니다. 약관은 ko/en/x-default hreflang을 둡니다. 실제 Instagram 인앱 브라우저와 공유 캐시는 배포 후 기기에서 별도 확인해야 합니다.

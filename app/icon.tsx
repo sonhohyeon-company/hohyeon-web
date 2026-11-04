@@ -1,4 +1,4 @@
-import { createBrandIcon } from "./brand-icon";
+import { createBrandIcon } from "./_lib/brand-icon";
 
 export const dynamic = "force-static";
 export const size = { width: 96, height: 96 };

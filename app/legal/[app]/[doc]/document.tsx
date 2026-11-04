@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import { site } from "../../../site";
+import { site } from "../../../_data/site";
 import {
   legalApps,
   legalDocs,
@@ -30,7 +30,7 @@ export function legalMetadata(app: LegalApp, doc: LegalDocKind, lang: LegalLang)
   return {
     title,
     description,
-    alternates: { canonical: url, languages: { ko: legalPath(app, doc, "ko"), en: legalPath(app, doc, "en") } },
+    alternates: { canonical: url, languages: { ko: legalPath(app, doc, "ko"), en: legalPath(app, doc, "en"), "x-default": legalPath(app, doc, "ko") } },
     openGraph: { title, description, url, type: "article" },
     twitter: { card: "summary", title, description },
   };

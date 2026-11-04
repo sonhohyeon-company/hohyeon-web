@@ -138,7 +138,7 @@ test("highlights pair every dot with a card that exists, without page-scroll ani
   for (const id of ["ranpick", "all-in-one-community"]) {
     const section = within(byId(id));
     const cards = section.filter((node) => attr(node, "class") === "hl-card");
-    const dots = section.filter((node) => attr(node, "data-show-to") !== undefined);
+    const dots = section.filter((node) => attr(node, "data-hl-to") !== undefined);
     assert.equal(dots.length, cards.length, `${id}: one dot per card`);
     for (const dot of dots) assert.ok(byId(attr(dot, "href").slice(1)), attr(dot, "href"));
     assert.equal(dots.filter((dot) => attr(dot, "aria-current") === "true").length, 1);
@@ -174,13 +174,13 @@ test("gallery script plays the highlights, syncs the dots and opens the viewer",
   const cards = [0, 1, 2].map((position) => ({ offsetLeft: 40 + position * 320, classList: { toggle: (_, on) => (on ? active.add(position) : active.delete(position)) } }));
   const scrolled = [];
   const track = element({ scrollLeft: 0, children: cards, style: {}, scrollTo: ({ left }) => scrolled.push(left) });
-  const dots = [0, 1, 2].map((position) => element({ dataset: { showTo: String(position) } }));
+  const dots = [0, 1, 2].map((position) => element({ dataset: { hlTo: String(position) } }));
   const toggle = element({ hidden: true });
   const img = { alt: "화면 1" };
   const link = element({ href: "/images/x-1080.webp", querySelector: () => img });
   link.setAttribute("aria-label", "화면 1 / 크게 보기 (새 탭)");
   const group = element({
-    querySelectorAll: (selector) => (selector === "[data-show-to]" ? dots : [link]),
+    querySelectorAll: (selector) => (selector === "[data-hl-to]" ? dots : [link]),
     querySelector: (selector) => ({ ".hl-track": track, "[data-hl-play]": toggle })[selector],
   });
   const stage = element({ querySelector: () => null, prepend() {} });
@@ -265,6 +265,31 @@ test("search and social metadata describe the builder and its products", () => {
     assert.equal(work.aggregateRating, undefined, "Never fabricate reviews for rich results");
     assert.equal(work.offers, undefined, "Never invent pricing");
   }
+});
+
+test("search engines and AI answers get one consistent profile", async () => {
+  const graph = JSON.parse(html.match(/<script type="application\/ld\+json">(.*?)<\/script>/s)[1])["@graph"];
+  const profile = graph.find((node) => node["@type"] === "ProfilePage");
+  const person = graph.find((node) => node["@type"] === "Person");
+  assert.equal(profile.mainEntity["@id"], person["@id"], "The home page is the profile of one person");
+  assert.ok(person.knowsAbout.length > 5 && person.jobTitle && person.worksFor.name);
+  for (const work of graph.filter((node) => node.creator)) assert.equal(work.creator["@id"], person["@id"]);
+
+  const llms = await fetch(`${base}/llms.txt`);
+  assert.equal(llms.status, 200);
+  assert.match(llms.headers.get("content-type"), /text\/plain; charset=utf-8/i);
+  const summary = await llms.text();
+  assert.match(summary, /^# 손호현 \(Hohyeon Son\)/);
+  for (const text of ["랜픽", "올인원 커뮤니티", "머꼬", "https://ranpick.com", "sonhohyeon.company@gmail.com", "## 경력", "## 연락"]) {
+    assert.ok(summary.includes(text), `llms.txt mentions ${text}`);
+  }
+  for (const name of ["더쿠", "뽐뿌", "개드립", "82쿡", "오늘의유머", "보배드림", "이토랜드"]) {
+    assert.ok(!summary.includes(name) && !html.includes(name), "Individual communities are never named");
+  }
+
+  const robots = await (await fetch(`${base}/robots.txt`)).text();
+  assert.match(robots, /User-Agent: \*\nAllow: \//i, "Every crawler, AI included, may read the site");
+  assert.match(await (await fetch(`${base}/sitemap.xml`)).text(), /<loc>https:\/\/hohyeon.dev<\/loc>\s*<lastmod>/);
 });
 
 test("enhanced image viewer is a named native dialog, closed by default", () => {

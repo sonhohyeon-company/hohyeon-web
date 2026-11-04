@@ -1,7 +1,5 @@
 # Hohyeon maker hub
 
-<!-- impeccable:product-schema 1 -->
-
 ## Platform
 web
 
