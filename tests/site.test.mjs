@@ -250,6 +250,24 @@ test("a mouse drags the product shelf sideways and a drag never clicks a card", 
   assert.equal(fire("click").defaultPrevented, false, "The next real click works");
 });
 
+test("contact offers to copy the address when there is no mail app", async () => {
+  const source = await (await fetch(`${base}/gallery.js`)).text();
+  const button = nodes.find((node) => attr(node, "data-copy") !== undefined);
+  assert.equal(attr(button, "data-copy"), "sonhohyeon.company@gmail.com");
+  assert.notEqual(attr(button, "hidden"), undefined, "Hidden until the script can copy");
+  let copied, clicked;
+  const fake = { dataset: { copy: "sonhohyeon.company@gmail.com" }, textContent: "주소 복사", hidden: true, addEventListener: (_, callback) => { clicked = callback; } };
+  runInNewContext(source, {
+    document: { querySelector: () => null, querySelectorAll: (selector) => (selector === "[data-copy]" ? [fake] : []) },
+    navigator: { clipboard: { writeText: async (text) => { copied = text; } } },
+    setTimeout() {},
+  });
+  assert.equal(fake.hidden, false);
+  await clicked();
+  assert.equal(copied, "sonhohyeon.company@gmail.com");
+  assert.equal(fake.textContent, "복사했어요");
+});
+
 test("search and social metadata describe the builder and its products", () => {
   assert.match(html, /<title>손호현 \| Hohyeon Builder/);
   assert.match(html, /<link rel="canonical" href="https:\/\/hohyeon.dev"/);
@@ -378,4 +396,10 @@ test("nginx lets the edge cache pages but not language-routed legal URLs", { ski
   assert.doesNotMatch(legal.headers.get("cache-control"), /s-maxage/);
   const image = await fetch(`${base}/images/ranpick-01-360.webp`);
   assert.match(image.headers.get("cache-control"), /max-age=31536000, immutable/);
+  for (const page of [response, legal]) {
+    assert.match(page.headers.get("strict-transport-security"), /max-age=31536000/);
+    assert.equal(page.headers.get("referrer-policy"), "strict-origin-when-cross-origin");
+    assert.match(page.headers.get("permissions-policy"), /camera=\(\)/);
+    assert.match(page.headers.get("content-security-policy"), /frame-ancestors 'self'/);
+  }
 });

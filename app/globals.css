@@ -294,6 +294,11 @@ main:focus { outline: none; }
   text-decoration: underline; text-decoration-thickness: 0.06em; text-underline-offset: 0.14em; text-decoration-color: #ff6b5e; overflow-wrap: anywhere;
 }
 .contact-mail:hover { color: #ff6b5e; }
+.contact-mail-row { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 20px; margin-top: clamp(32px, 4vw, 48px); }
+.contact-mail-row .contact-mail { margin-top: 0; }
+.contact-copy { min-height: 40px; padding: 0 16px; border: 1px solid rgb(255 255 255 / 0.32); border-radius: 999px; background: none; font-size: 14px; font-weight: 700; }
+.contact-copy:hover { border-color: #fff; background: rgb(255 255 255 / 0.08); }
+.contact-copy[hidden] { display: none; }
 .footer { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 24px 0 40px; border-top: 1px solid var(--line); color: var(--muted); font-size: 14px; }
 
 /* Viewer: full-screen native dialog */

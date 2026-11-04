@@ -84,6 +84,23 @@
     }
   });
 
+  // A mailto: link does nothing without a mail app, so offer to copy the address instead.
+  if (typeof navigator !== "undefined" && navigator.clipboard) {
+    document.querySelectorAll("[data-copy]").forEach((button) => {
+      const label = button.textContent;
+      button.hidden = false;
+      button.addEventListener("click", async () => {
+        try {
+          await navigator.clipboard.writeText(button.dataset.copy);
+          button.textContent = "복사했어요";
+        } catch {
+          button.textContent = "복사하지 못했어요";
+        }
+        setTimeout(() => { button.textContent = label; }, 2000);
+      });
+    });
+  }
+
   // Rows like the product shelf scroll sideways by touch or trackpad, but a mouse has no
   // sideways wheel: dragging moves them, and a drag never counts as a click on a card.
   document.querySelectorAll("[data-drag-scroll]").forEach((row) => {
