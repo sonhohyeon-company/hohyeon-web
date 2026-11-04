@@ -29,7 +29,7 @@ export function Hero() {
                 <Phone
                   screen={{ ...screen, alt: "" }}
                   kind={"shelf" in product ? kinds.site : kinds.app}
-                  sizes="(max-width: 760px) 52vw, 240px"
+                  sizes="(max-width: 760px) 44vw, 240px"
                   eager
                   className="shelf-phone"
                 />

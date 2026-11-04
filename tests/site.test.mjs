@@ -118,7 +118,7 @@ test("store screens and site screens are real local images that open full size",
     const image = await fetch(new URL(attr(link, "href"), base));
     assert.equal(image.status, 200, attr(link, "href"));
     assert.match(image.headers.get("content-type"), /image\/webp/);
-    assert.match(image.headers.get("cache-control"), /max-age=604800/);
+    assert.match(image.headers.get("cache-control"), /max-age=31536000, immutable/);
   }
   for (const src of new Set(images)) {
     const image = await fetch(new URL(src, base));
@@ -377,5 +377,5 @@ test("nginx lets the edge cache pages but not language-routed legal URLs", { ski
   const legal = await fetch(`${base}/legal/all-in-one-community/terms`, { redirect: "manual", headers: { "Accept-Language": "ko" } });
   assert.doesNotMatch(legal.headers.get("cache-control"), /s-maxage/);
   const image = await fetch(`${base}/images/ranpick-01-360.webp`);
-  assert.match(image.headers.get("cache-control"), /max-age=604800/);
+  assert.match(image.headers.get("cache-control"), /max-age=31536000, immutable/);
 });

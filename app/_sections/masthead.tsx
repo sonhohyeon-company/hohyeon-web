@@ -4,7 +4,7 @@ export function Masthead() {
   return (
     <header className="masthead" id="top">
       <div className="masthead-inner shell">
-        <a className="hub" href="#top" aria-label="hohyeon.dev 처음으로">
+        <a className="hub" href="#top" title="처음으로">
           <span className="hub-mark" aria-hidden="true">h</span>
           <span>hohyeon<span className="hub-tld">.dev</span></span>
         </a>

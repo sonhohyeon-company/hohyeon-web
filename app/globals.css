@@ -19,7 +19,7 @@
 }
 :root:has(.home) {
   color-scheme: dark;
-  --bg: #000; --surface: #111113; --ink: #f5f5f7; --muted: #a1a1a6; --dim: #6e6e73;
+  --bg: #000; --surface: #111113; --ink: #f5f5f7; --muted: #a1a1a6; --dim: #86868b;
   --line: rgb(255 255 255 / 0.12); --focus: #8fd0ff;
 }
 
@@ -146,7 +146,9 @@ main:focus { outline: none; }
 .phone img { width: 100%; height: auto; }
 @keyframes rise { from { opacity: 0; translate: 0 18%; } }
 
-/* Product chapters: rounded colour panels on the black stage */
+/* Product chapters: rounded colour panels on the black stage.
+   The two chapters with screen walls skip style, layout and paint until they come near. */
+.chapter--ranpick, .chapter--community { content-visibility: auto; contain-intrinsic-size: auto 2400px; }
 .chapter { padding: clamp(10px, 1vw, 14px); }
 .hero + .chapter { margin-top: clamp(80px, 10vw, 140px); }
 .panel { overflow: clip; padding: clamp(56px, 8vw, 112px) 0 clamp(40px, 5vw, 72px); border-radius: clamp(28px, 3vw, 44px); }
@@ -178,8 +180,8 @@ main:focus { outline: none; }
 /* 올인원 커뮤니티 (aioc-aos theme) */
 .chapter--community .panel { --lead: #a2a6ac; background: #161719; }
 .chapter--community .features { --ball: #ff6b5e; }
-.community-primary { background: #e0352a; color: #fff; }
-.community-primary:hover { background: #f0463a; }
+.community-primary { background: #d93025; color: #fff; }
+.community-primary:hover { background: #c92a1f; }
 
 /* 머꼬 (meokko-web tokens.css, packages/ui): a bone page inside the black stage */
 .chapter--meokko .panel {

@@ -1,7 +1,7 @@
 # Image provenance
 
 All screens are real captures or official assets, not generated mockups. Collected 2026-11-01.
-When an image changes, give it a new file name: `/images/` is cached for 7 days (deploy/nginx.conf).
+When an image changes, give it a new file name: `/images/` is cached for a year as immutable (deploy/nginx.conf).
 
 - `ranpick-icon.svg`: 랜픽 app icon, `ranpick-web/app/icon.svg` (same as the Google Play icon).
 - `ranpick-wordmark.svg`: `ranpick-web/public/brand/wordmark.svg` recoloured for the navy chapter ("ran" white, "pick" gold #F5C344, per `brand/README.md`).

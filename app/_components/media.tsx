@@ -15,8 +15,11 @@ export const kinds = {
 type Kind = (typeof kinds)[keyof typeof kinds];
 
 export function Picture({ screen, kind, sizes, eager, copy }: { screen: Screen; kind: Kind; sizes: string; eager?: boolean; copy?: boolean }) {
-  // A repeat in a looping row: one decorative image, the size the original already loaded
-  if (copy) return <Image src={`/images/${screen.name}-${kind.widths[1]}.webp`} alt="" width={kind.width} height={kind.height} loading="lazy" unoptimized />;
+  // A repeat in a looping row: one small decorative <img>, nothing to choose between
+  if (copy) {
+    // eslint-disable-next-line @next/next/no-img-element -- a lighter repeat of an image already on the page
+    return <img src={`/images/${screen.name}-${kind.widths[0]}.webp`} alt="" width={kind.width} height={kind.height} loading="lazy" decoding="async" />;
+  }
   return (
     <picture>
       <source

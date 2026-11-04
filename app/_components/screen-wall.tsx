@@ -23,9 +23,9 @@ export function ScreenWall({ title, shots, framed = false }: { title: string; sh
               <li key={`${shot.name}-${round}`} className="wall-item" aria-hidden={copy || undefined}>
                 <ScreenLink screen={shot} kind={kind} copy={copy}>
                   {framed ? (
-                    <Phone screen={shot} kind={kind} sizes="(max-width: 760px) 60vw, 300px" copy={copy} />
+                    <Phone screen={shot} kind={kind} sizes="(max-width: 760px) 40vw, 200px" copy={copy} />
                   ) : (
-                    <Picture screen={shot} kind={kind} sizes="(max-width: 760px) 64vw, 330px" copy={copy} />
+                    <Picture screen={shot} kind={kind} sizes="(max-width: 760px) 42vw, 220px" copy={copy} />
                   )}
                 </ScreenLink>
                 <p className="wall-label" aria-hidden="true">{shot.title}</p>

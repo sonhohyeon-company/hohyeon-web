@@ -74,7 +74,7 @@ const server = createServer(async (request, response) => {
           : pathname.startsWith("/_next/static/")
             ? "public, max-age=31536000, immutable"
             : pathname.startsWith("/images/")
-              ? "public, max-age=604800"
+              ? "public, max-age=31536000, immutable"
               : "public, max-age=0, must-revalidate",
       "X-Content-Type-Options": "nosniff",
       "Content-Security-Policy":

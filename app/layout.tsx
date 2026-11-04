@@ -25,6 +25,7 @@ export const metadata: Metadata = {
   publisher: person.name,
   applicationName: site.name,
   category: "technology",
+  verification: { other: { "naver-site-verification": site.verification.naver } },
   openGraph: {
     title: site.title,
     description: site.description,

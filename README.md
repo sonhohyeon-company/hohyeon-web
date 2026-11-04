@@ -22,7 +22,7 @@ Next.js App Router / React / TypeScript는 빌드에만 사용합니다. `npm ru
 - 글꼴: 로컬 Pretendard 가변 폰트. 실제 콘텐츠 글자만 빌드마다 추출. 외부 폰트 요청 없음.
 - 이미지: 미리 변환한 WebP와 `picture` / `srcset`, 첫 화면 외 지연 로딩.
 - Docker: 빌드 단계만 Node.js, 실행 단계는 비루트 Nginx. 포트 8080.
-- 정적 자산은 해시 URL에 1년 캐시, `/images/`는 7일, HTML과 갤러리 스크립트는 재검증.
+- 정적 자산은 해시 URL에 1년 캐시, `/images/`도 1년(바꿀 땐 파일 이름을 바꿈), HTML과 갤러리 스크립트는 재검증(Cloudflare는 1시간, 배포 때 비움).
 
 정적 파일 전송에 필요한 서버 작업은 남지만, 요청마다 페이지를 렌더링하거나 이미지를 변환하는 작업은 없습니다. `out/`을 정적 호스팅/CDN에도 올릴 수 있습니다.
 
