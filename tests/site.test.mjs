@@ -102,13 +102,18 @@ test("lottery copy states the odds instead of promising wins", () => {
 
 test("store screens and site screens are real local images that open full size", async () => {
   const images = nodes.filter((node) => node.tagName === "img").map((node) => attr(node, "src"));
-  assert.equal(images.filter((src) => /\/ranpick-0\d-360\.webp$/.test(src)).length, 7);
-  assert.equal(images.filter((src) => /\/aioc-0\d-360\.webp$/.test(src)).length, 7, "Six in the showcase, one on the shelf");
-  assert.equal(images.filter((src) => /\/web-(meokko|dev|travel|movie)-800\.webp$/.test(src)).length, 4);
-  assert.equal(images.filter((src) => /\/phone-(rp|meokko)-360\.webp$/.test(src)).length, 2);
+  const unique = (pattern) => new Set(images.filter((src) => pattern.test(src))).size;
+  assert.equal(unique(/\/ranpick-0\d-360\.webp$/), 7);
+  assert.equal(unique(/\/aioc-0\d-360\.webp$/), 6);
+  assert.equal(unique(/\/web-(meokko|dev|travel|movie)-800\.webp$/), 4);
+  assert.equal(unique(/\/phone-(rp|meokko)-360\.webp$/), 2);
   const opens = nodes.filter((node) => node.tagName === "a" && attr(node, "data-gallery-open") !== undefined);
-  assert.equal(opens.length, 17);
-  for (const link of opens) {
+  const originals = opens.filter((link) => attr(link, "data-gallery-copy") === undefined);
+  assert.equal(originals.length, 17, "Each screen is announced and focusable once");
+  for (const copy of opens.filter((link) => attr(link, "data-gallery-copy") !== undefined)) {
+    assert.equal(attr(copy, "tabindex"), "-1", "Repeats in a looping row stay out of the tab order");
+  }
+  for (const link of originals) {
     assert.equal(attr(link, "target"), "_blank");
     const image = await fetch(new URL(attr(link, "href"), base));
     assert.equal(image.status, 200, attr(link, "href"));
@@ -134,22 +139,21 @@ test("gallery enhancement waits for dev hydration and appears once in the static
   assert.ok(Buffer.byteLength(html) < 80000, "Homepage HTML including CSS exceeds its 80 KB budget");
 });
 
-test("highlights pair every dot with a card that exists, without page-scroll animation", () => {
+test("screen walls show every screen at once and loop without page-scroll animation", () => {
   for (const id of ["ranpick", "all-in-one-community"]) {
     const section = within(byId(id));
-    const cards = section.filter((node) => attr(node, "class") === "hl-card");
-    const dots = section.filter((node) => attr(node, "data-hl-to") !== undefined);
-    assert.equal(dots.length, cards.length, `${id}: one dot per card`);
-    for (const dot of dots) assert.ok(byId(attr(dot, "href").slice(1)), attr(dot, "href"));
-    assert.equal(dots.filter((dot) => attr(dot, "aria-current") === "true").length, 1);
-    const play = section.find((node) => attr(node, "data-hl-play") !== undefined);
-    assert.equal(play.tagName, "button");
-    assert.notEqual(attr(play, "hidden"), undefined, "Play/pause appears only when the script can play");
+    const wall = section.find((node) => (attr(node, "class") || "").split(" ").includes("wall"));
+    const items = within(wall).filter((node) => attr(node, "class") === "wall-item");
+    const shown = items.filter((node) => attr(node, "aria-hidden") === undefined);
+    assert.ok(items.length >= shown.length * 3, `${id}: each row repeats its screens to loop`);
+    const features = section.filter((node) => node.tagName === "li" && node.parentNode && attr(node.parentNode, "class") === "features");
+    assert.equal(features.length, shown.length, `${id}: every screen is also described in text`);
+    assert.ok(!within(wall).some((node) => attr(node, "data-hl-to") !== undefined), "Nothing to press to see the next screen");
   }
   assert.ok(!html.includes("rail-pan"), "Galleries never move with the page scroll");
 });
 
-test("gallery script plays the highlights, syncs the dots and opens the viewer", async () => {
+test("gallery script opens each screen once in the viewer, repeats included", async () => {
   const served = await fetch(`${base}/gallery.js`);
   assert.equal(served.status, 200);
   assert.match(served.headers.get("content-type"), /javascript/);
@@ -160,29 +164,25 @@ test("gallery script plays the highlights, syncs the dots and opens the viewer",
     const listeners = new Map();
     const attributes = new Map();
     return {
-      dataset: {}, hidden: false, disabled: false, textContent: "",
+      dataset: {}, hidden: false, textContent: "",
       setAttribute: (name, value) => attributes.set(name, value),
       getAttribute: (name) => attributes.get(name),
       hasAttribute: (name) => attributes.has(name),
-      toggleAttribute: (name, force) => (force ? attributes.set(name, "") : attributes.delete(name), force),
       addEventListener: (name, callback) => listeners.set(name, [...(listeners.get(name) || []), callback]),
       dispatch(name, event = {}) { for (const callback of listeners.get(name) || []) callback({ preventDefault() { this.defaultPrevented = true; }, ...event }); },
       ...extra,
     };
   }
-  const active = new Set();
-  const cards = [0, 1, 2].map((position) => ({ offsetLeft: 40 + position * 320, classList: { toggle: (_, on) => (on ? active.add(position) : active.delete(position)) } }));
-  const scrolled = [];
-  const track = element({ scrollLeft: 0, children: cards, style: {}, scrollTo: ({ left }) => scrolled.push(left) });
-  const dots = [0, 1, 2].map((position) => element({ dataset: { hlTo: String(position) } }));
-  const toggle = element({ hidden: true });
-  const img = { alt: "화면 1" };
-  const link = element({ href: "/images/x-1080.webp", querySelector: () => img });
-  link.setAttribute("aria-label", "화면 1 / 크게 보기 (새 탭)");
-  const group = element({
-    querySelectorAll: (selector) => (selector === "[data-hl-to]" ? dots : [link]),
-    querySelector: (selector) => ({ ".hl-track": track, "[data-hl-play]": toggle })[selector],
-  });
+  const screen = (href, alt) => {
+    const link = element({ href, querySelector: () => ({ alt }) });
+    link.setAttribute("aria-label", `${alt} / 크게 보기 (새 탭)`);
+    return link;
+  };
+  const first = screen("/images/a-1080.webp", "화면 1");
+  const second = screen("/images/b-1080.webp", "화면 2");
+  const repeat = screen("/images/b-1080.webp", "화면 2");
+  repeat.setAttribute("data-gallery-copy", "");
+  const group = element({ querySelectorAll: () => [first, second, repeat] });
   const stage = element({ querySelector: () => null, prepend() {} });
   const errorLink = {};
   const caption = element();
@@ -194,7 +194,6 @@ test("gallery script plays the highlights, syncs the dots and opens the viewer",
     querySelector: (selector) => buttons[selector] || ({ ".viewer-stage": stage, ".viewer-error": element({ querySelector: () => errorLink }), ".viewer-caption": caption })[selector],
   });
   const classes = new Set();
-  let observed;
   runInNewContext(source, {
     document: {
       querySelector: () => dialog,
@@ -202,40 +201,18 @@ test("gallery script plays the highlights, syncs the dots and opens the viewer",
       createElement: () => ({}),
       documentElement: { classList: { add: (name) => classes.add(name), remove: (name) => classes.delete(name) } },
     },
-    requestAnimationFrame: (callback) => callback(),
-    cancelAnimationFrame() {},
-    setTimeout: () => 0,
-    clearTimeout() {},
-    IntersectionObserver: class { constructor(callback) { observed = callback; } observe() {} },
     addEventListener() {},
   });
-  assert.deepEqual(dots.map((dot) => dot.getAttribute("aria-current")), ["true", "false", "false"]);
-  assert.deepEqual([...active], [0]);
-  assert.equal(group.hasAttribute("data-playing"), false, "Nothing plays until the gallery is in view");
-  observed([{ isIntersecting: true }]);
-  assert.equal(group.hasAttribute("data-playing"), true, "In view, it plays by itself");
-  assert.equal(toggle.hidden, false);
-  toggle.dispatch("click");
-  assert.equal(group.hasAttribute("data-playing"), false, "The button pauses it");
-  assert.equal(toggle.getAttribute("aria-label"), "자동 넘김 켜기");
+  assert.equal(first.getAttribute("aria-haspopup"), "dialog");
+  assert.equal(first.getAttribute("aria-label"), "화면 1 / 크게 보기");
   let prevented = false;
-  dots[2].dispatch("click", { preventDefault() { prevented = true; } });
-  assert.ok(prevented, "A dot moves the row instead of jumping the page");
-  assert.deepEqual(scrolled, [640], "The chosen card lines up with the first card's edge");
-  assert.equal(track.style.scrollSnapType, "none", "Snapping waits until the programmatic scroll has travelled");
-  assert.deepEqual(dots.map((dot) => dot.getAttribute("aria-current")), ["false", "false", "true"]);
-  track.scrollLeft = 300;
-  track.dispatch("scroll");
-  assert.equal(dots[1].getAttribute("aria-current"), "true", "Swiping marks the card in view");
-  assert.deepEqual([...active], [1]);
-  assert.equal(link.getAttribute("aria-haspopup"), "dialog");
-  assert.equal(link.getAttribute("aria-label"), "화면 1 / 크게 보기");
-  prevented = false;
-  link.dispatch("click", { preventDefault() { prevented = true; } });
+  repeat.dispatch("click", { preventDefault() { prevented = true; } });
   assert.ok(prevented && opened, "A plain click opens the viewer instead of a new tab");
   assert.ok(classes.has("viewer-open"));
-  assert.equal(caption.textContent, "1 / 1  화면 1");
-  assert.equal(errorLink.href, "/images/x-1080.webp", "The error state links to the original image");
+  assert.equal(caption.textContent, "2 / 2  화면 2", "A repeat opens its screen; the viewer counts each screen once");
+  buttons["[data-viewer-next]"].dispatch("click");
+  assert.equal(caption.textContent, "1 / 2  화면 1");
+  assert.equal(errorLink.href, "/images/a-1080.webp", "The error state links to the original image");
 });
 
 test("search and social metadata describe the builder and its products", () => {

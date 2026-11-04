@@ -164,12 +164,20 @@ main:focus { outline: none; }
 .fineprint { margin-top: 18px; color: var(--lead, var(--muted)); font-size: 14px; }
 
 /* 랜픽 (ranpick-web brand/README.md) */
-.chapter--ranpick .panel { --lead: rgb(255 255 255 / 0.72); --hl-card: #0b2d5a; background: #041e3f; }
+.chapter--ranpick .panel { --lead: rgb(255 255 255 / 0.72); background: #041e3f; }
+/* Feature numbers as lotto balls, in the ball colours of ranpick */
+.chapter--ranpick .features { --ball-ink: #041e3f; }
+.chapter--ranpick .features li:nth-child(5n + 1) { --ball: #fbc400; }
+.chapter--ranpick .features li:nth-child(5n + 2) { --ball: #69c8f2; }
+.chapter--ranpick .features li:nth-child(5n + 3) { --ball: #ff7272; }
+.chapter--ranpick .features li:nth-child(5n + 4) { --ball: #aaaaaa; }
+.chapter--ranpick .features li:nth-child(5n + 5) { --ball: #b0d840; }
 .ranpick-primary { background: #f5c344; color: #041e3f; }
 .ranpick-primary:hover { background: #ffd35c; }
 
 /* 올인원 커뮤니티 (aioc-aos theme) */
-.chapter--community .panel { --lead: #a2a6ac; --hl-card: #222326; background: #161719; }
+.chapter--community .panel { --lead: #a2a6ac; background: #161719; }
+.chapter--community .features { --ball: #ff6b5e; }
 .community-primary { background: #e0352a; color: #fff; }
 .community-primary:hover { background: #f0463a; }
 
@@ -227,46 +235,38 @@ main:focus { outline: none; }
 }
 .browser .shot img { width: 100%; height: auto; border-radius: 0 0 14px 14px; }
 
-/* Highlights: large cards in a row that plays by itself, as on Apple's product pages.
-   The screen rises from the bottom of each card; a glass pill holds the dots and play/pause. */
+/* Screen wall: every screen at once on a tilted plane, two rows drifting in opposite
+   directions. Each row moves by one set of its screens (--shift) so the loop is seamless. */
 .shot { display: block; cursor: zoom-in; }
 .shot img { width: 100%; height: auto; }
-.hl { margin-top: clamp(56px, 7vw, 96px); }
-.hl-track {
-  --edge: max(var(--gutter), calc((100% - var(--max)) / 2));
-  position: relative; display: flex; gap: 20px; padding-inline: var(--edge);
-  overflow-x: auto; overscroll-behavior-x: contain; scroll-snap-type: x mandatory; scroll-padding-inline: var(--edge);
-  scroll-behavior: smooth; scrollbar-width: none;
+.wall {
+  --item: clamp(150px, 15vw, 210px);
+  position: relative; height: clamp(460px, 48vw, 680px); margin-top: clamp(48px, 6vw, 80px); overflow: hidden;
+  perspective: 1800px;
+  -webkit-mask-image: linear-gradient(90deg, transparent, #000 10%, #000 90%, transparent);
+  mask-image: linear-gradient(90deg, transparent, #000 10%, #000 90%, transparent);
 }
-.hl-track::-webkit-scrollbar { display: none; }
-.hl-card {
-  position: relative; flex: 0 0 min(900px, 84%); height: clamp(520px, 44vw, 620px);
-  display: grid; grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr); overflow: hidden;
-  border-radius: 30px; background: var(--hl-card, rgb(255 255 255 / 0.06)); scroll-snap-align: start;
+.wall--framed { --item: clamp(140px, 13.5vw, 190px); }
+.wall-plane {
+  position: absolute; inset: -6% -14%; display: flex; flex-direction: column; justify-content: center; gap: clamp(20px, 2.4vw, 36px);
+  transform: rotateX(14deg) rotateZ(-7deg); transform-style: preserve-3d;
 }
-.hl-copy { padding: clamp(32px, 4vw, 56px); }
-.hl-title { font-size: clamp(28px, 3vw, 44px); font-weight: 800; letter-spacing: -0.045em; line-height: 1.12; }
-.hl-text { max-width: 18em; margin-top: 14px; color: var(--lead, var(--muted)); font-size: clamp(16px, 1.5vw, 19px); line-height: 1.5; }
-.hl-card .shot { align-self: end; justify-self: center; width: min(74%, 340px); translate: 0 14%; transition: translate 0.6s cubic-bezier(0.2, 0.8, 0.2, 1); }
-.hl--framed .hl-card .shot { width: min(70%, 290px); }
-.hl-card .shot > picture img { border-radius: 26px; box-shadow: 0 30px 60px -20px rgb(0 0 0 / 0.7); }
-.hl-card:hover .shot { translate: 0 11%; }
-.hl-controls { display: flex; justify-content: center; align-items: center; gap: 12px; margin-top: 28px; }
-.hl-dots, .hl-play { background: rgb(255 255 255 / 0.12); -webkit-backdrop-filter: blur(16px); backdrop-filter: blur(16px); }
-.hl-dots { display: flex; align-items: center; min-height: 56px; padding-inline: 14px; border-radius: 999px; }
-.hl-dots a { position: relative; display: grid; place-items: center; width: 22px; height: 44px; transition: width 0.4s; }
-.hl-dots a::before { content: ""; width: 8px; height: 8px; border-radius: 4px; background: rgb(255 255 255 / 0.4); transition: width 0.4s; }
-.hl-dots a[aria-current="true"] { width: 60px; }
-.hl-dots a[aria-current="true"]::before { width: 48px; }
-.hl-dots a[aria-current="true"]::after { content: ""; position: absolute; left: 6px; top: 18px; width: 48px; height: 8px; border-radius: 4px; background: #fff; }
-.hl[data-playing] .hl-dots a[aria-current="true"]::after { animation: hl-fill 5s linear both; }
-@keyframes hl-fill { from { width: 8px; } }
-.hl-play { position: relative; display: grid; place-items: center; width: 56px; height: 56px; padding: 0; border: 0; border-radius: 50%; color: #fff; }
-.hl-play[hidden] { display: none; }
-.hl-play:hover { background: rgb(255 255 255 / 0.2); }
-/* Play triangle; two bars while it plays */
-.hl-play::before { content: ""; margin-left: 4px; border-style: solid; border-width: 8px 0 8px 13px; border-color: transparent transparent transparent currentColor; }
-.hl[data-auto] .hl-play::before { width: 12px; height: 15px; margin: 0; border: 0; border-inline: 4px solid currentColor; }
+.wall-row { display: flex; width: max-content; animation: wall-drift 70s linear infinite; }
+.wall-row + .wall-row { margin-left: calc(var(--item) * -0.6); animation-direction: reverse; animation-duration: 80s; }
+.wall:hover .wall-row, .wall:focus-within .wall-row { animation-play-state: paused; }
+@keyframes wall-drift { to { translate: var(--shift) 0; } }
+.wall-item { flex: none; width: var(--item); margin-right: clamp(16px, 2vw, 28px); }
+.wall-item .shot { transition: translate 0.4s cubic-bezier(0.2, 0.8, 0.2, 1); }
+.wall-item .shot:hover, .wall-item .shot:focus-visible { translate: 0 -10px; }
+.wall-item .shot > picture img { border-radius: calc(var(--item) * 0.1); box-shadow: 0 24px 50px -18px rgb(0 0 0 / 0.75); }
+.wall-label { margin-top: 12px; color: var(--lead, var(--muted)); font-size: 13px; font-weight: 600; text-align: center; white-space: nowrap; }
+
+/* Features: what each screen shows, as plain numbered text */
+.features { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); column-gap: 32px; margin-top: clamp(40px, 5vw, 64px); }
+.features li { display: grid; grid-template-columns: 28px minmax(0, 1fr); column-gap: 14px; padding: 20px 0; border-top: 1px solid var(--rule, rgb(255 255 255 / 0.16)); }
+.feature-num { grid-row: span 2; display: grid; place-items: center; width: 28px; height: 28px; border-radius: 50%; background: var(--ball, rgb(255 255 255 / 0.12)); color: var(--ball-ink, #fff); font-size: 13px; font-weight: 800; }
+.features h3 { font-size: 18px; font-weight: 750; letter-spacing: -0.03em; line-height: 1.35; }
+.features p { margin-top: 4px; color: var(--lead, var(--muted)); font-size: 15px; line-height: 1.5; }
 .chevron { width: 11px; height: 11px; margin-right: 4px; border-top: 2.5px solid; border-right: 2.5px solid; transform: rotate(45deg); }
 .chevron--left { margin: 0 0 0 4px; transform: rotate(-135deg); }
 
@@ -341,10 +341,9 @@ main:focus { outline: none; }
   .shelf-card .shelf-phone { width: 62%; }
 }
 @media (max-width: 760px) {
-  .hl-card { flex-basis: 86%; height: 540px; grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr); }
-  .hl-copy { padding: 28px 26px 0; }
-  .hl-card .shot { width: min(66%, 280px); margin-top: 24px; translate: 0 10%; }
-  .hl--framed .hl-card .shot { width: min(62%, 260px); }
+  .wall { --item: 40vw; height: 520px; }
+  .wall--framed { --item: 38vw; }
+  .wall-plane { inset: -4% -40%; }
 }
 @media (max-width: 600px) {
   :root { --gutter: 20px; }
@@ -364,8 +363,9 @@ main:focus { outline: none; }
   .hub-tld { display: none; }
 }
 @media (prefers-reduced-motion: reduce) {
-  html, .hl-track { scroll-behavior: auto; }
-  .hl-card .shot, .hl-dots a, .hl-dots a::before, .shelf-phone { transition: none; }
+  html { scroll-behavior: auto; }
+  .wall-item .shot, .shelf-phone { transition: none; }
+  .wall-row { animation: none; }
   .lineup li, .meokko-blank::before { animation: none; }
   .btn { transition: none; }
 }

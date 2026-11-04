@@ -1,12 +1,12 @@
 import Image from "next/image";
 import type { ReactNode } from "react";
 import { AppIcon, Specs } from "../_components/brand";
-import { Highlights } from "../_components/highlights";
+import { Features, ScreenWall } from "../_components/screen-wall";
 import { community, ranpick } from "../_data/products";
 
 type App = typeof ranpick | typeof community;
 
-// A product chapter for an app: name, headline, actions, highlights, then the specs.
+// A product chapter for an app: name, headline, actions, the wall of screens, features, specs.
 function AppChapter({ product, title, actions, framed, children }: {
   product: App; title: ReactNode; actions: ReactNode; framed?: boolean; children?: ReactNode;
 }) {
@@ -22,8 +22,9 @@ function AppChapter({ product, title, actions, framed, children }: {
           <p className="lead">{product.lead}</p>
           <div className="actions">{actions}</div>
         </div>
-        <Highlights id={product.id} title={product.name} shots={product.shots} framed={framed} />
+        <ScreenWall title={product.name} shots={product.shots} framed={framed} />
         <div className="shell">
+          <Features shots={product.shots} />
           <Specs rows={product.specs} />
           {children}
         </div>

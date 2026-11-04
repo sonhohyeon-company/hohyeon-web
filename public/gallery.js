@@ -1,5 +1,5 @@
-// Native enhancement for a static page. Without it, highlights scroll natively, their dots
-// jump by anchor and every shot opens its full image in a new tab.
+// Native enhancement for a static page: a full-screen viewer for the screens. Without it,
+// every screen opens its full image in a new tab.
 (() => {
   const dialog = document.querySelector(".viewer");
   const canView = dialog && typeof dialog.showModal === "function";
@@ -62,78 +62,25 @@
   document.querySelectorAll("[data-gallery]").forEach((group) => {
     if (group.dataset.ready) return;
     group.dataset.ready = "true";
-    const links = [...group.querySelectorAll("[data-gallery-open]")];
+    // A looping wall repeats each screen; the viewer steps through each screen once.
+    const all = [...group.querySelectorAll("[data-gallery-open]")];
+    const links = all.filter((link) => !link.hasAttribute("data-gallery-copy"));
     if (canView) {
-      links.forEach((link, position) => {
+      links.forEach((link) => {
         link.setAttribute("aria-haspopup", "dialog");
         link.setAttribute("aria-label", link.getAttribute("aria-label").replace(" (새 탭)", ""));
+      });
+      all.forEach((link) => {
         link.addEventListener("click", (event) => {
           if (event.defaultPrevented || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
           event.preventDefault();
           items = links;
-          index = position;
+          index = Math.max(0, links.findIndex((item) => item.href === link.href));
           show();
           document.documentElement.classList.add("viewer-open");
           dialog.showModal();
         });
       });
     }
-
-    // Highlights: dots follow the card in view; while visible the gallery plays by itself
-    // (5 s a card, the active dot fills), unless the viewer prefers reduced motion.
-    const track = group.querySelector(".hl-track");
-    if (!track) return;
-    const cards = [...track.children];
-    const tabs = [...group.querySelectorAll("[data-hl-to]")];
-    const toggle = group.querySelector("[data-hl-play]");
-    const still = typeof matchMedia === "function" && matchMedia("(prefers-reduced-motion: reduce)").matches;
-    let current = -1, frame = 0, settle = 0, timer = 0, visible = false, auto = !still;
-    function mark(index) {
-      if (index === current) return;
-      current = index;
-      tabs.forEach((tab) => tab.setAttribute("aria-current", String(+tab.dataset.hlTo === index)));
-      cards.forEach((card, position) => card.classList.toggle("is-active", position === index));
-      schedule();
-    }
-    function schedule() {
-      clearTimeout(timer);
-      const playing = auto && visible;
-      group.toggleAttribute("data-playing", playing);
-      if (playing) timer = setTimeout(() => go((current + 1) % cards.length), 5000);
-    }
-    function go(index) {
-      // Safari can snap a programmatic scroll straight back; let it travel, then snap again.
-      track.style.scrollSnapType = "none";
-      track.scrollTo({ left: cards[index].offsetLeft - cards[0].offsetLeft });
-      clearTimeout(settle);
-      settle = setTimeout(() => { track.style.scrollSnapType = ""; }, 700);
-      mark(index);
-    }
-    function nearest() {
-      const distance = (card) => Math.abs(card.offsetLeft - cards[0].offsetLeft - track.scrollLeft);
-      return cards.reduce((best, card, index) => (distance(card) < distance(cards[best]) ? index : best), 0);
-    }
-    tabs.forEach((tab) => tab.addEventListener("click", (event) => {
-      event.preventDefault();
-      go(+tab.dataset.hlTo);
-    }));
-    track.addEventListener("scroll", () => {
-      cancelAnimationFrame(frame);
-      frame = requestAnimationFrame(() => mark(nearest()));
-    }, { passive: true });
-    if (toggle && !still) {
-      toggle.hidden = false;
-      group.toggleAttribute("data-auto", auto);
-      toggle.addEventListener("click", () => {
-        auto = !auto;
-        group.toggleAttribute("data-auto", auto);
-        toggle.setAttribute("aria-label", auto ? "자동 넘김 멈추기" : "자동 넘김 켜기");
-        schedule();
-      });
-    }
-    if (typeof IntersectionObserver === "function") {
-      new IntersectionObserver(([entry]) => { visible = entry.isIntersecting; schedule(); }, { threshold: 0.5 }).observe(track);
-    }
-    mark(0);
   });
 })();

@@ -14,7 +14,9 @@ export const kinds = {
 } as const;
 type Kind = (typeof kinds)[keyof typeof kinds];
 
-export function Picture({ screen, kind, sizes, eager }: { screen: Screen; kind: Kind; sizes: string; eager?: boolean }) {
+export function Picture({ screen, kind, sizes, eager, copy }: { screen: Screen; kind: Kind; sizes: string; eager?: boolean; copy?: boolean }) {
+  // A repeat in a looping row: one decorative image, the size the original already loaded
+  if (copy) return <Image src={`/images/${screen.name}-${kind.widths[1]}.webp`} alt="" width={kind.width} height={kind.height} loading="lazy" unoptimized />;
   return (
     <picture>
       <source
@@ -34,16 +36,17 @@ export function Picture({ screen, kind, sizes, eager }: { screen: Screen; kind: 
   );
 }
 
-/** Opens the full-size capture; the viewer takes over when the script runs */
-export function ScreenLink({ screen, kind, children }: { screen: Screen; kind: Kind; children: ReactNode }) {
+/** Opens the full-size capture; the viewer takes over when the script runs.
+ *  A copy (a repeat in a looping row) stays clickable but out of the tab order. */
+export function ScreenLink({ screen, kind, copy, children }: { screen: Screen; kind: Kind; copy?: boolean; children: ReactNode }) {
   return (
     <a
       className="shot"
       href={`/images/${screen.name}-${kind.full}.webp`}
       target="_blank"
       rel="noreferrer"
-      aria-label={`${screen.alt} / 크게 보기 (새 탭)`}
       data-gallery-open
+      {...(copy ? { tabIndex: -1, "data-gallery-copy": "" } : { "aria-label": `${screen.alt} / 크게 보기 (새 탭)` })}
     >
       {children}
     </a>
@@ -52,7 +55,7 @@ export function ScreenLink({ screen, kind, children }: { screen: Screen; kind: K
 
 // A phone drawn in CSS. Every capture starts below its own status bar, so the drawn status bar
 // (in the capture's top colour) never collides with the island or the corners.
-export function Phone({ screen, kind, sizes, eager, className = "" }: { screen: Screen; kind: Kind; sizes: string; eager?: boolean; className?: string }) {
+export function Phone({ screen, kind, sizes, eager, copy, className = "" }: { screen: Screen; kind: Kind; sizes: string; eager?: boolean; copy?: boolean; className?: string }) {
   return (
     <span className={`phone ${className}`.trim()}>
       <span className="phone-screen" style={screen.bar ? ({ "--bar": screen.bar } as CSSProperties) : undefined}>
@@ -60,7 +63,7 @@ export function Phone({ screen, kind, sizes, eager, className = "" }: { screen: 
           <span>9:41</span>
           <span className="phone-battery" />
         </span>
-        <Picture screen={screen} kind={kind} sizes={sizes} eager={eager} />
+        <Picture screen={screen} kind={kind} sizes={sizes} eager={eager} copy={copy} />
       </span>
     </span>
   );

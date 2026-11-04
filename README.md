@@ -6,13 +6,13 @@
 
 검은 무대 위에 제품마다 그 브랜드 색. 디자인은 [DESIGN.md](DESIGN.md).
 
-첫 화면(I build things., 제품 선반) → 제품 패널 셋(하이라이트 갤러리, 스펙 표) → 이력(펼쳐 둠) → 연락(메일, 의뢰·채용 제안).
+첫 화면(I build things., 제품 선반) → 제품 패널 셋(화면 벽, 기능 목록, 스펙 표) → 이력(펼쳐 둠) → 연락(메일, 의뢰·채용 제안).
 
 - 랜픽: ranpick.com과 안드로이드 앱(옛 응답하라 로또). 네이비·골드, Google Play 화면 7장.
 - 올인원 커뮤니티: 안드로이드. 차콜·빨강, 앱 화면 6장(휴대폰 틀).
 - 머꼬: meokko.com, 개발·여행·영화 머꼬. 종이색·해(sun) 노랑, 실제 사이트 화면 4장.
 
-화면은 애플 제품 페이지 같은 하이라이트 갤러리로 봅니다. 큰 카드가 보이는 동안 5초마다 넘어가고, 점과 멈춤/재생 단추가 있습니다(JS 없이도 손으로 넘겨짐). 누르면 전체 화면 뷰어(방향키·스와이프·Esc)가 열립니다. JavaScript가 꺼져 있으면 원본 이미지를 새 탭에서 엽니다.
+화면은 넘길 필요 없이 화면 벽으로 한꺼번에 보입니다. 기울인 두 줄이 반대로 천천히 흐르고(CSS만, 가리키면 멈춤). 누르면 전체 화면 뷰어(방향키·스와이프·Esc)가 열립니다. JavaScript가 꺼져 있으면 원본 이미지를 새 탭에서 엽니다.
 
 ## 정적 배포
 
@@ -70,14 +70,14 @@ docker run --rm -p 8080:8080 hohyeon-static
 app/
   _data/site.ts          사이트·사람·경력·메일 주소 (제목, 설명, 키워드도 여기)
   _data/products.ts      제품마다 이름·주소·문구·화면·스펙·검색용 분류
-  _components/           여러 곳에서 쓰는 조각: media(사진·휴대폰·브라우저 틀·뷰어), highlights(하이라이트 갤러리), brand(아이콘·머꼬 마크·스펙 표)
+  _components/           여러 곳에서 쓰는 조각: media(사진·휴대폰·브라우저 틀·뷰어), screen-wall(화면 벽·기능 목록), brand(아이콘·머꼬 마크·스펙 표)
   _sections/             홈의 장 하나에 파일 하나: masthead, hero, apps(랜픽·올인원), meokko, about, contact(+footer)
   _lib/                  structured-data(JSON-LD), brand-icon(파비콘)
   page.tsx               장을 순서대로 놓기만
   layout.tsx             <html>, 글꼴, 메타데이터
   robots.ts · sitemap.ts · llms.txt/route.ts · opengraph-image.tsx   검색·AI·공유용 파일 (빌드 때 정적 파일로)
   legal/                 앱 약관·개인정보 처리방침 (/legal/<앱>/<문서>)
-public/gallery.js        프레임워크 없는 하이라이트 자동 넘김·점 동기화와 전체 화면 뷰어
+public/gallery.js        프레임워크 없는 전체 화면 뷰어 (벽의 되풀이 화면은 한 번만 셈)
 ```
 
 문구를 고칠 땐 `_data`만, 모양을 고칠 땐 해당 `_sections` 파일과 `globals.css`의 같은 이름 블록만 보면 됩니다.
