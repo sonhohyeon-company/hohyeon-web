@@ -12,6 +12,10 @@ export const site = {
   ],
   email: "sonhohyeon.company@gmail.com",
   instagram: "https://www.instagram.com/hohyeon.dev/",
+  /** Search engine ownership checks (README "검색 엔진 등록") */
+  verification: {
+    daum: "c217337b605cebfbf6fff70a28761fe04fdb31c538ed2f828eed68a6b2304cc4:ObU+sFQzTvdXbIlCz16kkg==",
+  },
 } as const;
 
 export const person = {

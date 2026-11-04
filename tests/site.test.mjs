@@ -301,6 +301,7 @@ test("search engines and AI answers get one consistent profile", async () => {
 
   const robots = await (await fetch(`${base}/robots.txt`)).text();
   assert.match(robots, /User-Agent: \*\nAllow: \//i, "Every crawler, AI included, may read the site");
+  assert.match(robots, /^#DaumWebMasterTool:[0-9a-f]{64}:\S+==$/m, "Daum ownership PIN");
   assert.match(await (await fetch(`${base}/sitemap.xml`)).text(), /<loc>https:\/\/hohyeon.dev<\/loc>\s*<lastmod>/);
 });
 

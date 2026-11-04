@@ -35,6 +35,14 @@ Next.js App Router / React / TypeScript는 빌드에만 사용합니다. `npm ru
 - 보기: 서버의 배포 폴더(`/home/hohyeon/hohyeon-dev`)에서 `./reports.sh`(최근 50건), `./reports.sh 200`(최근 200건), `./reports.sh 2026-11-03`(그날 하루치), `./reports.sh today`·`yesterday`, `./reports.sh all`(전부). 한 줄에 시각(한국 시간) | 손님 IP | 내용 | 글 주소, 끝에 건수
 - 검사: 운영 컨테이너를 띄운 CI 단계(`TEST_NGINX=1`)에서 200·400 확인. `npm start`(로컬 미리 보기 서버)에는 없음
 
+### 검색 엔진 등록
+
+소유 확인 값은 `app/_data/site.ts`의 `site.verification`에 둡니다.
+
+- 다음: robots.txt 맨 위 `#DaumWebMasterTool:…` 줄 (`app/robots.txt/route.ts`가 씀)
+- 구글: Cloudflare DNS TXT로 확인(코드 없음), 빙: Google Search Console에서 가져오기
+- 모두 사이트맵 `https://hohyeon.dev/sitemap.xml` 제출
+
 ### Cloudflare
 
 hohyeon.dev는 Cloudflare 뒤의 자체 서버에서 나갑니다. 서버까지 가는 길이 느릴 때가 있어, 페이지를 Cloudflare 가장자리에서 바로 내보내면 가장 빨라집니다.
@@ -83,7 +91,7 @@ app/
   _lib/                  structured-data(JSON-LD), brand-icon(파비콘)
   page.tsx               장을 순서대로 놓기만
   layout.tsx             <html>, 글꼴, 메타데이터
-  robots.ts · sitemap.ts · llms.txt/route.ts · opengraph-image.tsx   검색·AI·공유용 파일 (빌드 때 정적 파일로)
+  robots.txt/route.ts · sitemap.ts · llms.txt/route.ts · opengraph-image.tsx   검색·AI·공유용 파일 (빌드 때 정적 파일로)
   legal/                 앱 약관·개인정보 처리방침 (/legal/<앱>/<문서>)
 public/gallery.js        프레임워크 없는 전체 화면 뷰어 (벽의 되풀이 화면은 한 번만 셈)
 ```
