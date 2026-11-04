@@ -156,11 +156,11 @@ main:focus { outline: none; }
 .headline { margin-top: 28px; font-size: clamp(42px, 6.6vw, 96px); font-weight: 800; letter-spacing: -0.055em; line-height: 1.04; text-wrap: balance; }
 .lead { max-width: 36em; margin-top: 24px; color: var(--lead, var(--muted)); font-size: clamp(17px, 1.6vw, 20px); line-height: 1.6; }
 
-/* Tech specs: label and plain text rows */
-.specs { margin-top: clamp(40px, 5vw, 64px); border-top: 1px solid var(--rule, rgb(255 255 255 / 0.16)); }
-.specs > div { display: grid; grid-template-columns: minmax(120px, 0.28fr) minmax(0, 1fr); gap: 4px 32px; padding: 18px 0; border-bottom: 1px solid var(--rule, rgb(255 255 255 / 0.16)); }
-.specs dt { color: var(--lead, var(--muted)); font-size: 15px; font-weight: 700; }
-.specs dd { font-size: 17px; font-weight: 600; line-height: 1.5; }
+/* Tech specs: a compact grid of label and plain text, no badges */
+.specs { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); column-gap: 32px; margin-top: clamp(40px, 5vw, 64px); }
+.specs > div { padding: 16px 0 18px; border-top: 1px solid var(--rule, rgb(255 255 255 / 0.16)); }
+.specs dt { color: var(--lead, var(--muted)); font: 600 12.5px/1.4 var(--mono); letter-spacing: 0.02em; }
+.specs dd { margin-top: 6px; font-size: 16px; font-weight: 600; line-height: 1.5; }
 .fineprint { margin-top: 18px; color: var(--lead, var(--muted)); font-size: 14px; }
 
 /* 랜픽 (ranpick-web brand/README.md) */
@@ -336,9 +336,15 @@ main:focus { outline: none; }
   /* The shelf becomes a swipe row that bleeds to the screen edges */
   .lineup { display: flex; width: auto; gap: 12px; padding-inline: var(--gutter); overflow-x: auto; scroll-snap-type: x mandatory; scroll-padding-inline: var(--gutter); scrollbar-width: none; }
   .lineup::-webkit-scrollbar { display: none; }
-  .lineup li { flex: 0 0 min(78vw, 340px); scroll-snap-align: start; }
-  .shelf-card { height: 430px; }
-  .shelf-card .shelf-phone { width: 62%; }
+  .lineup li { flex: 0 0 min(70vw, 300px); scroll-snap-align: start; }
+  /* A mouse drags the row (public/gallery.js); the next card peeks in to show there is more */
+  .lineup { cursor: grab; user-select: none; }
+  .lineup.is-dragging { cursor: grabbing; scroll-snap-type: none; }
+  .lineup a, .lineup img { -webkit-user-drag: none; }
+  .shelf-card { height: 390px; padding: 24px 24px 0; border-radius: 28px; }
+  .shelf-card .app-icon { width: 44px; height: 44px; }
+  .shelf-name { margin-top: 14px; }
+  .shelf-card .shelf-phone { top: 178px; width: 62%; }
 }
 @media (max-width: 760px) {
   .wall { --item: 40vw; height: 520px; }
@@ -354,8 +360,10 @@ main:focus { outline: none; }
   .product .app-icon { width: 54px; height: 54px; }
   .ranpick-wordmark { height: 38px; }
   .actions .btn, .hero-actions .btn, .contact-actions .btn { flex: 1 1 100%; }
-  .specs > div { grid-template-columns: minmax(0, 1fr); padding: 14px 0; }
-  .specs dd { font-size: 16px; }
+  .specs dd { font-size: 15px; }
+  .features li { padding: 16px 0; }
+  .features h3 { font-size: 17px; }
+  .features p { font-size: 14px; }
   .space { padding: 24px 20px 0; border-radius: 22px; }
   .footer { flex-direction: column; align-items: flex-start; gap: 4px; }
 }

@@ -35,6 +35,14 @@ Next.js App Router / React / TypeScript는 빌드에만 사용합니다. `npm ru
 - 보기: 서버의 배포 폴더(`/home/hohyeon/hohyeon-dev`)에서 `./reports.sh`(최근 50건), `./reports.sh 200`(최근 200건), `./reports.sh 2026-11-03`(그날 하루치), `./reports.sh today`·`yesterday`, `./reports.sh all`(전부). 한 줄에 시각(한국 시간) | 손님 IP | 내용 | 글 주소, 끝에 건수
 - 검사: 운영 컨테이너를 띄운 CI 단계(`TEST_NGINX=1`)에서 200·400 확인. `npm start`(로컬 미리 보기 서버)에는 없음
 
+### Cloudflare
+
+hohyeon.dev는 Cloudflare 뒤의 자체 서버에서 나갑니다. 서버까지 가는 길이 느릴 때가 있어, 페이지를 Cloudflare 가장자리에서 바로 내보내면 가장 빨라집니다.
+
+- nginx는 HTML·텍스트에 `max-age=0, s-maxage=3600, must-revalidate`를 붙입니다. 브라우저는 매번 확인(ETag 304), Cloudflare는 한 시간까지 들고 있어도 됩니다. 약관 대표 주소(언어로 갈림)는 `s-maxage` 없음
+- 배포가 끝나면 CI(`Purge Cloudflare cache`)가 Cloudflare 캐시를 비웁니다. 저장소 비밀값 `CLOUDFLARE_API_TOKEN`(권한: Zone › Cache Purge, hohyeon.dev)과 `CLOUDFLARE_ZONE_ID`가 없으면 건너뜁니다
+- Cloudflare 대시보드: 비밀값을 먼저 넣고 나서, Caching › Cache Rules에 "Hostname = hohyeon.dev 이고 URI Path가 /api/ 로 시작하지 않음 → Eligible for cache, Edge TTL은 원본 Cache-Control 따름, Browser TTL은 원본 따름" 규칙을 만듭니다
+
 ## 실행과 확인
 
 Node.js 22.13 이상을 권장합니다.

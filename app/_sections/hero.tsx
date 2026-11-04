@@ -16,7 +16,7 @@ export function Hero() {
           <a className="btn btn--line" href={`#${ranpick.id}`}>만든 것 보기</a>
         </div>
       </div>
-      <ul className="lineup shell" aria-label="운영 중인 서비스">
+      <ul className="lineup shell" aria-label="운영 중인 서비스" data-drag-scroll>
         {products.map((product) => {
           const screen = "shelf" in product ? product.shelf : product.shots[0];
           return (

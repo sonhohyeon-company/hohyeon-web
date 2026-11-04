@@ -197,7 +197,7 @@ test("gallery script opens each screen once in the viewer, repeats included", as
   runInNewContext(source, {
     document: {
       querySelector: () => dialog,
-      querySelectorAll: () => [group],
+      querySelectorAll: (selector) => (selector === "[data-gallery]" ? [group] : []),
       createElement: () => ({}),
       documentElement: { classList: { add: (name) => classes.add(name), remove: (name) => classes.delete(name) } },
     },
@@ -213,6 +213,41 @@ test("gallery script opens each screen once in the viewer, repeats included", as
   buttons["[data-viewer-next]"].dispatch("click");
   assert.equal(caption.textContent, "1 / 2  화면 1");
   assert.equal(errorLink.href, "/images/a-1080.webp", "The error state links to the original image");
+});
+
+test("a mouse drags the product shelf sideways and a drag never clicks a card", async () => {
+  const source = await (await fetch(`${base}/gallery.js`)).text();
+  assert.ok(nodes.some((node) => attr(node, "data-drag-scroll") !== undefined && (attr(node, "class") || "").includes("lineup")));
+  const listeners = new Map();
+  const classes = new Set();
+  const row = {
+    scrollLeft: 0, scrollWidth: 1000, clientWidth: 400,
+    classList: { add: (name) => classes.add(name), remove: (name) => classes.delete(name) },
+    setPointerCapture() {},
+    addEventListener: (name, callback) => listeners.set(name, [...(listeners.get(name) || []), callback]),
+  };
+  const fire = (name, event = {}) => {
+    const sent = { defaultPrevented: false, stopped: false, preventDefault() { this.defaultPrevented = true; }, stopPropagation() { this.stopped = true; }, ...event };
+    for (const callback of listeners.get(name) || []) callback(sent);
+    return sent;
+  };
+  runInNewContext(source, {
+    document: { querySelector: () => null, querySelectorAll: (selector) => (selector === "[data-drag-scroll]" ? [row] : []) },
+  });
+  fire("pointerdown", { pointerType: "touch", button: 0, clientX: 300 });
+  fire("pointermove", { clientX: 100 });
+  assert.equal(row.scrollLeft, 0, "Touch keeps native scrolling");
+  fire("pointerdown", { pointerType: "mouse", button: 0, clientX: 300, pointerId: 1 });
+  fire("pointermove", { clientX: 297, pointerId: 1 });
+  assert.equal(row.scrollLeft, 0, "A tiny wobble is still a click");
+  fire("pointermove", { clientX: 180, pointerId: 1 });
+  assert.equal(row.scrollLeft, 120, "Dragging left moves the row right");
+  assert.ok(classes.has("is-dragging"));
+  fire("pointerup");
+  assert.ok(!classes.has("is-dragging"));
+  const click = fire("click");
+  assert.ok(click.defaultPrevented && click.stopped, "The click that ends a drag does not open the card");
+  assert.equal(fire("click").defaultPrevented, false, "The next real click works");
 });
 
 test("search and social metadata describe the builder and its products", () => {
@@ -333,4 +368,13 @@ test("the app report endpoint accepts a report and rejects an empty one", { skip
   assert.equal(ok.headers.get("cache-control"), "no-store");
   const empty = await fetch(`${base}/api/allinone/report?url=x`);
   assert.equal(empty.status, 400);
+});
+
+// Cloudflare may keep HTML for an hour (CI purges on deploy), never the language-routed legal URLs
+test("nginx lets the edge cache pages but not language-routed legal URLs", { skip: !process.env.TEST_NGINX }, async () => {
+  assert.match(response.headers.get("cache-control"), /max-age=0, s-maxage=3600, must-revalidate/);
+  const legal = await fetch(`${base}/legal/all-in-one-community/terms`, { redirect: "manual", headers: { "Accept-Language": "ko" } });
+  assert.doesNotMatch(legal.headers.get("cache-control"), /s-maxage/);
+  const image = await fetch(`${base}/images/ranpick-01-360.webp`);
+  assert.match(image.headers.get("cache-control"), /max-age=604800/);
 });
