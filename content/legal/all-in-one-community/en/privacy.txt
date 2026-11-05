@@ -1,5 +1,7 @@
 # Privacy Policy
-@ Effective November 3, 2026
+@ Effective December 5, 2026 (announced November 5, 2026)
+
+What changed: section 2 now also covers the information received when you tell us about a screen problem or request support for a board, the app version, and anything you type yourself.
 
 The operator of All-in-One Community (the "Operator") complies with the Personal Information Protection Act of the Republic of Korea and other applicable laws, and handles personal information in connection with the All-in-One Community app (the "Service") as described below. The Service has no sign-up and does not ask users for information such as their name, phone number or email address.
 
@@ -17,13 +19,15 @@ If you use the community login feature, your ID and password are entered directl
 A file created with the backup feature is saved to the location you choose and is not sent to the Operator. You are responsible for keeping and managing backup files.
 
 ## 2. Information handled by the Operator
-The Operator receives information only in the following cases. This information contains nothing that identifies you.
+The Operator receives information only in the following cases, and the app version is sent in every case. The app does not add anything that identifies you. However, anything you type into a report or message is sent exactly as written, so please do not include personal information such as your name or contact details.
 - When you report a post: the address of the reported post and the reason for the report
 - When you report a comment: the address of the post, the name of the comment's author, the first part of the comment (up to 120 characters) and the reason for the report
 - When you block an author: the author's name and the address of their post
 - When you add a site the app does not support: the address and name of that site
+- When you tell us about a screen problem: the address of the post or page, the name of the community or site, and the message you typed, if any
+- When you request support for a board whose posts do not appear: the address and name of the board and the name of the community
 
-Purpose: reviewing and acting on reports and blocks, and choosing which sites to support
+Purpose: reviewing and acting on reports and blocks, checking and fixing reported screen problems, and choosing which sites and boards to support
 Retention: deleted without delay once the purpose is fulfilled, and in any case no later than one year after receipt.
 
 When this information is sent, the Operator's server may record the connecting IP address and time, as any ordinary web server does. These records are used only for server security and incident response and are deleted within the same period.
@@ -92,4 +96,4 @@ Users in other countries may contact the data protection authority in their own 
 ## 12. Changes to this policy
 Changes to this policy are announced in the Service or on the Operator's website at least 7 days before they take effect, or at least 30 days before if the changes significantly affect users' rights.
 
-This policy takes effect on November 3, 2026.
+This policy takes effect on December 5, 2026.
