@@ -403,3 +403,69 @@ test("nginx lets the edge cache pages but not language-routed legal URLs", { ski
     assert.match(page.headers.get("content-security-policy"), /frame-ancestors 'self'/);
   }
 });
+
+test("the report page parser keeps only allowed kinds, in Korean time, and drops unsafe links", async () => {
+  const source = await readFile(new URL("../public/reports/allinone.js", import.meta.url), "utf8");
+  const parse = (time, msg, url = "https%3A%2F%2Fexample.com%2F1") => runInNewContext(`${source}\nparseIssue(line)`, {
+    line: JSON.stringify({ time, url, msg }),
+  });
+  const issue = parse("2026-11-04T15:30:00+00:00", "%5Bv3.0.3.5%5D+%5B%EC%A0%9C%EB%B3%B4%5D+%EC%95%88+%EB%82%98%EC%99%80%EC%9A%94+%7C+a%2Bb");
+  assert.equal(issue.kind, "bug");
+  assert.equal(issue.tag, "제보");
+  assert.equal(issue.text, "안 나와요 | a+b");
+  assert.equal(issue.version, "v3.0.3.5");
+  assert.equal(issue.date, "2026-11-05", "15:30 UTC is the next day in Korea");
+  assert.equal(issue.time, "00:30:00");
+  assert.equal(issue.url, "https://example.com/1");
+  assert.equal(parse("2026-11-04T00:00:00+00:00", "%5Bv1%5D+%5B%EB%AF%B8%EC%A7%80%EC%9B%90+%EC%82%AC%EC%9D%B4%ED%8A%B8+%EB%93%B1%EB%A1%9D%5D+x").kind, "unsupported");
+  assert.equal(parse("2026-11-04T00:00:00+00:00", "%5Bv1%5D+%5B%EC%B0%A8%EB%8B%A8%5D+x"), null, "Blocks never show, even if they reach the file");
+  assert.equal(parse("2026-11-04T00:00:00+00:00", "%5Bv1%5D+%5B%EA%B2%8C%EC%8B%9C%EB%AC%BC+%EC%8B%A0%EA%B3%A0%5D+%5B%EC%A0%9C%EB%B3%B4%5D"), null);
+  assert.equal(parse("2026-11-04T00:00:00+00:00", "%5Bv1%5D+%5B%EC%A0%9C%EB%B3%B4%5D+x", "javascript%3Aalert(1)").url, "", "Only http and https links");
+  assert.equal(runInNewContext(`${source}\nparseIssue("not json")`, {}), null);
+});
+
+test("deploy and nginx pick the same report kinds", async () => {
+  const nginx = await readFile(new URL("../deploy/nginx.conf", import.meta.url), "utf8");
+  const deploy = await readFile(new URL("../deploy/deploy.sh", import.meta.url), "utf8");
+  const pattern = deploy.match(/issue_pattern='([^']+)'/)[1];
+  assert.ok(nginx.includes(`~*^200:${pattern} 1;`), "The backfill and the live filter must not drift apart");
+});
+
+test("the report page is out of search and carries no data itself", async () => {
+  const sitemap = await (await fetch(`${base}/sitemap.xml`)).text();
+  assert.ok(!sitemap.includes("/reports"));
+  assert.ok(!html.includes("/reports/"), "The home page does not link to it");
+});
+
+// 운영 컨테이너에 시험용 비밀번호를 붙였을 때만 (CI, TEST_REPORTS_AUTH=아이디:비밀번호)
+test("the report page is password protected and only sees allowed kinds", { skip: !process.env.TEST_REPORTS_AUTH }, async () => {
+  const auth = { Authorization: `Basic ${Buffer.from(process.env.TEST_REPORTS_AUTH).toString("base64")}` };
+  for (const path of ["/reports/allinone", "/reports/allinone.html", "/reports/allinone.js", "/reports/allinone/issues"]) {
+    const anonymous = await fetch(`${base}${path}`);
+    assert.equal(anonymous.status, 401, `${path} without a password`);
+    assert.equal(anonymous.headers.get("cache-control"), "no-store");
+    const wrong = await fetch(`${base}${path}`, { headers: { Authorization: `Basic ${Buffer.from("test:wrong").toString("base64")}` } });
+    assert.equal(wrong.status, 401, `${path} with a wrong password`);
+    const allowed = await fetch(`${base}${path}`, { headers: auth });
+    assert.equal(allowed.status, 200, `${path} with the password`);
+    assert.equal(allowed.headers.get("cache-control"), "no-store", `${path} must never be cached`);
+  }
+  const page = await (await fetch(`${base}/reports/allinone`, { headers: auth })).text();
+  assert.match(page, /<meta name="robots" content="noindex, nofollow"/);
+  assert.match(page, /<script src="\/reports\/allinone\.js" defer/);
+  assert.ok(!page.includes("self.__next_f"));
+
+  // 앱이 실제로 보내는 인코딩 그대로 (안드로이드 URLEncoder, iOS 모두 공백은 +, [ ]는 %5B %5D)
+  const mark = `m${Date.now()}`;
+  const send = (message) => {
+    const encoded = encodeURIComponent(message).replace(/%20/g, "+");
+    return fetch(`${base}/api/allinone/report?url=https%3A%2F%2Fexample.com%2F${mark}&msg=${encoded}`);
+  };
+  const shown = ["[v9.9.9] [제보] ok-a", "[iOS v1.0.0] [제보] ok-b", "[v9.9.9] [미지원 사이트 등록] ok-c", "[v9.9.9] [지원 요청] ok-d", "[v9.9.9] [화면 깨짐] ok-e", "[v9.9.9] [웹 화면 깨짐] ok-f"];
+  const hidden = ["[v9.9.9] [차단] 작성자 no-a", "[v9.9.9] [게시물 신고] 기타 - [제보] no-b", "[v9.9.9] [댓글 신고] 작성자 no-c", "[제보] no-d", "x [v9.9.9] [제보] no-e"];
+  for (const message of [...shown, ...hidden]) assert.equal((await send(message)).status, 200);
+  const log = await (await fetch(`${base}/reports/allinone/issues`, { headers: auth })).text();
+  const lines = log.split("\n").filter((line) => line.includes(mark)).map((line) => decodeURIComponent(JSON.parse(line).msg.replace(/\+/g, " ")));
+  assert.deepEqual(lines, shown, "Only unsupported sites and site problems enter the file");
+  assert.ok(!log.includes('"ip"'), "No IP addresses");
+});

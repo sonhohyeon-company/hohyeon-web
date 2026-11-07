@@ -82,6 +82,13 @@ for (const filename of files) {
     script.parentNode = body;
     body.childNodes.push(script);
   }
+  // A page with its own native script names it on an element (app/reports/allinone/page.tsx).
+  for (const node of collect(body, (item) => item.attrs?.some((attr) => attr.name === "data-page-script"))) {
+    const src = node.attrs.find((attr) => attr.name === "data-page-script").value;
+    const script = parseFragment(`<script src="${src}" defer></script>`).childNodes[0];
+    script.parentNode = body;
+    body.childNodes.push(script);
+  }
   // Inline the small stylesheet to remove a render-blocking request.
   async function inlineStyles(node) {
     for (const child of [...(node.childNodes || [])]) {

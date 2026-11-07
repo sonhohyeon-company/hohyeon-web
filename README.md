@@ -35,6 +35,15 @@ Next.js App Router / React / TypeScript는 빌드에만 사용합니다. `npm ru
 - 보기: 서버의 배포 폴더(`/home/hohyeon/hohyeon-dev`)에서 `./reports.sh`(최근 50건), `./reports.sh 200`(최근 200건), `./reports.sh 2026-11-03`(그날 하루치), `./reports.sh today`·`yesterday`, `./reports.sh all`(전부). 한 줄에 시각(한국 시간) | 손님 IP | 내용 | 글 주소, 끝에 건수
 - 검사: 운영 컨테이너를 띄운 CI 단계(`TEST_NGINX=1`)에서 200·400 확인. `npm start`(로컬 미리 보기 서버)에는 없음
 
+### 올인원 커뮤니티 리포트 페이지
+
+`https://hohyeon.dev/reports/allinone`: 미지원 사이트와 사이트 문제 제보(`제보`, `화면 깨짐`, `웹 화면 깨짐`, `지원 요청`)만 날짜별로 봅니다. 사용자가 직접 쓴 글이 있어 운영자만 들어갑니다.
+
+- 비밀번호: 저장소 비밀값 `REPORTS_PASSWORD`. 배포 때 CI가 해시만 서버의 `reports.htpasswd`로 올리고(아이디 `hohyeon`), 비밀값이 없으면 아무도 못 들어옵니다. 바꾸려면 비밀값을 고치고 다시 배포합니다
+- 걸러내기: 받을 때 nginx(`$issue_ok`)가 허용한 종류만 `site-issues.log`에 IP 없이 씁니다. 차단·신고는 이 파일에 들어가지 않고, 새 종류는 패턴에 넣기 전까지 보이지 않습니다
+- 처음 배포 때 `deploy.sh`가 지금까지의 기록에서 같은 종류만 옮깁니다
+- 전체 기록(차단·신고·IP 포함)은 그대로 서버에서 `./reports.sh`로 봅니다
+
 ### 검색 엔진 등록
 
 소유 확인 값은 `app/_data/site.ts`의 `site.verification`에 둡니다.

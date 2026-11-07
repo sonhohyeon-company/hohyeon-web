@@ -16,6 +16,8 @@ services:
     # 앱 신고 파일 (새 이미지로 바꿔도 남게)
     volumes:
       - reports:/var/log/reports
+      # 리포트 페이지 비밀번호 (CI가 GitHub 비밀값 REPORTS_PASSWORD로 만듦)
+      - ./reports.htpasswd:/etc/nginx/reports.htpasswd:ro
 
     environment:
       HOSTNAME: "0.0.0.0"

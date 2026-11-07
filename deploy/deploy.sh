@@ -6,6 +6,8 @@ set -Eeuo pipefail
 readonly compose_file="compose.production.yml"
 readonly container_name="hohyeon-dev"
 readonly startup_timeout_seconds=120
+# 제보·미지원 사이트만 고르는 패턴 (deploy/nginx.conf의 $issue_ok와 같음)
+readonly issue_pattern='%5B(iOS\+)?v[0-9.]+%5D\+%5B(%EB%AF%B8%EC%A7%80%EC%9B%90\+%EC%82%AC%EC%9D%B4%ED%8A%B8\+%EB%93%B1%EB%A1%9D|%EC%A0%9C%EB%B3%B4|%EC%A7%80%EC%9B%90\+%EC%9A%94%EC%B2%AD|%ED%99%94%EB%A9%B4\+%EA%B9%A8%EC%A7%90|%EC%9B%B9\+%ED%99%94%EB%A9%B4\+%EA%B9%A8%EC%A7%90)%5D'
 
 compose=(docker compose --project-name hohyeon-dev --file "$compose_file")
 
@@ -61,6 +63,9 @@ test -f "$compose_file" || {
   exit 1
 }
 
+# 비밀번호 파일이 없으면 빈 파일: 리포트 페이지에 아무도 못 들어옴 (없는 채로 두면 Docker가 폴더로 만듦)
+[[ -f reports.htpasswd ]] || : > reports.htpasswd
+
 test -f ".env.production" || {
   echo ".env.production 파일이 없습니다." >&2
   exit 1
@@ -84,6 +89,10 @@ if ! wait_until_running; then
   rollback
   exit 1
 fi
+
+# 리포트 페이지 로그가 비어 있으면 지금까지의 기록에서 제보·미지원 사이트만 옮김 (차단·신고·IP는 옮기지 않음)
+docker exec "$container_name" sh -c "[ -s /var/log/reports/site-issues.log ] || grep -iE '\"msg\":\"$issue_pattern' /var/log/reports/allinone.log | sed -E 's/\"ip\":\"[^\"]*\",//' >> /var/log/reports/site-issues.log" \
+  || echo "리포트 페이지 로그를 옮기지 못했습니다 (배포는 계속합니다)." >&2
 
 echo "배포가 완료됐습니다: $HOHYEON_IMAGE_REF"
 

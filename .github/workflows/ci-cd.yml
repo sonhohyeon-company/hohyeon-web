@@ -52,13 +52,16 @@ jobs:
             --label "org.opencontainers.image.revision=${GITHUB_SHA}" \
             --tag "$image" .
           docker run --rm "$image" -t
-          docker run --detach --name hohyeon-static-check --publish 127.0.0.1:3001:8080 "$image"
+          # 리포트 페이지 시험용 비밀번호 (운영 비밀번호와 무관)
+          printf 'test:{PLAIN}test\n' > "$RUNNER_TEMP/reports.htpasswd"
+          chmod 644 "$RUNNER_TEMP/reports.htpasswd"
+          docker run --detach --name hohyeon-static-check --publish 127.0.0.1:3001:8080 --volume "$RUNNER_TEMP/reports.htpasswd:/etc/nginx/reports.htpasswd:ro" "$image"
           trap 'docker rm --force hohyeon-static-check' EXIT
           for attempt in {1..30}; do
             if curl --fail --silent http://localhost:3001 > /dev/null; then break; fi
             sleep 1
           done
-          TEST_BASE_URL=http://localhost:3001 TEST_NGINX=1 npm test
+          TEST_BASE_URL=http://localhost:3001 TEST_NGINX=1 TEST_REPORTS_AUTH=test:test npm test
 
       # 검사한 그 이미지를 그대로 올린다 (다시 빌드하지 않음)
       - name: Publish image
@@ -117,6 +120,8 @@ jobs:
 
       - name: Copy deployment definition
         shell: bash
+        env:
+          REPORTS_PASSWORD: ${{ secrets.REPORTS_PASSWORD }}
         run: |
           ssh -p "$DEPLOY_PORT" -i "$HOME/.ssh/deploy_key" \
             -o BatchMode=yes -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes -o HostKeyAlias="$DEPLOY_HOST_KEY_ALIAS" \
@@ -125,6 +130,14 @@ jobs:
             -o BatchMode=yes -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes -o HostKeyAlias="$DEPLOY_HOST_KEY_ALIAS" \
             deploy/compose.production.yml deploy/deploy.sh deploy/reports.sh \
             "$DEPLOY_USER@$DEPLOY_HOST:$DEPLOY_PATH/"
+          # 리포트 페이지 비밀번호: 해시만 서버로. 비밀값이 없으면 빈 파일이라 아무도 못 들어옴
+          entry=""
+          if [ -n "$REPORTS_PASSWORD" ]; then
+            entry="hohyeon:$(printf '%s\n' "$REPORTS_PASSWORD" | openssl passwd -6 -stdin)"
+          fi
+          printf '%s\n' "$entry" | ssh -p "$DEPLOY_PORT" -i "$HOME/.ssh/deploy_key" \
+            -o BatchMode=yes -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes -o HostKeyAlias="$DEPLOY_HOST_KEY_ALIAS" \
+            "$DEPLOY_USER@$DEPLOY_HOST" "umask 022 && cat > '$DEPLOY_PATH/reports.htpasswd'"
 
       - name: Pull image and deploy with rollback
         shell: bash

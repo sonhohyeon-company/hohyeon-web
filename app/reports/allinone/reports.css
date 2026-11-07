@@ -1,0 +1,20 @@
+/* Operator's report page: a plain list by day. Reported text can hold any character, so it uses
+   system fonts rather than the site's subset, which would mix two typefaces in one line. */
+.reports { max-width: 860px; padding: 40px 0 80px; font-family: -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Malgun Gothic", sans-serif; }
+.reports h1 { font-size: clamp(26px, 4vw, 34px); letter-spacing: -0.03em; }
+.reports-lead { margin-top: 8px; color: var(--muted); font-size: 15px; }
+.reports-filter { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 24px; }
+.reports-filter button { min-height: 40px; padding: 0 16px; border: 1px solid var(--line); border-radius: 999px; background: none; font-size: 14px; font-weight: 600; }
+.reports-filter button[aria-pressed="true"] { border-color: var(--ink); background: var(--ink); color: var(--bg); }
+.reports-status { margin-top: 20px; color: var(--muted); font-size: 15px; }
+.reports-status:empty { display: none; }
+.reports-days { margin-top: 20px; }
+.reports-day { border-top: 1px solid var(--line); }
+.reports-day summary { min-height: 48px; padding: 12px 0; font-size: 16px; font-weight: 700; cursor: pointer; font-variant-numeric: tabular-nums; }
+.reports-day summary span { margin-left: 8px; color: var(--muted); font-weight: 500; }
+.reports-list { padding-bottom: 12px; }
+.reports-list li { padding: 12px 0; border-top: 1px solid var(--line); }
+.reports-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; color: var(--muted); font-size: 13px; font-variant-numeric: tabular-nums; }
+.reports-tag { padding: 2px 8px; border-radius: 6px; background: var(--line); color: var(--ink); font-weight: 600; }
+.reports-text { margin-top: 6px; font-size: 15px; white-space: pre-wrap; }
+.reports-url { display: block; margin-top: 4px; color: var(--accent); font-size: 13px; text-decoration: underline; text-underline-offset: 3px; }
