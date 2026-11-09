@@ -96,13 +96,13 @@ app/
   _data/site.ts          사이트·사람·경력·메일 주소 (제목, 설명, 키워드도 여기)
   _data/products.ts      제품마다 이름·주소·문구·화면·스펙·검색용 분류
   _components/           여러 곳에서 쓰는 조각: media(사진·뷰어), brand(작은 판·머꼬 마크·스펙 표)
-  _sections/             홈의 장 하나에 파일 하나: masthead, hero(도는 판), tracks(제품 트랙 A1–A3), about(Side B), contact(+footer, Now playing 막대)
+  _sections/             홈의 장 하나에 파일 하나: masthead, hero(Now playing, 옆에 따라오는 판), tracks(제품 트랙 A1–A3), about(Side B), contact(+footer, Now playing 막대)
   _lib/                  structured-data(JSON-LD), brand-icon(파비콘)
   page.tsx               장을 순서대로 놓기만
   layout.tsx             <html>, 글꼴, 메타데이터
   robots.txt/route.ts · sitemap.ts · llms.txt/route.ts · opengraph-image.tsx   검색·AI·공유용 파일 (빌드 때 정적 파일로)
   legal/                 앱 약관·개인정보 처리방침 (/legal/<앱>/<문서>)
-public/gallery.js        프레임워크 없는 전체 화면 뷰어(되풀이 화면은 한 번만 셈), 판 갈기, Now playing 막대, 주소 복사
+public/gallery.js        프레임워크 없는 전체 화면 뷰어(되풀이 화면은 한 번만 셈), 판 갈기(트랙을 누르거나 제품이 화면 가운데 오면), Now playing 막대, 주소 복사
 ```
 
 문구를 고칠 땐 `_data`만, 모양을 고칠 땐 해당 `_sections` 파일과 `globals.css`의 같은 이름 블록만 보면 됩니다.

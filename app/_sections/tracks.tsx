@@ -39,7 +39,7 @@ function Track({ product, number, headline, actions, reel, items, next, children
   const side = `A${number}`;
   return (
     <section id={product.id} className="track" data-tone={product.tone} data-now={`${side} ${product.name}`} aria-labelledby={`${product.id}-title`}>
-      <div className="shell">
+      <div>
         <div className="track-head">
           <Disc icon={product.icon} tone={product.tone} />
           <div>
@@ -51,7 +51,7 @@ function Track({ product, number, headline, actions, reel, items, next, children
         <div className="actions">{actions}</div>
       </div>
       {reel}
-      <div className="track-foot shell">
+      <div className="track-foot">
         <div>
           <h3 className="notes-title" lang="en">Tracklist</h3>
           <ol className="features">
@@ -70,7 +70,7 @@ function Track({ product, number, headline, actions, reel, items, next, children
           {children}
         </div>
       </div>
-      <p className="next shell"><span lang="en">Next</span><a href={next.href}>{next.label}</a></p>
+      <p className="next"><span lang="en">Next</span><a href={next.href}>{next.label}</a></p>
     </section>
   );
 }

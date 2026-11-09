@@ -160,7 +160,7 @@ test("each product's screens drift past in one row and are also described in tex
   assert.ok(!html.includes("rail-pan"), "Galleries never move with the page scroll");
 });
 
-test("pressing a track lifts the needle and puts that product's record on; replay puts A1 back", async () => {
+test("pressing a track or scrolling to its product puts that product's record on; replay puts A1 back", async () => {
   const source = await (await fetch(`${base}/gallery.js`)).text();
   const node = (extra = {}) => {
     const attributes = new Map(Object.entries(extra.attrs || {}));
@@ -178,7 +178,7 @@ test("pressing a track lifts the needle and puts that product's record on; repla
     };
   };
   const track = (href, name, tone, label, current) => {
-    const link = node({ attrs: { href, ...(current ? { "aria-current": "true" } : {}) } });
+    const link = node({ hash: href, attrs: { href, ...(current ? { "aria-current": "true" } : {}) } });
     Object.assign(link.dataset, { track: name, tone, icon: `/images/${tone}.svg`, label, echo: `${tone}-1-360 ${tone}-2-360 ${tone}-3-360` });
     return link;
   };
@@ -191,10 +191,16 @@ test("pressing a track lifts the needle and puts that product's record on; repla
   const deck = node({ querySelector: () => record, querySelectorAll: () => echoes });
   const replay = node();
   const timers = [];
+  const sections = [{ id: "ranpick" }, { id: "all-in-one-community" }];
+  let scrolled;
   runInNewContext(source, {
     document: {
       querySelector: (selector) => (selector === "[data-track-more]" ? more : null),
-      querySelectorAll: (selector) => ({ "[data-deck]": [deck], "[data-track]": tracks, "[data-replay]": [replay] })[selector] || [],
+      querySelectorAll: (selector) => ({ "[data-deck]": [deck], "[data-track]": tracks, "[data-replay]": [replay], ".track": sections })[selector] || [],
+    },
+    IntersectionObserver: function IntersectionObserver(callback) {
+      scrolled = (target) => callback([{ isIntersecting: true, target }]);
+      this.observe = () => {};
     },
     setTimeout: (callback) => timers.push(callback),
     clearTimeout() {},
@@ -216,6 +222,13 @@ test("pressing a track lifts the needle and puts that product's record on; repla
   timers.pop()();
   assert.equal(tracks[0].getAttribute("aria-current"), "true");
   assert.equal(record.dataset.tone, "ranpick", "처음부터 다시 듣기 puts A1 back on");
+  scrolled(sections[1]);
+  timers.pop()();
+  assert.equal(tracks[1].getAttribute("aria-current"), "true");
+  assert.equal(record.dataset.tone, "community", "Scrolling A2 to mid-screen puts its record on beside it");
+  const pending = timers.length;
+  scrolled(sections[1]);
+  assert.equal(timers.length, pending, "The record already playing is not taken off again");
 });
 
 test("gallery script opens each screen once in the viewer, repeats included", async () => {

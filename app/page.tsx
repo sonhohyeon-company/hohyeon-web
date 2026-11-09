@@ -3,7 +3,7 @@ import { Viewer } from "./_components/media";
 import { structuredDataJson } from "./_lib/structured-data";
 import { About } from "./_sections/about";
 import { Contact, Footer, Player } from "./_sections/contact";
-import { Hero } from "./_sections/hero";
+import { Deck, Hero } from "./_sections/hero";
 import { Masthead } from "./_sections/masthead";
 import { Community, Meokko, Ranpick } from "./_sections/tracks";
 
@@ -17,10 +17,15 @@ export default function Home() {
       <a className="skip-link" href="#main">본문으로 건너뛰기</a>
       <Masthead />
       <main id="main" className="home" tabIndex={-1}>
-        <Hero />
-        <Ranpick />
-        <Community />
-        <Meokko />
+        <div className="side-a shell">
+          <Deck />
+          <div className="side-a-main">
+            <Hero />
+            <Ranpick />
+            <Community />
+            <Meokko />
+          </div>
+        </div>
         <About />
         <Contact />
       </main>

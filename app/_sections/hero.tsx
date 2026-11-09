@@ -3,14 +3,13 @@ import { person } from "../_data/site";
 
 const side = (index: number) => `A${index + 1}`;
 
-// Now playing: the line and a tracklist on the left, a record turning on the right with the
-// afterimage of the playing product's screens behind it. Without the script a track is a link to
-// its product; with it (public/gallery.js) pressing a track lifts the needle and puts that
-// product's record on, and "자세히 듣기" goes to the product.
+// Now playing: the line and a tracklist. Without the script a track is a link to its product;
+// with it (public/gallery.js) pressing a track lifts the needle and puts that product's record
+// on, and "자세히 듣기" goes to the product.
 export function Hero() {
   const [first] = products;
   return (
-    <section className="hero shell" aria-labelledby="hero-title">
+    <section className="hero" aria-labelledby="hero-title">
       <div className="hero-copy">
         <p className="now-playing" lang="en"><span className="eq" aria-hidden="true"><i /><i /><i /></span>Now playing · Side A</p>
         <h1 id="hero-title" lang="en">I build things<span className="hero-dot">.</span></h1>
@@ -38,23 +37,32 @@ export function Hero() {
           <span className="track-more-no">{side(0)}</span><span data-track-more-name>{first.name}</span>자세히 듣기
         </a>
       </div>
-      <div className="deck" data-deck aria-hidden="true">
-        <span className="deck-echo">
-          {first.echo.map((name) => (
-            // eslint-disable-next-line @next/next/no-img-element -- decorative afterimage, swapped by the script
-            <img key={name} src={`/images/${name}.webp`} alt="" width={360} height={700} decoding="async" />
-          ))}
-        </span>
-        <span className="record" data-tone={first.tone}>
-          <span className="record-label">
-            {/* eslint-disable-next-line @next/next/no-img-element -- the icon printed on the label */}
-            <img src={first.icon} alt="" width={64} height={64} />
-            <span>{first.nameEn} · {side(0)}</span>
-          </span>
-        </span>
-        <span className="record-sheen" />
-        <span className="tonearm" />
-      </div>
     </section>
+  );
+}
+
+// The record beside side A: it stays in view through the hero and the three tracks and changes
+// to each product's record as its track comes up (public/gallery.js), with the afterimage of
+// that product's screens behind it.
+export function Deck() {
+  const [first] = products;
+  return (
+    <div className="deck" data-deck aria-hidden="true">
+      <span className="deck-echo">
+        {first.echo.map((name) => (
+          // eslint-disable-next-line @next/next/no-img-element -- decorative afterimage, swapped by the script
+          <img key={name} src={`/images/${name}.webp`} alt="" width={360} height={700} decoding="async" />
+        ))}
+      </span>
+      <span className="record" data-tone={first.tone}>
+        <span className="record-label">
+          {/* eslint-disable-next-line @next/next/no-img-element -- the icon printed on the label */}
+          <img src={first.icon} alt="" width={64} height={64} />
+          <span>{first.nameEn} · {side(0)}</span>
+        </span>
+      </span>
+      <span className="record-sheen" />
+      <span className="tonearm" />
+    </div>
   );
 }

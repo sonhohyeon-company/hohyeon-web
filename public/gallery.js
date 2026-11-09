@@ -1,5 +1,4 @@
-// Native enhancement for a static page: a full-screen viewer for the screens. Without it,
-// every screen opens its full image in a new tab.
+// Enhancements for the static page; without them screens and tracks are plain links.
 (() => {
   const dialog = document.querySelector(".viewer");
   const canView = dialog && typeof dialog.showModal === "function";
@@ -62,7 +61,7 @@
   document.querySelectorAll("[data-gallery]").forEach((group) => {
     if (group.dataset.ready) return;
     group.dataset.ready = "true";
-    // A looping wall repeats each screen; the viewer steps through each screen once.
+    // The viewer steps through each screen once, repeats skipped.
     const all = [...group.querySelectorAll("[data-gallery-open]")];
     const links = all.filter((link) => !link.hasAttribute("data-gallery-copy"));
     if (canView) {
@@ -84,7 +83,7 @@
     }
   });
 
-  // A mailto: link does nothing without a mail app, so offer to copy the address instead.
+  // No mail app? Offer to copy the address.
   if (typeof navigator !== "undefined" && navigator.clipboard) {
     document.querySelectorAll("[data-copy]").forEach((button) => {
       const label = button.textContent;
@@ -101,8 +100,7 @@
     });
   }
 
-  // The record: pressing a track lifts the needle, takes the record off, puts that product's
-  // record and afterimage on and drops the needle again. "자세히 듣기" follows the track.
+  // The record: a pressed track, or the product in mid-screen, gets its record and afterimage on.
   document.querySelectorAll("[data-deck]").forEach((deck) => {
     const tracks = [...document.querySelectorAll("[data-track]")];
     const more = document.querySelector("[data-track-more]");
@@ -111,6 +109,7 @@
     const src = (name) => `/images/${name}.webp`;
     let timer;
     function play(track) {
+      if (track.getAttribute("aria-current") === "true") return;
       tracks.forEach((item) => {
         if (item === track) item.setAttribute("aria-current", "true");
         else item.removeAttribute("aria-current");
@@ -124,7 +123,7 @@
         record.dataset.tone = track.dataset.tone;
         record.querySelector("img").src = track.dataset.icon;
         record.querySelector(".record-label span").textContent = track.dataset.label;
-        track.dataset.echo.split(" ").forEach((name, index) => { if (echoes[index]) echoes[index].src = src(name); });
+        echoes.forEach((image, index) => { image.src = src(track.dataset.echo.split(" ")[index]); });
         deck.classList.remove("is-switching");
       }, 450);
     }
@@ -132,18 +131,22 @@
       track.addEventListener("click", (event) => {
         if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
         event.preventDefault();
-        if (track.getAttribute("aria-current") !== "true") play(track);
+        play(track);
       });
-      // Fetch the afterimage while the pointer is on its way
+      // Prefetch the afterimage
       track.addEventListener("pointerenter", () => {
         track.dataset.echo.split(" ").forEach((name) => { new Image().src = src(name); });
       }, { once: true });
     });
     document.querySelectorAll("[data-replay]").forEach((link) => link.addEventListener("click", () => play(tracks[0])));
+    const follow = new IntersectionObserver((entries) => entries.forEach((entry) => {
+      const track = tracks.find((item) => item.hash === `#${entry.target.id}`);
+      if (entry.isIntersecting && track) play(track);
+    }), { rootMargin: "-50% 0px -50% 0px" });
+    document.querySelectorAll(".track").forEach((section) => follow.observe(section));
   });
 
-  // Now playing bar: out of the way while the record or the contact is on screen; names the
-  // section in the middle of the screen and shows how far down the page you are.
+  // Now playing bar: hidden while the record or contact shows; names the mid-screen section.
   document.querySelectorAll("[data-player]").forEach((player) => {
     if (typeof IntersectionObserver !== "function") return;
     const title = player.querySelector("[data-player-title]");
@@ -155,7 +158,7 @@
       entries.forEach((entry) => (entry.isIntersecting ? seen.add(entry.target) : seen.delete(entry.target)));
       player.classList.toggle("is-on", seen.size === 0);
     });
-    ends.observe(document.querySelector(".hero"));
+    ends.observe(document.querySelector("[data-deck]"));
     ends.observe(document.querySelector("#contact"));
     const sections = new IntersectionObserver((entries) => {
       entries.forEach((entry) => {

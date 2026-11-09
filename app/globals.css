@@ -115,11 +115,14 @@ main:focus { outline: none; }
 /* The afterimages may lean past the edge; never let them scroll the page sideways */
 .home { overflow-x: clip; }
 
-/* Hero: now playing. The deck is drawn in its own width (cqw). */
-.hero {
-  display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); align-items: center; gap: clamp(24px, 4vw, 64px);
-  padding-block: clamp(40px, 6vw, 96px) clamp(56px, 8vw, 120px);
+/* Side A: the record stays beside the hero and the three tracks (sticky in its own column) and
+   changes to each product's record as its track comes up. The deck is drawn in its own width (cqw). */
+.side-a {
+  --deck: min(40vw, 540px, calc(100vh - var(--masthead) - 96px));
+  display: grid; grid-template-columns: minmax(0, 1fr) var(--deck); column-gap: clamp(32px, 4.5vw, 72px);
 }
+.side-a-main { position: relative; z-index: 1; grid-area: 1 / 1; }
+.hero { padding-block: clamp(40px, 6vw, 96px) clamp(56px, 8vw, 120px); }
 .now-playing { display: flex; align-items: center; gap: 12px; }
 .hero h1 { margin-top: 18px; font-size: clamp(54px, 6.4vw, 92px); font-weight: 800; line-height: 0.94; letter-spacing: -0.06em; }
 .hero-dot { color: var(--coral); }
@@ -138,7 +141,7 @@ main:focus { outline: none; }
 .track-more-no { color: var(--coral); font: 600 12px/1 var(--mono); letter-spacing: 0.12em; }
 .track-more::after { content: "↓"; }
 
-.deck { position: relative; container-type: inline-size; justify-self: end; width: min(100%, 580px); aspect-ratio: 1; }
+.deck { position: sticky; top: calc(50vh - var(--deck) / 2 + var(--masthead) / 2); grid-area: 1 / 2; align-self: start; container-type: inline-size; width: var(--deck); aspect-ratio: 1; }
 /* The afterimage: the product's screens swept back behind the record, fading like a memory */
 .deck-echo { position: absolute; inset: 0; transition: opacity 0.35s; }
 .deck-echo img {
@@ -201,7 +204,8 @@ main:focus { outline: none; }
 /* A track of side A */
 .track { padding-block: clamp(88px, 10vw, 140px) 0; border-top: 1px solid var(--line); }
 #ranpick, #all-in-one-community { content-visibility: auto; contain-intrinsic-size: auto 1900px; }
-.track-head { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: clamp(18px, 2.2vw, 32px); }
+/* The record beside the track wears its label, so the small one shows only on narrow screens */
+.track-head .disc { display: none; }
 .disc {
   position: relative; display: grid; place-items: center; width: clamp(64px, 7vw, 96px); aspect-ratio: 1; border-radius: 50%;
   background: radial-gradient(circle, var(--tone) 0 33%, transparent 34%), var(--grooves);
@@ -209,9 +213,9 @@ main:focus { outline: none; }
   animation: spin 8s linear infinite;
 }
 .disc img { width: 30%; height: auto; border-radius: 22%; }
-.headline { margin-top: 10px; font-size: clamp(40px, 5.6vw, 84px); font-weight: 800; letter-spacing: -0.055em; line-height: 1.04; text-wrap: balance; }
-.lead { max-width: 36em; margin: 28px 0 0 calc(clamp(64px, 7vw, 96px) + clamp(18px, 2.2vw, 32px)); color: var(--muted); font-size: clamp(17px, 1.5vw, 19px); line-height: 1.7; }
-.track .actions { margin-left: calc(clamp(64px, 7vw, 96px) + clamp(18px, 2.2vw, 32px)); margin-top: 28px; }
+.headline { margin-top: 10px; font-size: clamp(38px, 4.4vw, 64px); font-weight: 800; letter-spacing: -0.055em; line-height: 1.04; text-wrap: balance; }
+.lead { max-width: 36em; margin-top: 28px; color: var(--muted); font-size: clamp(17px, 1.5vw, 19px); line-height: 1.7; }
+.track .actions { margin-top: 28px; }
 
 /* Screens drifting past in one flat row, fading in and out at the edges */
 .shot { display: block; cursor: zoom-in; }
@@ -233,7 +237,7 @@ main:focus { outline: none; }
 .reel--web .reel-item img { border-radius: 12px; }
 
 /* Tracklist and credits, like the back of a sleeve */
-.track-foot { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); gap: clamp(40px, 6vw, 96px); margin-top: clamp(40px, 5vw, 72px); }
+.track-foot { display: grid; gap: 48px; margin-top: clamp(40px, 5vw, 72px); }
 .features li { display: grid; grid-template-columns: 44px minmax(0, 1fr); padding: 13px 0; border-top: 1px solid var(--line); }
 .feature-num { grid-row: span 2; padding-top: 4px; color: var(--tone-mark); font: 600 12.5px/1.4 var(--mono); letter-spacing: 0.08em; }
 .features h4 { font-size: 16.5px; font-weight: 700; letter-spacing: -0.025em; line-height: 1.45; }
@@ -376,11 +380,13 @@ main:focus { outline: none; }
   .about { grid-template-columns: minmax(0, 1fr); }
 }
 @media (max-width: 900px) {
-  /* The record on top, the tracklist under it */
-  .hero { grid-template-columns: minmax(0, 1fr); gap: 8px; padding-top: 16px; }
-  .deck { order: -1; justify-self: center; width: min(100%, 460px); }
-  .track-foot { grid-template-columns: minmax(0, 1fr); }
-  .lead, .track .actions { margin-left: 0; }
+  /* One column: the record on top of the tracklist, then scrolls away (the Now playing bar takes over) */
+  .side-a { display: block; }
+  .deck { position: relative; top: auto; width: min(100%, 460px); margin-inline: auto; }
+  .hero { padding-top: 8px; }
+  .track-head { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 18px; }
+  .track-head .disc { display: grid; }
+  .reel { margin-inline: calc(var(--gutter) * -1); }
 }
 @media (max-width: 760px) {
   .reel { --item: 42vw; }
