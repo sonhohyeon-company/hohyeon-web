@@ -32,13 +32,19 @@ test("the compiled design contract is the first body child", async () => {
   assert.equal(body.childNodes[0].data.trim(), `DESIGN_CONTRACT\n${contract}`);
 });
 
-test("the hero tracklist names every product and jumps to its chapter; the record is decoration", () => {
+test("the hero tracklist names every product and links to it; the record is decoration", () => {
   const tracks = nodes.find((node) => (attr(node, "class") || "").split(" ").includes("tracks"));
   const links = within(tracks).filter((node) => node.tagName === "a");
-  assert.deepEqual(links.map((node) => attr(node, "href")), products.map((id) => `#${id}`));
-  const deck = nodes.find((node) => attr(node, "class") === "deck");
+  assert.deepEqual(links.map((node) => attr(node, "href")), products.map((id) => `#${id}`), "Without the script a track goes to its product");
+  assert.equal(links.filter((node) => attr(node, "aria-current") === "true").length, 1, "Track A1 is playing");
+  for (const link of links) {
+    for (const name of attr(link, "data-echo").split(" ")) assert.match(name, /^[a-z]+-[a-z0-9-]+-\d+$/);
+  }
+  const deck = nodes.find((node) => attr(node, "data-deck") !== undefined);
   assert.equal(attr(deck, "aria-hidden"), "true");
   for (const image of within(deck).filter((node) => node.tagName === "img")) assert.equal(attr(image, "alt"), "");
+  const more = nodes.find((node) => attr(node, "data-track-more") !== undefined);
+  assert.equal(attr(more, "href"), "#ranpick");
 });
 
 test("each product is a section with its own heading and real destinations", () => {
@@ -88,7 +94,11 @@ test("the initial HTML contains the identity, every product and navigation", () 
   for (const text of ["I build", "things.", "랜픽", "올인원 커뮤니티", "머꼬", "개발 머꼬", "여행 머꼬", "영화 머꼬", "거쳐 온 곳"]) {
     assert.ok(html.includes(text), `Missing server-rendered content: ${text}`);
   }
-  for (const id of ["main", "about", "top", "contact"]) assert.ok(html.includes(`id="${id}"`));
+  for (const id of ["main", "about", "contact"]) assert.ok(html.includes(`id="${id}"`));
+  // "#top" means the top of the document only while no element claims that id (an id on the
+  // sticky header made "처음부터 다시 듣기" do nothing: the header always counts as in view)
+  assert.ok(!html.includes('id="top"'));
+  assert.ok(nodes.some((node) => node.tagName === "a" && attr(node, "href") === "#top" && attr(node, "data-replay") !== undefined));
   assert.match(html, /<html lang="ko"/);
   assert.match(html, /<nav class="masthead-nav" aria-label="주요 메뉴"/);
   assert.match(html, /<footer/);
@@ -105,7 +115,6 @@ test("store screens and site screens are real local images that open full size",
   assert.equal(unique(/\/ranpick-0\d-360\.webp$/), 7);
   assert.equal(unique(/\/aioc-0\d-360\.webp$/), 6);
   assert.equal(unique(/\/web-(meokko|dev|travel|movie)-800\.webp$/), 4);
-  assert.equal(unique(/\/phone-(rp|meokko)-360\.webp$/), 2);
   const opens = nodes.filter((node) => node.tagName === "a" && attr(node, "data-gallery-open") !== undefined);
   const originals = opens.filter((link) => attr(link, "data-gallery-copy") === undefined);
   assert.equal(originals.length, 17, "Each screen is announced and focusable once");
@@ -134,23 +143,79 @@ test("gallery enhancement waits for dev hydration and appears once in the static
   assert.equal(attr(scripts[1], "src"), "/gallery.js");
   assert.notEqual(attr(scripts[1], "defer"), undefined);
   assert.ok(!html.includes("self.__next_f"), "No framework hydration in production");
-  // 2026-11-04 개편(제품 패널·화면 목록과 캡션·만드는 방식·이력·연락)으로 64 KB에서 80 KB로,
-  // 2026-11-09 턴테이블 개편(도는 판과 잔상, 트랙 목록, B면)으로 88 KB로. gzip으로는 약 18 KB
-  assert.ok(Buffer.byteLength(html) < 88000, "Homepage HTML including CSS exceeds its 88 KB budget");
+  // 2026-11-04 개편(제품 패널·화면 목록과 캡션·만드는 방식·이력·연락)으로 64 KB에서 80 KB로. 턴테이블 개편 뒤 약 67 KB, gzip 약 16 KB
+  assert.ok(Buffer.byteLength(html) < 80000, "Homepage HTML including CSS exceeds its 80 KB budget");
 });
 
-test("screen walls show every screen at once and loop without page-scroll animation", () => {
-  for (const id of ["ranpick", "all-in-one-community"]) {
+test("each product's screens drift past in one row and are also described in text", () => {
+  for (const id of ["ranpick", "all-in-one-community", "meokko"]) {
     const section = within(byId(id));
-    const wall = section.find((node) => (attr(node, "class") || "").split(" ").includes("wall"));
-    const items = within(wall).filter((node) => attr(node, "class") === "wall-item");
+    const reel = section.find((node) => (attr(node, "class") || "").split(" ").includes("reel"));
+    const items = within(reel).filter((node) => attr(node, "class") === "reel-item");
     const shown = items.filter((node) => attr(node, "aria-hidden") === undefined);
-    assert.ok(items.length >= shown.length * 3, `${id}: each row repeats its screens to loop`);
+    assert.ok(items.length >= shown.length * 2, `${id}: the row repeats its screens to loop`);
     const features = section.filter((node) => node.tagName === "li" && node.parentNode && attr(node.parentNode, "class") === "features");
-    assert.equal(features.length, shown.length, `${id}: every screen is also described in text`);
-    assert.ok(!within(wall).some((node) => attr(node, "data-hl-to") !== undefined), "Nothing to press to see the next screen");
+    if (id !== "meokko") assert.equal(features.length, shown.length, `${id}: every screen is also described in text`);
   }
   assert.ok(!html.includes("rail-pan"), "Galleries never move with the page scroll");
+});
+
+test("pressing a track lifts the needle and puts that product's record on; replay puts A1 back", async () => {
+  const source = await (await fetch(`${base}/gallery.js`)).text();
+  const node = (extra = {}) => {
+    const attributes = new Map(Object.entries(extra.attrs || {}));
+    const listeners = new Map();
+    const classes = new Set();
+    return {
+      dataset: {}, textContent: "", src: "",
+      classList: { add: (name) => classes.add(name), remove: (name) => classes.delete(name), has: (name) => classes.has(name) },
+      setAttribute: (name, value) => attributes.set(name, value),
+      getAttribute: (name) => attributes.get(name),
+      removeAttribute: (name) => attributes.delete(name),
+      addEventListener: (name, callback) => listeners.set(name, [...(listeners.get(name) || []), callback]),
+      fire(name) { const event = { defaultPrevented: false, preventDefault() { this.defaultPrevented = true; } }; for (const callback of listeners.get(name) || []) callback(event); return event; },
+      ...extra,
+    };
+  };
+  const track = (href, name, tone, label, current) => {
+    const link = node({ attrs: { href, ...(current ? { "aria-current": "true" } : {}) } });
+    Object.assign(link.dataset, { track: name, tone, icon: `/images/${tone}.svg`, label, echo: `${tone}-1-360 ${tone}-2-360 ${tone}-3-360` });
+    return link;
+  };
+  const tracks = [track("#ranpick", "랜픽", "ranpick", "ranpick · A1", true), track("#all-in-one-community", "올인원 커뮤니티", "community", "All-in-One Community · A2")];
+  const parts = { ".track-more-no": node(), "[data-track-more-name]": node() };
+  const more = node({ querySelector: (selector) => parts[selector] });
+  const icon = node(), labelText = node();
+  const record = node({ querySelector: (selector) => (selector === "img" ? icon : labelText) });
+  const echoes = [node(), node(), node()];
+  const deck = node({ querySelector: () => record, querySelectorAll: () => echoes });
+  const replay = node();
+  const timers = [];
+  runInNewContext(source, {
+    document: {
+      querySelector: (selector) => (selector === "[data-track-more]" ? more : null),
+      querySelectorAll: (selector) => ({ "[data-deck]": [deck], "[data-track]": tracks, "[data-replay]": [replay] })[selector] || [],
+    },
+    setTimeout: (callback) => timers.push(callback),
+    clearTimeout() {},
+    Image: function Image() {},
+  });
+  assert.ok(tracks[1].fire("click").defaultPrevented, "With the script a track plays instead of jumping");
+  assert.equal(tracks[1].getAttribute("aria-current"), "true");
+  assert.equal(tracks[0].getAttribute("aria-current"), undefined);
+  assert.ok(deck.classList.has("is-switching"), "The needle lifts and the record comes off");
+  assert.equal(more.href, "#all-in-one-community");
+  assert.equal(parts["[data-track-more-name]"].textContent, "올인원 커뮤니티");
+  timers.pop()();
+  assert.ok(!deck.classList.has("is-switching"), "The new record goes on");
+  assert.equal(record.dataset.tone, "community");
+  assert.equal(icon.src, "/images/community.svg");
+  assert.equal(labelText.textContent, "All-in-One Community · A2");
+  assert.deepEqual(echoes.map((image) => image.src), ["/images/community-1-360.webp", "/images/community-2-360.webp", "/images/community-3-360.webp"]);
+  replay.fire("click");
+  timers.pop()();
+  assert.equal(tracks[0].getAttribute("aria-current"), "true");
+  assert.equal(record.dataset.tone, "ranpick", "처음부터 다시 듣기 puts A1 back on");
 });
 
 test("gallery script opens each screen once in the viewer, repeats included", async () => {

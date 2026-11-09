@@ -1,15 +1,14 @@
 import Image from "next/image";
-import type { CSSProperties, ReactNode } from "react";
+import type { ReactNode } from "react";
 import type { Screen } from "../_data/products";
 
-// Real captures in their frames. Static markup works without JavaScript: every screen opens its
+// Real captures. Static markup works without JavaScript: every screen opens its
 // full image in a new tab; public/gallery.js turns that into the full-screen viewer.
 
 /** Image sets in public/images: the widths on disk, the one opened full size, and the box ratio */
 export const kinds = {
   store: { widths: [360, 720], full: 1080, width: 360, height: 640 }, // Google Play listing images
   app: { widths: [360, 720], full: 1080, width: 360, height: 620 }, // app screens below the status bar
-  site: { widths: [360, 720], full: 1080, width: 360, height: 730 }, // mobile web captures
   web: { widths: [800, 1600], full: 1600, width: 800, height: 500 }, // desktop web captures
 } as const;
 type Kind = (typeof kinds)[keyof typeof kinds];
@@ -53,36 +52,6 @@ export function ScreenLink({ screen, kind, copy, children }: { screen: Screen; k
     >
       {children}
     </a>
-  );
-}
-
-// A phone drawn in CSS. Every capture starts below its own status bar, so the drawn status bar
-// (in the capture's top colour) never collides with the island or the corners.
-export function Phone({ screen, kind, sizes, eager, copy, className = "" }: { screen: Screen; kind: Kind; sizes: string; eager?: boolean; copy?: boolean; className?: string }) {
-  return (
-    <span className={`phone ${className}`.trim()}>
-      <span className="phone-screen" style={screen.bar ? ({ "--bar": screen.bar } as CSSProperties) : undefined}>
-        <span className={`phone-status${screen.dark ? " phone-status--light" : ""}`} aria-hidden="true">
-          <span>9:41</span>
-          <span className="phone-battery" />
-        </span>
-        <Picture screen={screen} kind={kind} sizes={sizes} eager={eager} copy={copy} />
-      </span>
-    </span>
-  );
-}
-
-export function Browser({ screen, host, sizes }: { screen: Screen; host: string; sizes: string }) {
-  return (
-    <figure className="browser">
-      <div className="browser-bar" aria-hidden="true">
-        <span className="browser-dots" />
-        <span className="browser-host">{host}</span>
-      </div>
-      <ScreenLink screen={screen} kind={kinds.web}>
-        <Picture screen={screen} kind={kinds.web} sizes={sizes} />
-      </ScreenLink>
-    </figure>
   );
 }
 

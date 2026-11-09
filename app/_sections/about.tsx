@@ -6,7 +6,7 @@ export function About() {
   return (
     <>
       <p className="flip" aria-hidden="true"><i />Side B</p>
-      <section id="about" className="about shell" aria-labelledby="about-title">
+      <section id="about" className="about shell" data-now="Side B 손호현" aria-labelledby="about-title">
         <div className="about-copy">
           <p className="eyebrow" lang="en">Side B · Liner notes</p>
           <h2 id="about-title" className="section-title">{person.name}의 B면</h2>
@@ -14,7 +14,7 @@ export function About() {
           <p>웹과 앱 말고도 임베디드와 이모티콘까지 손대요. 궁금한 게 생기면 일단 만들어 보는 편이에요.</p>
         </div>
         <div className="career" id="experience">
-          <h3 className="career-title">거쳐 온 곳</h3>
+          <h3 className="notes-title">거쳐 온 곳</h3>
           <ol className="side-b">
             {career.map((item, index) => (
               <li key={item.company}>

@@ -100,4 +100,76 @@
       });
     });
   }
+
+  // The record: pressing a track lifts the needle, takes the record off, puts that product's
+  // record and afterimage on and drops the needle again. "자세히 듣기" follows the track.
+  document.querySelectorAll("[data-deck]").forEach((deck) => {
+    const tracks = [...document.querySelectorAll("[data-track]")];
+    const more = document.querySelector("[data-track-more]");
+    const record = deck.querySelector(".record");
+    const echoes = [...deck.querySelectorAll(".deck-echo img")];
+    const src = (name) => `/images/${name}.webp`;
+    let timer;
+    function play(track) {
+      tracks.forEach((item) => {
+        if (item === track) item.setAttribute("aria-current", "true");
+        else item.removeAttribute("aria-current");
+      });
+      more.href = track.getAttribute("href");
+      more.querySelector(".track-more-no").textContent = track.dataset.label.split(" · ").pop();
+      more.querySelector("[data-track-more-name]").textContent = track.dataset.track;
+      clearTimeout(timer);
+      deck.classList.add("is-switching");
+      timer = setTimeout(() => {
+        record.dataset.tone = track.dataset.tone;
+        record.querySelector("img").src = track.dataset.icon;
+        record.querySelector(".record-label span").textContent = track.dataset.label;
+        track.dataset.echo.split(" ").forEach((name, index) => { if (echoes[index]) echoes[index].src = src(name); });
+        deck.classList.remove("is-switching");
+      }, 450);
+    }
+    tracks.forEach((track) => {
+      track.addEventListener("click", (event) => {
+        if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+        event.preventDefault();
+        if (track.getAttribute("aria-current") !== "true") play(track);
+      });
+      // Fetch the afterimage while the pointer is on its way
+      track.addEventListener("pointerenter", () => {
+        track.dataset.echo.split(" ").forEach((name) => { new Image().src = src(name); });
+      }, { once: true });
+    });
+    document.querySelectorAll("[data-replay]").forEach((link) => link.addEventListener("click", () => play(tracks[0])));
+  });
+
+  // Now playing bar: out of the way while the record or the contact is on screen; names the
+  // section in the middle of the screen and shows how far down the page you are.
+  document.querySelectorAll("[data-player]").forEach((player) => {
+    if (typeof IntersectionObserver !== "function") return;
+    const title = player.querySelector("[data-player-title]");
+    const disc = player.querySelector("[data-player-disc]");
+    const bar = player.querySelector("[data-player-bar]");
+    const seen = new Set();
+    player.hidden = false;
+    const ends = new IntersectionObserver((entries) => {
+      entries.forEach((entry) => (entry.isIntersecting ? seen.add(entry.target) : seen.delete(entry.target)));
+      player.classList.toggle("is-on", seen.size === 0);
+    });
+    ends.observe(document.querySelector(".hero"));
+    ends.observe(document.querySelector("#contact"));
+    const sections = new IntersectionObserver((entries) => {
+      entries.forEach((entry) => {
+        if (!entry.isIntersecting) return;
+        title.textContent = entry.target.dataset.now;
+        disc.dataset.tone = entry.target.dataset.tone || "";
+      });
+    }, { rootMargin: "-50% 0px -50% 0px" });
+    document.querySelectorAll("[data-now]").forEach((section) => sections.observe(section));
+    const progress = () => {
+      const room = document.documentElement.scrollHeight - innerHeight;
+      bar.style.transform = `scaleX(${room > 0 ? Math.min(1, scrollY / room) : 0})`;
+    };
+    addEventListener("scroll", progress, { passive: true });
+    progress();
+  });
 })();

@@ -2,7 +2,7 @@ import { products } from "../_data/products";
 
 export function Masthead() {
   return (
-    <header className="masthead" id="top">
+    <header className="masthead">
       <div className="masthead-inner shell">
         <a className="hub" href="#top" title="처음으로">
           <span className="hub-mark" aria-hidden="true">h</span>

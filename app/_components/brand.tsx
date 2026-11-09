@@ -1,11 +1,6 @@
 import Image from "next/image";
 import type { Spec } from "../_data/products";
 
-/** A product's app icon. The product name next to it is the label, so the icon itself is decoration. */
-export function AppIcon({ src, size }: { src: string; size: number }) {
-  return <Image className="app-icon" src={src} alt="" width={size} height={size} unoptimized />;
-}
-
 /** A small record spinning with the product's icon on its label (colour from [data-tone]). Decoration. */
 export function Disc({ icon, tone }: { icon: string; tone: string }) {
   return (

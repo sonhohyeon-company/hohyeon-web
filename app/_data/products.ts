@@ -31,8 +31,8 @@ export const ranpick = {
   lead: "로또 6/45와 연금복권 720+의 당첨 번호, 역대 통계, 1등 판매점을 웹과 안드로이드에서 봐요. 산 번호를 저장해 두면 추첨이 끝난 뒤 등수가 저절로 매겨져요.",
   note: "어떤 번호를 골라도 1등 확률은 8,145,060분의 1로 같아요. 랜픽은 지난 기록을 보여 줄 뿐, 당첨을 예측하지 않아요.",
   schema: { type: "SoftwareApplication", category: "UtilitiesApplication", os: "Android, Web" },
-  // 첫 화면 판 뒤의 잔상(장식): 실제 사이트 휴대폰 화면(390×844, 위쪽 790px), 2026-11-04
-  echo: "phone-rp",
+  /** The afterimage behind the record in the hero (decoration): public/images/<name>.webp, nearest first */
+  echo: ["ranpick-01-360", "ranpick-02-360", "ranpick-03-360"],
   // Google Play 등록 화면 7장, 2026-11-01 (순서 그대로). 제목과 한 줄은 각 화면의 문구에서
   shots: [
     { name: "ranpick-01", title: "당첨 번호와 당첨금", text: "회차마다 당첨 번호와 등수별 당첨금을 한눈에.", alt: "랜픽: 당첨 번호와 당첨금, 한눈에. 로또 회차별 당첨 번호와 등수별 당첨금" },
@@ -62,8 +62,7 @@ export const community = {
   platforms: "Android",
   headline: ["여기저기 흩어진 커뮤니티들,", "한 앱에서."],
   lead: "자주 가는 커뮤니티들의 글과 댓글을 읽기 편한 화면 하나로 모았어요. 가입 없이 바로 쓰고, 다른 곳도 주소만 넣으면 탭으로 붙어요.",
-  // 첫 화면 판 뒤의 잔상(장식): 아래 등록 화면 중 다크 모드 목록
-  echo: "aioc-05",
+  echo: ["aioc-05-360", "aioc-02-360", "aioc-06-360"],
   schema: { type: "SoftwareApplication", category: "SocialNetworkingApplication", os: "Android" },
   // Google Play 등록 화면 중 6장(위쪽 안드로이드 상태 줄은 잘라 냄), 2026-11-01
   shots: [
@@ -103,8 +102,8 @@ export const meokko = {
   headline: "궁금하면 일단,",
   lead: "막히면 묻고, 떠나기 전엔 찾아보고, 보고 나선 후기를 남기는 곳이에요. 개발·여행·영화가 서비스마다 따로 있고, 계정 하나로 다 써요.",
   schema: { type: "WebSite" },
-  // 첫 화면 판 뒤의 잔상(장식): meokko.com 휴대폰 화면
-  echo: "phone-meokko",
+  // meokko.com 휴대폰 화면(2026-11-04), 그다음 서비스 웹 화면
+  echo: ["phone-meokko-360", "web-dev-800", "web-movie-800"],
   home: web.meokko,
   series: [
     {
