@@ -4,9 +4,9 @@ import { mailto, person, site } from "../_data/site";
 export function Contact() {
   return (
     <section id="contact" className="contact shell" aria-labelledby="contact-title">
-      <p className="eyebrow" lang="en">Contact</p>
-      <h2 id="contact-title" className="contact-title">같이 만들 것이 있나요?</h2>
-      <p className="contact-lead">외주와 협업 의뢰도, 채용 제안도 좋아요. 무엇을 만들고 싶은지 메일로 보내 주세요.</p>
+      <p className="eyebrow" lang="en">Request</p>
+      <h2 id="contact-title" className="contact-title">다음 곡은 같이 만들어요.</h2>
+      <p className="contact-lead">외주나 협업 의뢰도, 채용 제안도 반가워요. 만들고 싶은 것을 메일로 들려주세요.</p>
       <p className="contact-mail-row">
         <a className="contact-mail" href={mailto()}>{site.email}</a>
         {/* Without a mail app a mailto: link does nothing; public/gallery.js shows this button */}
@@ -21,11 +21,15 @@ export function Contact() {
   );
 }
 
+// The run-out groove at the end of the record (its etching is CSS, decoration only).
 export function Footer() {
   return (
-    <footer className="footer shell">
-      <p>© {new Date().getFullYear()} {person.name} · {site.name}</p>
-      <a className="text-link" href="#top">맨 위로</a>
+    <footer className="footer">
+      <div className="runout" aria-hidden="true" />
+      <div className="footer-row shell">
+        <p>© {new Date().getFullYear()} {person.name} · {site.name}</p>
+        <a className="text-link" href="#top">처음부터 다시 듣기</a>
+      </div>
     </footer>
   );
 }

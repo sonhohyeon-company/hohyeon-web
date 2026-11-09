@@ -46,8 +46,8 @@ export function Features({ shots }: { shots: readonly Shot[] }) {
     <ol className="features">
       {shots.map((shot, index) => (
         <li key={shot.name}>
-          <span className="feature-num" aria-hidden="true">{index + 1}</span>
-          <h3>{shot.title}</h3>
+          <span className="feature-num" aria-hidden="true">{String(index + 1).padStart(2, "0")}</span>
+          <h4>{shot.title}</h4>
           <p>{shot.text}</p>
         </li>
       ))}

@@ -100,39 +100,4 @@
       });
     });
   }
-
-  // Rows like the product shelf scroll sideways by touch or trackpad, but a mouse has no
-  // sideways wheel: dragging moves them, and a drag never counts as a click on a card.
-  document.querySelectorAll("[data-drag-scroll]").forEach((row) => {
-    let start = null, dragged = false;
-    row.addEventListener("pointerdown", (event) => {
-      if (event.pointerType !== "mouse" || event.button !== 0 || row.scrollWidth <= row.clientWidth) return;
-      start = { x: event.clientX, left: row.scrollLeft };
-      dragged = false;
-    });
-    row.addEventListener("pointermove", (event) => {
-      if (!start) return;
-      const distance = event.clientX - start.x;
-      if (!dragged && Math.abs(distance) < 6) return;
-      if (!dragged) {
-        dragged = true;
-        row.setPointerCapture(event.pointerId);
-        row.classList.add("is-dragging");
-      }
-      row.scrollLeft = start.left - distance;
-    });
-    const end = () => {
-      start = null;
-      row.classList.remove("is-dragging");
-    };
-    row.addEventListener("pointerup", end);
-    row.addEventListener("pointercancel", end);
-    row.addEventListener("click", (event) => {
-      if (!dragged) return;
-      dragged = false;
-      event.preventDefault();
-      event.stopPropagation();
-    }, true);
-    row.addEventListener("dragstart", (event) => event.preventDefault());
-  });
 })();

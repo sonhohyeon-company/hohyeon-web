@@ -32,14 +32,13 @@ test("the compiled design contract is the first body child", async () => {
   assert.equal(body.childNodes[0].data.trim(), `DESIGN_CONTRACT\n${contract}`);
 });
 
-test("the hero shelf names every product with its icon and jumps to its chapter", () => {
-  const lineup = nodes.find((node) => (attr(node, "class") || "").split(" ").includes("lineup"));
-  const links = within(lineup).filter((node) => node.tagName === "a");
+test("the hero tracklist names every product and jumps to its chapter; the record is decoration", () => {
+  const tracks = nodes.find((node) => (attr(node, "class") || "").split(" ").includes("tracks"));
+  const links = within(tracks).filter((node) => node.tagName === "a");
   assert.deepEqual(links.map((node) => attr(node, "href")), products.map((id) => `#${id}`));
-  for (const link of links) {
-    const icon = within(link).find((node) => node.tagName === "img");
-    assert.equal(attr(icon, "alt"), "", "The name is the link text; the icon is decoration");
-  }
+  const deck = nodes.find((node) => attr(node, "class") === "deck");
+  assert.equal(attr(deck, "aria-hidden"), "true");
+  for (const image of within(deck).filter((node) => node.tagName === "img")) assert.equal(attr(image, "alt"), "");
 });
 
 test("each product is a section with its own heading and real destinations", () => {
@@ -86,7 +85,7 @@ test("contact offers a commission mail and a hiring mail", () => {
 test("the initial HTML contains the identity, every product and navigation", () => {
   assert.equal(response.status, 200);
   assert.equal((html.match(/<h1\b/g) || []).length, 1);
-  for (const text of ["I build", "things.", "랜픽", "올인원 커뮤니티", "머꼬", "개발 머꼬", "여행 머꼬", "영화 머꼬", "그동안 일한 곳"]) {
+  for (const text of ["I build", "things.", "랜픽", "올인원 커뮤니티", "머꼬", "개발 머꼬", "여행 머꼬", "영화 머꼬", "거쳐 온 곳"]) {
     assert.ok(html.includes(text), `Missing server-rendered content: ${text}`);
   }
   for (const id of ["main", "about", "top", "contact"]) assert.ok(html.includes(`id="${id}"`));
@@ -135,8 +134,9 @@ test("gallery enhancement waits for dev hydration and appears once in the static
   assert.equal(attr(scripts[1], "src"), "/gallery.js");
   assert.notEqual(attr(scripts[1], "defer"), undefined);
   assert.ok(!html.includes("self.__next_f"), "No framework hydration in production");
-  // 2026-11-04 개편(제품 패널·화면 목록과 캡션·만드는 방식·이력·연락)으로 64 KB에서 80 KB로. gzip으로는 약 17 KB
-  assert.ok(Buffer.byteLength(html) < 80000, "Homepage HTML including CSS exceeds its 80 KB budget");
+  // 2026-11-04 개편(제품 패널·화면 목록과 캡션·만드는 방식·이력·연락)으로 64 KB에서 80 KB로,
+  // 2026-11-09 턴테이블 개편(도는 판과 잔상, 트랙 목록, B면)으로 88 KB로. gzip으로는 약 18 KB
+  assert.ok(Buffer.byteLength(html) < 88000, "Homepage HTML including CSS exceeds its 88 KB budget");
 });
 
 test("screen walls show every screen at once and loop without page-scroll animation", () => {
@@ -213,41 +213,6 @@ test("gallery script opens each screen once in the viewer, repeats included", as
   buttons["[data-viewer-next]"].dispatch("click");
   assert.equal(caption.textContent, "1 / 2  화면 1");
   assert.equal(errorLink.href, "/images/a-1080.webp", "The error state links to the original image");
-});
-
-test("a mouse drags the product shelf sideways and a drag never clicks a card", async () => {
-  const source = await (await fetch(`${base}/gallery.js`)).text();
-  assert.ok(nodes.some((node) => attr(node, "data-drag-scroll") !== undefined && (attr(node, "class") || "").includes("lineup")));
-  const listeners = new Map();
-  const classes = new Set();
-  const row = {
-    scrollLeft: 0, scrollWidth: 1000, clientWidth: 400,
-    classList: { add: (name) => classes.add(name), remove: (name) => classes.delete(name) },
-    setPointerCapture() {},
-    addEventListener: (name, callback) => listeners.set(name, [...(listeners.get(name) || []), callback]),
-  };
-  const fire = (name, event = {}) => {
-    const sent = { defaultPrevented: false, stopped: false, preventDefault() { this.defaultPrevented = true; }, stopPropagation() { this.stopped = true; }, ...event };
-    for (const callback of listeners.get(name) || []) callback(sent);
-    return sent;
-  };
-  runInNewContext(source, {
-    document: { querySelector: () => null, querySelectorAll: (selector) => (selector === "[data-drag-scroll]" ? [row] : []) },
-  });
-  fire("pointerdown", { pointerType: "touch", button: 0, clientX: 300 });
-  fire("pointermove", { clientX: 100 });
-  assert.equal(row.scrollLeft, 0, "Touch keeps native scrolling");
-  fire("pointerdown", { pointerType: "mouse", button: 0, clientX: 300, pointerId: 1 });
-  fire("pointermove", { clientX: 297, pointerId: 1 });
-  assert.equal(row.scrollLeft, 0, "A tiny wobble is still a click");
-  fire("pointermove", { clientX: 180, pointerId: 1 });
-  assert.equal(row.scrollLeft, 120, "Dragging left moves the row right");
-  assert.ok(classes.has("is-dragging"));
-  fire("pointerup");
-  assert.ok(!classes.has("is-dragging"));
-  const click = fire("click");
-  assert.ok(click.defaultPrevented && click.stopped, "The click that ends a drag does not open the card");
-  assert.equal(fire("click").defaultPrevented, false, "The next real click works");
 });
 
 test("contact offers to copy the address when there is no mail app", async () => {

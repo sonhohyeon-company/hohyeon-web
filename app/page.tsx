@@ -8,8 +8,8 @@ import { Hero } from "./_sections/hero";
 import { Masthead } from "./_sections/masthead";
 import { Meokko } from "./_sections/meokko";
 
-// The home page is one fixed dark stage (legal pages keep light/dark).
-export const viewport: Viewport = { themeColor: "#000000", colorScheme: "dark" };
+// The home page is one record on a fixed warm-dark stage (legal pages keep light/dark).
+export const viewport: Viewport = { themeColor: "#0c0b0a", colorScheme: "dark" };
 
 export default function Home() {
   return (
