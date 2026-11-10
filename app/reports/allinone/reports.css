@@ -10,7 +10,8 @@
 .reports-status:empty { display: none; }
 .reports-days { margin-top: 20px; }
 .reports-day { border-top: 1px solid var(--line); }
-.reports-day summary { min-height: 48px; padding: 12px 0; font-size: 16px; font-weight: 700; cursor: pointer; font-variant-numeric: tabular-nums; }
+.reports-day summary { position: relative; min-height: 48px; padding: 12px 96px 12px 0; font-size: 16px; font-weight: 700; cursor: pointer; font-variant-numeric: tabular-nums; }
+.reports-copy { position: absolute; top: 50%; right: 0; transform: translateY(-50%); min-height: 36px; padding: 0 14px; border: 1px solid var(--line); border-radius: 999px; background: none; font-size: 13px; font-weight: 600; }
 .reports-day summary span { margin-left: 8px; color: var(--muted); font-weight: 500; }
 .reports-list { padding-bottom: 12px; }
 .reports-list li { padding: 12px 0; border-top: 1px solid var(--line); }
