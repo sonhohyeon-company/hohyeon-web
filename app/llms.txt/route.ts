@@ -20,6 +20,7 @@ export function GET() {
       "",
       `${product.summary}.`,
       ...("playUrl" in product ? [`Google Play: ${product.playUrl}`] : []),
+      ...("appStoreUrl" in product ? [`App Store: ${product.appStoreUrl}`] : []),
       ...("series" in product ? product.series.map((space) => `- [${space.name}](https://${space.host}): ${space.detail}`) : []),
       ...product.specs.map(([label, value]) => `- ${label}: ${value}`),
       "",

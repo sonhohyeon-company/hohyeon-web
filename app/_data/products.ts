@@ -57,13 +57,15 @@ export const community = {
   name: "올인원 커뮤니티",
   nameEn: "All-in-One Community",
   url: "https://play.google.com/store/apps/details?id=com.ic.allinonecommuity&hl=ko",
+  // iOS는 2026-11-10 출시. 한국 스토어 주소(앱 이름이 바뀌어도 id만으로 열림)
+  appStoreUrl: "https://apps.apple.com/kr/app/id6826845139",
   icon: "/images/community-icon.webp",
   summary: "여러 커뮤니티의 글과 댓글을 한 앱에서 읽는 커뮤니티 뷰어",
-  platforms: "Android",
+  platforms: "Android · iOS",
   headline: ["여기저기 흩어진 커뮤니티들,", "한 앱에서."],
   lead: "자주 가는 커뮤니티들의 글과 댓글을 읽기 편한 화면 하나로 모았어요. 가입 없이 바로 쓰고, 다른 곳도 주소만 넣으면 탭으로 붙어요.",
   echo: ["aioc-05-360", "aioc-02-360", "aioc-06-360"],
-  schema: { type: "SoftwareApplication", category: "SocialNetworkingApplication", os: "Android" },
+  schema: { type: "SoftwareApplication", category: "SocialNetworkingApplication", os: "Android, iOS" },
   // Google Play 등록 화면 중 6장(위쪽 안드로이드 상태 줄은 잘라 냄), 2026-11-01
   shots: [
     { name: "aioc-02", bar: "#ffffff", title: "게시판은 탭으로", text: "자주 가는 게시판을 탭으로 나란히.", alt: "올인원 커뮤니티: 게시판 탭과 글 목록" },
@@ -74,7 +76,7 @@ export const community = {
     { name: "aioc-07", bar: "#17191a", dark: true, title: "내 눈에 맞게", text: "본문 글자 크기 네 단계와 화면 모드.", alt: "올인원 커뮤니티: 설정, 화면 모드와 본문 글자 크기" },
   ] satisfies Shot[],
   specs: [
-    ["플랫폼", "Android · iOS 준비 중"],
+    ["플랫폼", "Android · iOS"],
     ["Android", "Kotlin, Jetpack Compose, Jsoup, Room, Media3, Hilt"],
     ["iOS", "Swift 6, SwiftUI, SwiftData, SwiftSoup"],
     ["화면", "폴드·태블릿 두 칸, 다크 모드, 본문 글자 크기 네 단계, 한국어·영어"],

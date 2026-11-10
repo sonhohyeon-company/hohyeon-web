@@ -13,8 +13,8 @@ export const legalApps = {
   "all-in-one-community": {
     name: { ko: "올인원 커뮤니티", en: "All-in-One Community" },
     description: {
-      ko: "여러 커뮤니티의 글을 한곳에서 읽는 안드로이드 앱",
-      en: "An Android app for reading posts from many online communities in one place",
+      ko: "여러 커뮤니티의 글을 한곳에서 읽는 안드로이드·iOS 앱",
+      en: "An Android and iOS app for reading posts from many online communities in one place",
     },
   },
 } as const;

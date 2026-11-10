@@ -50,7 +50,7 @@ test("the hero tracklist names every product and links to it; the record is deco
 test("each product is a section with its own heading and real destinations", () => {
   const destinations = {
     ranpick: ["https://ranpick.com", "https://play.google.com/store/apps/details?id=com.ranpicklotto&hl=ko"],
-    "all-in-one-community": ["https://play.google.com/store/apps/details?id=com.ic.allinonecommuity&hl=ko"],
+    "all-in-one-community": ["https://play.google.com/store/apps/details?id=com.ic.allinonecommuity&hl=ko", "https://apps.apple.com/kr/app/id6826845139"],
     meokko: ["https://meokko.com", "https://dev.meokko.com", "https://travel.meokko.com", "https://movie.meokko.com"],
   };
   for (const id of products) {

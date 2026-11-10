@@ -100,7 +100,10 @@ export function Community() {
       product={community}
       number={2}
       headline={<>{community.headline[0]}<br />{community.headline[1]}</>}
-      actions={<a className="btn btn--tone" href={community.url}>Google Play에서 받기</a>}
+      actions={<>
+        <a className="btn btn--tone" href={community.url}>Google Play에서 받기</a>
+        <a className="btn btn--line" href={community.appStoreUrl}>App Store에서 받기</a>
+      </>}
       reel={<Reel title={community.name} screens={community.shots} kind={kinds.app} />}
       items={community.shots}
       next={{ href: `#${meokko.id}`, label: `A3 ${meokko.name}` }}
