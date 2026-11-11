@@ -171,7 +171,7 @@ main:focus { outline: none; }
   position: absolute; inset: 33.5%; display: grid; place-items: center; border-radius: 50%;
   background: var(--tone); color: var(--tone-ink); box-shadow: inset 0 0 0 0.5cqw rgb(0 0 0 / 0.16);
 }
-.record-label img { width: 30%; border-radius: 22%; translate: 0 -62%; }
+.record-label img { width: 30%; height: auto; border-radius: 22%; translate: 0 -62%; }
 .record-label span { position: absolute; bottom: 17%; font: 700 1.4cqw/1 var(--mono); letter-spacing: 0.14em; text-transform: uppercase; }
 /* Light stays still while the record turns */
 .record-sheen {

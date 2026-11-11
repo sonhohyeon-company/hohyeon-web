@@ -100,7 +100,8 @@
     });
   }
 
-  // The record: a pressed track, or the product in mid-screen, gets its record and afterimage on.
+  // The record: a pressed track, or the product in mid-screen, gets its record and afterimage on
+  // (loaded during the swap).
   document.querySelectorAll("[data-deck]").forEach((deck) => {
     const tracks = [...document.querySelectorAll("[data-track]")];
     const more = document.querySelector("[data-track-more]");
@@ -108,8 +109,10 @@
     const echoes = [...deck.querySelectorAll(".deck-echo img")];
     const src = (name) => `/images/${name}.webp`;
     let timer;
+    const load = (track) => [track.dataset.icon, ...track.dataset.echo.split(" ").map(src)].forEach((url) => (new Image().src = url));
     function play(track) {
       if (track.getAttribute("aria-current") === "true") return;
+      load(track);
       tracks.forEach((item) => {
         if (item === track) item.setAttribute("aria-current", "true");
         else item.removeAttribute("aria-current");
@@ -133,10 +136,7 @@
         event.preventDefault();
         play(track);
       });
-      // Prefetch the afterimage
-      track.addEventListener("pointerenter", () => {
-        track.dataset.echo.split(" ").forEach((name) => { new Image().src = src(name); });
-      }, { once: true });
+      track.addEventListener("pointerenter", () => load(track), { once: true });
     });
     document.querySelectorAll("[data-replay]").forEach((link) => link.addEventListener("click", () => play(tracks[0])));
     const follow = new IntersectionObserver((entries) => entries.forEach((entry) => {
