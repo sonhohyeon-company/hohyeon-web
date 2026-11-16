@@ -1,5 +1,6 @@
 import { products } from "../_data/products";
 import { person } from "../_data/site";
+import { shortDate, studio } from "../_data/studio";
 
 const side = (index: number) => `A${index + 1}`;
 
@@ -13,7 +14,7 @@ export function Hero() {
       <div className="hero-copy">
         <p className="now-playing" lang="en"><span className="eq" aria-hidden="true"><i /><i /><i /></span>Now playing · Side A</p>
         <h1 id="hero-title" lang="en">I build things<span className="hero-dot">.</span></h1>
-        <p className="hero-lead">{person.name}이에요. 기획부터 디자인, 개발, 운영까지 직접 만든 서비스 세 곡이 지금도 돌아가고 있어요.</p>
+        <p className="hero-lead">{person.name}이에요. 기획부터 디자인, 개발, 운영까지 직접 만든 서비스 세 곡이 지금도 돌아가요. 출시한 뒤에도 매주 고쳐서 다시 올려요.</p>
         <ol className="tracks" aria-label="운영 중인 서비스">
           {products.map((product, index) => (
             <li key={product.id}>
@@ -35,6 +36,10 @@ export function Hero() {
         </ol>
         <a className="track-more" href={`#${first.id}`} data-track-more aria-live="polite">
           <span className="track-more-no">{side(0)}</span><span data-track-more-name>{first.name}</span>자세히 듣기
+        </a>
+        <a className="rec-line" href="#studio">
+          <span className="rec" lang="en"><i aria-hidden="true" />Rec</span>
+          <span>지금도 녹음 중 · 마지막 업데이트 <time dateTime={studio.asOf}>{shortDate(studio.asOf)}</time></span>
         </a>
       </div>
     </section>

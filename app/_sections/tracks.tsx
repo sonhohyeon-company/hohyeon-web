@@ -85,7 +85,7 @@ export function Ranpick() {
         <a className="btn btn--tone" href={ranpick.url}>ranpick.com 열기</a>
         <a className="btn btn--line" href={ranpick.playUrl}>Google Play에서 받기</a>
       </>}
-      reel={<Reel title={ranpick.name} screens={ranpick.shots} kind={kinds.store} />}
+      reel={<Reel title={ranpick.name} screens={ranpick.shots} kind={kinds.android} />}
       items={ranpick.shots}
       next={{ href: `#${community.id}`, label: `A2 ${community.name}` }}
     >

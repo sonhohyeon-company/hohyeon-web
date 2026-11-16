@@ -5,6 +5,7 @@ import { About } from "./_sections/about";
 import { Contact, Footer, Player } from "./_sections/contact";
 import { Deck, Hero } from "./_sections/hero";
 import { Masthead } from "./_sections/masthead";
+import { Studio } from "./_sections/studio";
 import { Community, Meokko, Ranpick } from "./_sections/tracks";
 
 // The home page is one record on a fixed warm-dark stage (legal pages keep light/dark).
@@ -27,6 +28,7 @@ export default function Home() {
           </div>
         </div>
         <About />
+        <Studio />
         <Contact />
       </main>
       <Footer />

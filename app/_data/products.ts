@@ -25,29 +25,33 @@ export const ranpick = {
   url: "https://ranpick.com",
   playUrl: "https://play.google.com/store/apps/details?id=com.ranpicklotto&hl=ko",
   icon: "/images/ranpick-icon.svg",
-  summary: "로또 6/45와 연금복권 720+의 당첨 번호, 역대 통계, 내 번호 당첨 확인, 1등 판매점을 보여 주는 웹과 안드로이드 앱",
+  summary: "로또 6/45와 연금복권 720+의 당첨 번호, 역대 통계, 내 번호 당첨 확인, 조건을 골라 만드는 번호, 1등 판매점을 보여 주는 웹과 안드로이드 앱",
   platforms: "Web · Android",
   headline: ["지난 숫자들을", "한 장에 모았어요."],
-  lead: "로또 6/45와 연금복권 720+의 당첨 번호, 역대 통계, 1등 판매점을 웹과 안드로이드에서 봐요. 산 번호를 저장해 두면 추첨이 끝난 뒤 등수가 저절로 매겨져요.",
+  lead: "로또 6/45와 연금복권 720+의 당첨 번호, 역대 통계, 1등 판매점을 웹과 안드로이드에서 봐요. 2016년부터 굴려 온 로또 앱을 랜픽으로 처음부터 다시 만들었고, 산 번호를 저장해 두면 추첨이 끝난 뒤 등수가 저절로 매겨져요.",
   note: "어떤 번호를 골라도 1등 확률은 8,145,060분의 1로 같아요. 랜픽은 지난 기록을 보여 줄 뿐, 당첨을 예측하지 않아요.",
   schema: { type: "SoftwareApplication", category: "UtilitiesApplication", os: "Android, Web" },
+  /** Width of the capture used in search results and link previews */
+  still: 600,
   /** The afterimage behind the record in the hero (decoration): public/images/<name>.webp, nearest first */
-  echo: ["ranpick-01-360", "ranpick-02-360", "ranpick-03-360"],
-  // Google Play 등록 화면 7장, 2026-11-01 (순서 그대로). 제목과 한 줄은 각 화면의 문구에서
+  echo: ["ranpick-home-300", "ranpick-results-300", "ranpick-stats-300"],
+  // 안드로이드 8.0.38 화면 8장(ranpick-aos docs/screenshots, 2026-11-15). 웹 폰 화면과 같은 구성
   shots: [
-    { name: "ranpick-01", title: "당첨 번호와 당첨금", text: "회차마다 당첨 번호와 등수별 당첨금을 한눈에.", alt: "랜픽: 당첨 번호와 당첨금, 한눈에. 로또 회차별 당첨 번호와 등수별 당첨금" },
-    { name: "ranpick-02", title: "산 번호는 저장만", text: "QR을 한 번 찍어 두면 추첨 뒤 등수는 알아서.", alt: "랜픽: 산 번호는 저장만, 등수는 자동으로. 저장한 번호와 맞힌 등수" },
-    { name: "ranpick-03", title: "역대 당첨 통계", text: "번호마다 몇 번 나왔는지, 어떤 조합이 많았는지.", alt: "랜픽: 역대 당첨 통계. 번호별 출현 횟수" },
-    { name: "ranpick-04", title: "연금복권 720+", text: "당첨 번호와 등수, 1등 판매점까지 한 앱에서.", alt: "랜픽: 연금복권 720+ 당첨 번호와 등수별 당첨금" },
-    { name: "ranpick-05", title: "나만의 번호 만들기", text: "고정수와 제외수를 정하고 마음에 드는 게임만.", alt: "랜픽: 조건을 골라 나만의 번호 만들기" },
-    { name: "ranpick-06", title: "내 번호 돌아보기", text: "마킹한 자리부터 지난 회차 결과까지.", alt: "랜픽: 내 번호의 패턴 분석. 번호판 위치와 지난 회차 결과" },
-    { name: "ranpick-07", title: "1등 판매점", text: "1등이 많이 나온 곳의 순위와 지도.", alt: "랜픽: 1등 판매점 순위와 지도" },
+    { name: "ranpick-home", title: "로또·연금복권 홈", text: "회차 당첨 번호와 등수별 당첨금, 1등 판매점까지 한 장에.", alt: "랜픽 홈: 로또 6/45 1247회 당첨 번호와 등수별 당첨금" },
+    { name: "ranpick-mine", title: "산 번호는 저장만", text: "QR을 한 번 찍어 두면 추첨 뒤 등수는 알아서.", alt: "랜픽 내 번호: 저장한 게임과 맞힌 번호" },
+    { name: "ranpick-generate", title: "고정수와 제외수", text: "마킹 용지에서 번호를 고정하거나 제외하고, 조건까지.", alt: "랜픽 번호 만들기: 번호마다 마지막으로 나온 주가 적힌 마킹 용지와 적용한 조건 줄" },
+    { name: "ranpick-results", title: "만든 번호 결과", text: "마음에 드는 게임만 남겨 저장하거나 복사해요.", alt: "랜픽 만든 번호 결과: 5게임과 다시 만들기, 내 번호에 저장, 번호 복사" },
+    { name: "ranpick-insight", title: "번호 정보", text: "마킹 용지 위 자리부터, 지난 회차마다 몇 번 맞았는지.", alt: "랜픽 번호 정보: 마킹 용지 위 자리와 지난 회차 결과" },
+    { name: "ranpick-stats", title: "역대 당첨 통계", text: "번호마다 몇 번 나왔는지, 기간을 골라서.", alt: "랜픽 통계: 번호별 출현 횟수" },
+    { name: "ranpick-stores", title: "1등 판매점", text: "1등이 많이 나온 곳의 순위, 가까운 곳까지.", alt: "랜픽 1등 판매점 순위" },
+    { name: "ranpick-result", title: "추첨이 끝나면", text: "새 회차가 나오면 내 번호 결과가 바로 와요.", alt: "랜픽 추첨 결과: 1247회 당첨 번호와 내 번호 결과" },
   ] satisfies Shot[],
   specs: [
     ["플랫폼", "웹 ranpick.com · Android · iOS 준비 중"],
-    ["웹", "Next.js 16, React 19, MySQL"],
-    ["Android", "Kotlin, Jetpack Compose, Hilt, Room, Ktor. core와 feature 모듈로 나눔"],
+    ["웹", "Next.js 16(Cache Components), React 19, MariaDB. 그 밖의 라이브러리는 QR 읽기 하나"],
+    ["Android", "Kotlin, Jetpack Compose, Navigation 3, Hilt, Room, Ktor, Baseline Profile"],
     ["iOS", "Swift 6, SwiftUI, Firebase"],
+    ["계산", "통계 지표 32종, 번호 만들기, 세금 계산은 웹 코드가 원본. 두 앱은 같은 테스트 데이터로 결과가 같은지 확인해요"],
   ] satisfies Spec[],
 } as const;
 
@@ -63,22 +67,25 @@ export const community = {
   summary: "여러 커뮤니티의 글과 댓글을 한 앱에서 읽는 커뮤니티 뷰어",
   platforms: "Android · iOS",
   headline: ["여기저기 흩어진 커뮤니티들,", "한 앱에서."],
-  lead: "자주 가는 커뮤니티들의 글과 댓글을 읽기 편한 화면 하나로 모았어요. 가입 없이 바로 쓰고, 다른 곳도 주소만 넣으면 탭으로 붙어요.",
+  lead: "자주 가는 커뮤니티들의 글과 댓글을 읽기 편한 화면 하나로 모았어요. 가입 없이 바로 쓰고, 다른 곳도 주소만 넣으면 탭으로 붙어요. 앱으로 읽기 어려운 곳은 웹 화면 그대로 열어요.",
+  still: 720,
   echo: ["aioc-05-360", "aioc-02-360", "aioc-06-360"],
   schema: { type: "SoftwareApplication", category: "SocialNetworkingApplication", os: "Android, iOS" },
-  // Google Play 등록 화면 중 6장(위쪽 안드로이드 상태 줄은 잘라 냄), 2026-11-01
+  // Google Play 등록 화면 중 6장과 저장한 글(aioc-08, aioc-aos store/ko), 위쪽 안드로이드 상태 줄은 잘라 냄
   shots: [
     { name: "aioc-02", bar: "#ffffff", title: "게시판은 탭으로", text: "자주 가는 게시판을 탭으로 나란히.", alt: "올인원 커뮤니티: 게시판 탭과 글 목록" },
     { name: "aioc-03", bar: "#ffffff", title: "코드는 코드답게", text: "색과 줄을 살리고 복사 단추까지.", alt: "올인원 커뮤니티: 글 화면, 코드 블록은 색과 줄 그대로" },
     { name: "aioc-04", bar: "#ffffff", title: "끝까지 읽었다면", text: "원문으로 가거나 바로 다음 글로.", alt: "올인원 커뮤니티: 글 끝의 원문 열기와 다음 글" },
+    { name: "aioc-08", bar: "#ffffff", title: "저장한 글", text: "저장한 글은 내 기기에만 남아요.", alt: "올인원 커뮤니티: 저장한 글 목록" },
     { name: "aioc-05", bar: "#17191a", dark: true, title: "다크 모드", text: "밤에도 눈부시지 않게.", alt: "올인원 커뮤니티: 다크 모드 글 목록" },
     { name: "aioc-06", bar: "#17191a", dark: true, title: "읽을 것만 남기고", text: "글, 사진, 댓글과 답글만 깔끔하게.", alt: "올인원 커뮤니티: 다크 모드 글 화면" },
     { name: "aioc-07", bar: "#17191a", dark: true, title: "내 눈에 맞게", text: "본문 글자 크기 네 단계와 화면 모드.", alt: "올인원 커뮤니티: 설정, 화면 모드와 본문 글자 크기" },
   ] satisfies Shot[],
   specs: [
-    ["플랫폼", "Android · iOS"],
-    ["Android", "Kotlin, Jetpack Compose, Jsoup, Room, Media3, Hilt"],
+    ["플랫폼", "Android · iOS(iPhone·iPad, 2026.11.10 출시)"],
+    ["Android", "Kotlin, Jetpack Compose, Jsoup, Room, Coil, Media3, Hilt"],
     ["iOS", "Swift 6, SwiftUI, SwiftData, SwiftSoup"],
+    ["읽는 방식", "서버를 거치지 않고 기기에서 바로 페이지를 읽어요. 기본 목록은 robots.txt가 막지 않는 곳만, 확인 화면은 우회하지 않아요"],
     ["화면", "폴드·태블릿 두 칸, 다크 모드, 본문 글자 크기 네 단계, 한국어·영어"],
   ] satisfies Spec[],
 } as const;
@@ -137,4 +144,4 @@ export type Product = (typeof products)[number];
 
 /** The screen that stands for each product in search results and link previews */
 export const coverImage = (product: Product) =>
-  product.id === "meokko" ? `/images/${product.home.name}-1600.webp` : `/images/${product.shots[0].name}-720.webp`;
+  product.id === "meokko" ? `/images/${product.home.name}-1600.webp` : `/images/${product.shots[0].name}-${product.still}.webp`;

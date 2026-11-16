@@ -6,10 +6,10 @@
 
 턴테이블 한 장: 따뜻한 검정 무대에서 판이 돌고, A면은 만든 것, B면은 만든 사람. 디자인은 [DESIGN.md](DESIGN.md).
 
-첫 화면(Now playing: I build things., 누르면 판이 바뀌는 트랙 목록, 도는 판과 잔상) → 제품 트랙 셋 A1–A3(흐르는 화면 한 줄, Tracklist, Credits, Next) → Side B(소개, 거쳐 온 곳 B1–B5) → 연락(메일, 의뢰·채용 제안) → 판의 끝.
+첫 화면(Now playing: I build things., 누르면 판이 바뀌는 트랙 목록, 도는 판과 잔상, 작업 일지로 가는 REC 줄) → 제품 트랙 셋 A1–A3(흐르는 화면 한 줄, Tracklist, Credits, Next) → Side B(소개, 거쳐 온 곳 B1–B5) → Studio log(최근에 나간 버전, 잰 숫자, 변경 기록) → 연락(메일, 의뢰·채용 제안) → 판의 끝(이 페이지를 만든 방법 한 줄).
 
-- 랜픽: ranpick.com과 안드로이드 앱(옛 응답하라 로또). 네이비·골드, Google Play 화면 7장.
-- 올인원 커뮤니티: 안드로이드·iOS. 차콜·빨강, 앱 화면 6장(휴대폰 틀).
+- 랜픽: ranpick.com과 안드로이드 앱(옛 응답하라 로또, 홈에는 옛 이름을 쓰지 않음). 네이비·골드, 안드로이드 8.0.38 앱 화면 8장.
+- 올인원 커뮤니티: 안드로이드·iOS(2026-11-10 출시). 차콜·빨강, 스토어 화면 6장과 저장한 글 1장.
 - 머꼬: meokko.com, 개발·여행·영화 머꼬. 종이색·해(sun) 노랑, 실제 사이트 화면 4장.
 
 화면은 넘길 필요 없이 제품마다 한 줄로 한꺼번에 보입니다. 옆으로 천천히 흐르고(CSS만, 가리키면 멈춤). 누르면 전체 화면 뷰어(방향키·스와이프·Esc)가 열립니다. JavaScript가 꺼져 있으면 원본 이미지를 새 탭에서 엽니다.
@@ -95,8 +95,9 @@ docker run --rm -p 8080:8080 hohyeon-static
 app/
   _data/site.ts          사이트·사람·경력·메일 주소 (제목, 설명, 키워드도 여기)
   _data/products.ts      제품마다 이름·주소·문구·화면·스펙·검색용 분류
+  _data/studio.ts        작업 일지: 최근 버전 수, 잰 숫자, 변경 기록(제품 저장소의 커밋·README에서만, 날짜 `asOf`와 함께 통째로 갱신)
   _components/           여러 곳에서 쓰는 조각: media(사진·뷰어), brand(작은 판·머꼬 마크·스펙 표)
-  _sections/             홈의 장 하나에 파일 하나: masthead, hero(Now playing, 옆에 따라오는 판), tracks(제품 트랙 A1–A3), about(Side B), contact(+footer, Now playing 막대)
+  _sections/             홈의 장 하나에 파일 하나: masthead, hero(Now playing, 옆에 따라오는 판, REC 줄), tracks(제품 트랙 A1–A3), about(Side B), studio(작업 일지), contact(+footer, Now playing 막대)
   _lib/                  structured-data(JSON-LD), brand-icon(파비콘)
   page.tsx               장을 순서대로 놓기만
   layout.tsx             <html>, 글꼴, 메타데이터
