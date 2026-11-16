@@ -1,5 +1,6 @@
 import { products } from "../_data/products";
 import { career, mailto, person, site } from "../_data/site";
+import { shortDate, studio } from "../_data/studio";
 
 export const dynamic = "force-static";
 
@@ -25,6 +26,13 @@ export function GET() {
       ...product.specs.map(([label, value]) => `- ${label}: ${value}`),
       "",
     ]),
+    `## 작업 일지 (${studio.period}, ${studio.asOf} 기준)`,
+    "",
+    ...studio.takes.map((take) => `- ${take.name}: ${take.figure}${take.unit === "출시" ? " 출시" : take.unit} (${take.range})`),
+    ...studio.notes.map((note) => `- ${note.title}: ${note.figure}. ${note.text} (${note.tag})`),
+    "",
+    ...studio.changelog.map((entry) => `- ${shortDate(entry.date)} ${entry.name} ${entry.where}: ${entry.text}`),
+    "",
     "## 기술",
     "",
     person.skills.join(", "),

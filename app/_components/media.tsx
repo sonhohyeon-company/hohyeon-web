@@ -7,7 +7,7 @@ import type { Screen } from "../_data/products";
 
 /** Image sets in public/images: the widths on disk, the one opened full size, and the box ratio */
 export const kinds = {
-  store: { widths: [360, 720], full: 1080, width: 360, height: 640 }, // Google Play listing images
+  android: { widths: [300, 600], full: 600, width: 300, height: 615 }, // 랜픽 Android app screens (docs/screenshots)
   app: { widths: [360, 720], full: 1080, width: 360, height: 620 }, // app screens below the status bar
   web: { widths: [800, 1600], full: 1600, width: 800, height: 500 }, // desktop web captures
 } as const;

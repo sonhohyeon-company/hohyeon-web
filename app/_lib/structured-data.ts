@@ -32,7 +32,7 @@ function productNode(product: Product) {
     operatingSystem: app.schema.os,
     applicationCategory: app.schema.category,
     featureList: app.shots.map((shot) => `${shot.title}: ${shot.text}`),
-    screenshot: app.shots.map((shot) => absolute(`/images/${shot.name}-720.webp`)),
+    screenshot: app.shots.map((shot) => absolute(`/images/${shot.name}-${app.still}.webp`)),
   };
 }
 

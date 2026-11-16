@@ -104,6 +104,28 @@ test("the initial HTML contains the identity, every product and navigation", () 
   assert.match(html, /<footer/);
 });
 
+test("the studio log shows recent work, newest first, and the hero links to it", async () => {
+  const studio = byId("studio");
+  assert.equal(studio?.tagName, "section");
+  assert.ok(byId(attr(studio, "aria-labelledby")), "The studio log has its own heading");
+  assert.ok(attr(studio, "data-now"), "The Now playing bar can name it");
+  const studioNodes = within(studio);
+  const has = (name) => (node) => (attr(node, "class") || "").split(" ").includes(name);
+  assert.equal(studioNodes.filter((node) => node.tagName === "li" && has("takes")(node.parentNode)).length, 3);
+  assert.equal(studioNodes.filter((node) => node.tagName === "li" && has("session-notes")(node.parentNode)).length, 4);
+  const dates = studioNodes.filter((node) => node.tagName === "time").map((node) => attr(node, "datetime"));
+  assert.ok(dates.length >= 3 && dates.every((date) => /^\d{4}-\d{2}-\d{2}$/.test(date)));
+  assert.deepEqual(dates, [...dates].sort().reverse(), "The changelog runs newest first");
+  const rec = nodes.find(has("rec-line"));
+  assert.equal(attr(rec, "href"), "#studio");
+  const last = within(rec).find((node) => node.tagName === "time");
+  assert.equal(attr(last, "datetime"), dates[0], "The hero's last update is the newest changelog entry");
+  const nav = nodes.find((node) => attr(node, "class") === "masthead-nav");
+  assert.ok(within(nav).some((node) => node.tagName === "a" && attr(node, "href") === "#studio"));
+  const llms = await (await fetch(`${base}/llms.txt`)).text();
+  assert.ok(llms.includes("## 작업 일지"), "AI answers see the same log");
+});
+
 test("lottery copy states the odds instead of promising wins", () => {
   assert.ok(html.includes("8,145,060분의 1"));
   assert.ok(html.includes("당첨을 예측하지 않아요"));
@@ -112,12 +134,13 @@ test("lottery copy states the odds instead of promising wins", () => {
 test("store screens and site screens are real local images that open full size", async () => {
   const images = nodes.filter((node) => node.tagName === "img").map((node) => attr(node, "src"));
   const unique = (pattern) => new Set(images.filter((src) => pattern.test(src))).size;
-  assert.equal(unique(/\/ranpick-0\d-360\.webp$/), 7);
-  assert.equal(unique(/\/aioc-0\d-360\.webp$/), 6);
+  // 랜픽은 안드로이드 8.0.38 앱 화면 8장(300/600), 올인원 커뮤니티는 스토어 화면 6장 + 저장한 글
+  assert.equal(unique(/\/ranpick-[a-z]+-300\.webp$/), 8);
+  assert.equal(unique(/\/aioc-0\d-360\.webp$/), 7);
   assert.equal(unique(/\/web-(meokko|dev|travel|movie)-800\.webp$/), 4);
   const opens = nodes.filter((node) => node.tagName === "a" && attr(node, "data-gallery-open") !== undefined);
   const originals = opens.filter((link) => attr(link, "data-gallery-copy") === undefined);
-  assert.equal(originals.length, 17, "Each screen is announced and focusable once");
+  assert.equal(originals.length, 19, "Each screen is announced and focusable once");
   for (const copy of opens.filter((link) => attr(link, "data-gallery-copy") !== undefined)) {
     assert.equal(attr(copy, "tabindex"), "-1", "Repeats in a looping row stay out of the tab order");
   }
@@ -437,7 +460,7 @@ test("nginx lets the edge cache pages but not language-routed legal URLs", { ski
   assert.match(response.headers.get("cache-control"), /max-age=0, s-maxage=3600, must-revalidate/);
   const legal = await fetch(`${base}/legal/all-in-one-community/terms`, { redirect: "manual", headers: { "Accept-Language": "ko" } });
   assert.doesNotMatch(legal.headers.get("cache-control"), /s-maxage/);
-  const image = await fetch(`${base}/images/ranpick-01-360.webp`);
+  const image = await fetch(`${base}/images/ranpick-home-300.webp`);
   assert.match(image.headers.get("cache-control"), /max-age=31536000, immutable/);
   for (const page of [response, legal]) {
     assert.match(page.headers.get("strict-transport-security"), /max-age=31536000/);
