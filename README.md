@@ -103,7 +103,7 @@ app/
   layout.tsx             <html>, 글꼴, 메타데이터
   robots.txt/route.ts · sitemap.ts · llms.txt/route.ts · opengraph-image.tsx   검색·AI·공유용 파일 (빌드 때 정적 파일로)
   legal/                 앱 약관·개인정보 처리방침 (/legal/<앱>/<문서>)
-public/gallery.js        프레임워크 없는 전체 화면 뷰어(되풀이 화면은 한 번만 셈), 판 갈기(트랙을 누르거나 제품이 화면 가운데 오면), 판을 오른쪽 위로 붙이기(스크롤하면), 주소 복사
+public/gallery.js        프레임워크 없는 전체 화면 뷰어(되풀이 화면은 한 번만 셈), 판 갈기(트랙을 누르거나 제품이 화면 가운데 오면), 판을 스크롤에 맞춰 상단 바 칩으로 보내기, 주소 복사
 ```
 
 문구를 고칠 땐 `_data`만, 모양을 고칠 땐 해당 `_sections` 파일과 `globals.css`의 같은 이름 블록만 보면 됩니다.
