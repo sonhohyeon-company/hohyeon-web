@@ -100,7 +100,7 @@
     });
   }
 
-  // The record: a pressed track, or the product in mid-screen, puts its record and sleeve on.
+  // The record: a pressed track, or its section in mid-screen, puts its record and sleeve on.
   document.querySelectorAll("[data-deck]").forEach((deck) => {
     const tracks = [...document.querySelectorAll("[data-track]")];
     const more = document.querySelector("[data-track-more]");
@@ -146,7 +146,7 @@
       const track = tracks.find((item) => item.hash === `#${entry.target.id}`);
       if (entry.isIntersecting && track) play(track);
     }), { rootMargin: "-50% 0px -50% 0px" });
-    document.querySelectorAll(".track").forEach((section) => follow.observe(section));
+    document.querySelectorAll(".track,.about").forEach((section) => follow.observe(section));
     // The record follows the scroll: large at the top, then into the "now" chip in the masthead.
     let range = 1;
     const dock = () => {
