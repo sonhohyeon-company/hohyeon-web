@@ -100,16 +100,13 @@
     });
   }
 
-  // The record: a pressed track, or the product in mid-screen, gets its record and afterimage on
-  // (loaded during the swap).
+  // The record: a pressed track, or the product in mid-screen, puts its record and sleeve on.
   document.querySelectorAll("[data-deck]").forEach((deck) => {
     const tracks = [...document.querySelectorAll("[data-track]")];
     const more = document.querySelector("[data-track-more]");
-    const record = deck.querySelector(".record");
-    const echoes = [...deck.querySelectorAll(".deck-echo img")];
-    const src = (name) => `/images/${name}.webp`;
+    const part = (name) => deck.querySelector(`[data-deck-${name}]`);
     let timer;
-    const load = (track) => [track.dataset.icon, ...track.dataset.echo.split(" ").map(src)].forEach((url) => (new Image().src = url));
+    const load = (track) => (new Image().src = track.dataset.icon);
     function play(track) {
       if (track.getAttribute("aria-current") === "true") return;
       load(track);
@@ -118,15 +115,17 @@
         else item.removeAttribute("aria-current");
       });
       more.href = track.getAttribute("href");
-      more.querySelector(".track-more-no").textContent = track.dataset.label.split(" · ").pop();
+      more.querySelector(".track-more-no").textContent = track.dataset.side;
       more.querySelector("[data-track-more-name]").textContent = track.dataset.track;
       clearTimeout(timer);
+      // The record slides back into the sleeve, then the next one comes out
       deck.classList.add("is-switching");
       timer = setTimeout(() => {
-        record.dataset.tone = track.dataset.tone;
-        record.querySelector("img").src = track.dataset.icon;
-        record.querySelector(".record-label span").textContent = track.dataset.label;
-        echoes.forEach((image, index) => { image.src = src(track.dataset.echo.split(" ")[index]); });
+        deck.dataset.tone = track.dataset.tone;
+        deck.querySelectorAll("[data-deck-icon]").forEach((image) => { image.src = track.dataset.icon; });
+        part("name").textContent = track.dataset.track;
+        part("side").textContent = track.dataset.side;
+        part("platforms").textContent = track.dataset.platforms;
         deck.classList.remove("is-switching");
       }, 450);
     }

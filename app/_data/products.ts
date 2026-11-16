@@ -42,8 +42,6 @@ export const ranpick = {
   schema: { type: "SoftwareApplication", category: "UtilitiesApplication", os: "Android, Web" },
   /** Width of the capture used in search results and link previews */
   still: 600,
-  /** The afterimage behind the record in the hero (decoration): public/images/<name>.webp, nearest first */
-  echo: ["ranpick-home-300", "ranpick-results-300", "ranpick-stats-300"],
   // 안드로이드 8.0.38 화면 8장(ranpick-aos docs/screenshots, 2026-11-15). 웹 폰 화면과 같은 구성
   shots: [
     { name: "ranpick-home", title: "로또·연금복권 홈", text: "회차 당첨 번호와 등수별 당첨금, 1등 판매점까지 한 장에.", alt: "랜픽 홈: 로또 6/45 1247회 당첨 번호와 등수별 당첨금" },
@@ -82,7 +80,6 @@ export const community = {
     { title: "안드로이드와 iOS가 같은 결과를", text: "저장한 페이지 3,326개를 두 앱(jsoup, SwiftSoup)이 같게 읽는지 확인하고, 다른 곳을 찾아 고쳐요." },
   ] satisfies Making[],
   still: 720,
-  echo: ["aioc-05-360", "aioc-02-360", "aioc-06-360"],
   schema: { type: "SoftwareApplication", category: "SocialNetworkingApplication", os: "Android, iOS" },
   // Google Play 등록 화면 중 6장과 저장한 글(aioc-08, aioc-aos store/ko), 위쪽 안드로이드 상태 줄은 잘라 냄
   shots: [
@@ -129,8 +126,6 @@ export const meokko = {
     { title: "느린 SQL은 재 보고 고쳐요", text: "서울 장소 목록이 132ms 걸렸어요. 별점과 이야기 수를 장소마다 미리 세고 글 본문까지 GROUP BY 하지 않게 고쳐 91ms 이하로 내렸어요." },
   ] satisfies Making[],
   schema: { type: "WebSite" },
-  // meokko.com 휴대폰 화면(2026-11-04), 그다음 서비스 웹 화면
-  echo: ["phone-meokko-360", "web-dev-800", "web-movie-800"],
   home: web.meokko,
   series: [
     {
