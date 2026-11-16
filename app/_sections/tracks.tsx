@@ -42,7 +42,7 @@ function Track({ product, number, headline, actions, reel, items, next, children
     <section id={product.id} className="track shell" data-tone={product.tone} aria-labelledby={`${product.id}-title`}>
       <div className="track-top">
         <div>
-          <h2 id={`${product.id}-title`} className="track-meta"><span lang="en">{side}</span> · {product.name} · <span lang="en">{product.platforms}</span></h2>
+          <h2 id={`${product.id}-title`} className="track-meta"><span lang="en">{side}</span>{product.name}<span lang="en">{product.platforms}</span></h2>
           <p className="headline">{headline}</p>
           <p className="lead">{product.lead}</p>
           <div className="actions">{actions}</div>

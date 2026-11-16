@@ -37,8 +37,11 @@ test("the hero tracklist names every product and links to it; the record is deco
   const links = within(tracks).filter((node) => node.tagName === "a");
   assert.deepEqual(links.map((node) => attr(node, "href")), products.map((id) => `#${id}`), "Without the script a track goes to its product");
   assert.equal(links.filter((node) => attr(node, "aria-current") === "true").length, 1, "Track A1 is playing");
-  for (const link of links) {
-    for (const name of attr(link, "data-echo").split(" ")) assert.match(name, /^[a-z]+-[a-z0-9-]+-\d+$/);
+  // What the script prints on the sleeve and the label when a track is put on
+  for (const [index, link] of links.entries()) {
+    assert.equal(attr(link, "data-side"), `A${index + 1}`);
+    assert.ok(attr(link, "data-track") && attr(link, "data-tone") && attr(link, "data-platforms"));
+    assert.match(attr(link, "data-icon"), /^\/images\/[a-z-]+\.(svg|webp)$/);
   }
   const deck = nodes.find((node) => attr(node, "data-deck") !== undefined);
   assert.equal(attr(deck, "aria-hidden"), "true");
@@ -199,18 +202,18 @@ test("pressing a track or scrolling to its product puts that product's record on
       ...extra,
     };
   };
-  const track = (href, name, tone, label, current) => {
+  const track = (href, name, tone, side, platforms, current) => {
     const link = node({ hash: href, attrs: { href, ...(current ? { "aria-current": "true" } : {}) } });
-    Object.assign(link.dataset, { track: name, tone, icon: `/images/${tone}.svg`, label, echo: `${tone}-1-360 ${tone}-2-360 ${tone}-3-360` });
+    Object.assign(link.dataset, { track: name, tone, icon: `/images/${tone}.svg`, side, platforms });
     return link;
   };
-  const tracks = [track("#ranpick", "랜픽", "ranpick", "ranpick · A1", true), track("#all-in-one-community", "올인원 커뮤니티", "community", "All-in-One Community · A2")];
+  const tracks = [track("#ranpick", "랜픽", "ranpick", "A1", "Web · Android", true), track("#all-in-one-community", "올인원 커뮤니티", "community", "A2", "Android · iOS")];
   const parts = { ".track-more-no": node(), "[data-track-more-name]": node() };
   const more = node({ querySelector: (selector) => parts[selector] });
-  const icon = node(), labelText = node();
-  const record = node({ querySelector: (selector) => (selector === "img" ? icon : labelText) });
-  const echoes = [node(), node(), node()];
-  const deck = node({ querySelector: () => record, querySelectorAll: () => echoes });
+  // The sleeve and the label: two icons, the name, the side and the platforms
+  const icons = [node(), node()];
+  const printed = { "[data-deck-name]": node(), "[data-deck-side]": node(), "[data-deck-platforms]": node() };
+  const deck = node({ querySelector: (selector) => printed[selector], querySelectorAll: () => icons });
   const replay = node();
   const timers = [];
   const sections = [{ id: "ranpick" }, { id: "all-in-one-community" }];
@@ -243,23 +246,25 @@ test("pressing a track or scrolling to its product puts that product's record on
   assert.ok(tracks[1].fire("click").defaultPrevented, "With the script a track plays instead of jumping");
   assert.equal(tracks[1].getAttribute("aria-current"), "true");
   assert.equal(tracks[0].getAttribute("aria-current"), undefined);
-  assert.ok(deck.classList.has("is-switching"), "The needle lifts and the record comes off");
+  assert.ok(deck.classList.has("is-switching"), "The record slides back into its sleeve");
   assert.equal(more.href, "#all-in-one-community");
+  assert.equal(parts[".track-more-no"].textContent, "A2");
   assert.equal(parts["[data-track-more-name]"].textContent, "올인원 커뮤니티");
   timers.pop()();
-  assert.ok(!deck.classList.has("is-switching"), "The new record goes on");
-  assert.equal(record.dataset.tone, "community");
-  assert.equal(icon.src, "/images/community.svg");
-  assert.equal(labelText.textContent, "All-in-One Community · A2");
-  assert.deepEqual(echoes.map((image) => image.src), ["/images/community-1-360.webp", "/images/community-2-360.webp", "/images/community-3-360.webp"]);
+  assert.ok(!deck.classList.has("is-switching"), "The new record comes out");
+  assert.equal(deck.dataset.tone, "community", "Sleeve and label take the product's colour");
+  assert.deepEqual(icons.map((image) => image.src), ["/images/community.svg", "/images/community.svg"]);
+  assert.equal(printed["[data-deck-name]"].textContent, "올인원 커뮤니티");
+  assert.equal(printed["[data-deck-side]"].textContent, "A2");
+  assert.equal(printed["[data-deck-platforms]"].textContent, "Android · iOS");
   replay.fire("click");
   timers.pop()();
   assert.equal(tracks[0].getAttribute("aria-current"), "true");
-  assert.equal(record.dataset.tone, "ranpick", "처음부터 다시 듣기 puts A1 back on");
+  assert.equal(deck.dataset.tone, "ranpick", "처음부터 다시 듣기 puts A1 back on");
   scrolled(sections[1]);
   timers.pop()();
   assert.equal(tracks[1].getAttribute("aria-current"), "true");
-  assert.equal(record.dataset.tone, "community", "Scrolling A2 to mid-screen puts its record on");
+  assert.equal(deck.dataset.tone, "community", "Scrolling A2 to mid-screen puts its record on");
   const pending = timers.length;
   scrolled(sections[1]);
   assert.equal(timers.length, pending, "The record already playing is not taken off again");

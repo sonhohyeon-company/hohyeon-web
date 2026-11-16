@@ -13,7 +13,6 @@
   --gutter: 40px;
   --masthead: 52px;
   --mono: ui-monospace, "SF Mono", Menlo, monospace;
-  --serif: "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, serif;
   --coral: #ff6b5e;
 }
 @media (prefers-color-scheme: dark) {
@@ -68,7 +67,8 @@ main:focus { outline: none; }
   color: var(--muted); font: 600 13px/1.4 var(--mono); letter-spacing: 0.16em; text-transform: uppercase;
 }
 .section-title { margin-top: 12px; font-size: clamp(30px, 3.4vw, 46px); font-weight: 800; letter-spacing: -0.05em; line-height: 1.12; }
-.notes-title { margin-bottom: 8px; font: italic 400 clamp(20px, 1.8vw, 24px)/1.2 var(--serif); }
+.notes-title { margin-bottom: 10px; color: var(--ink); font-size: 14px; font-weight: 700; letter-spacing: -0.01em; }
+.notes-title[lang] { font: 600 12px/1.4 var(--mono); letter-spacing: 0.18em; text-transform: uppercase; }
 @keyframes spin { to { rotate: 360deg; } }
 @keyframes eq { 0%, 100% { scale: 1 0.35; } 50% { scale: 1 1; } }
 .eq { display: inline-flex; align-items: flex-end; gap: 3px; height: 12px; }
@@ -116,7 +116,7 @@ main:focus { outline: none; }
 .home { overflow-x: clip; }
 
 /* Hero: the line, what he does and the tracklist, with room for the record on the right */
-:root:has(.home) { --deck: min(40vw, 500px, calc(100vh - var(--masthead) - 112px)); --dock: 0.22; }
+:root:has(.home) { --deck: min(43vw, 580px, calc((100vh - var(--masthead) - 112px) * 1.5)); --dock: 0.22; }
 .hero { display: grid; align-content: center; min-height: calc(100svh - var(--masthead)); padding-block: 40px 64px; }
 .hero-copy { max-width: calc(100% - var(--deck) - clamp(32px, 4.5vw, 72px)); }
 .now-playing { display: flex; align-items: center; gap: 12px; }
@@ -140,86 +140,72 @@ main:focus { outline: none; }
 .track-more-no { color: var(--coral); font: 600 12px/1 var(--mono); letter-spacing: 0.12em; }
 .track-more::after { content: "↓"; }
 
-/* The record. Without the script it sits beside the hero and scrolls away. With it (.is-live) it
-   is fixed: large at the top of the page, then docked small in the top right corner, still
-   turning, as soon as the page scrolls (.is-docked). Drawn in its own width (cqw). */
+/* The record: an album sleeve in the product's colour with its record half out and turning.
+   Without the script it sits beside the hero and scrolls away. With it (.is-live) it is fixed:
+   large at the top of the page, then the record alone docked small in the top right corner,
+   still turning, as soon as the page scrolls (.is-docked). Drawn in its own width (cqw). */
 .deck {
-  position: absolute; z-index: 20; top: calc(50vh - var(--deck) / 2 + var(--masthead) / 2); right: max(var(--gutter), calc((100% - var(--max)) / 2));
-  container-type: inline-size; width: var(--deck); aspect-ratio: 1; pointer-events: none; transform-origin: 100% 0;
+  position: absolute; z-index: 20; top: calc(50vh - var(--deck) * 0.32 + var(--masthead) / 2); right: max(var(--gutter), calc((100% - var(--max)) / 2));
+  container-type: inline-size; width: var(--deck); aspect-ratio: 100 / 64; pointer-events: none; transform-origin: 100% 0;
   transition: top 0.6s cubic-bezier(0.3, 0.7, 0.2, 1), right 0.6s cubic-bezier(0.3, 0.7, 0.2, 1), scale 0.6s cubic-bezier(0.3, 0.7, 0.2, 1);
 }
 .deck.is-live { position: fixed; }
-.deck.is-docked { top: calc(var(--masthead) + 12px); right: 14px; scale: var(--dock); }
-.deck.is-docked .deck-echo, .deck.is-docked .record-label span { opacity: 0; }
-/* Small, the record needs a pale rim and a bigger label to read against the dark stage */
-.deck.is-docked .record { box-shadow: 0 0 0 1.4cqw rgb(241 235 224 / 0.3), 0 4cqw 9cqw rgb(0 0 0 / 0.7); }
-.deck.is-docked .record-label { inset: 27%; }
-/* The afterimage: the product's screens swept back behind the record, fading like a memory */
-.deck-echo { position: absolute; inset: 0; transition: opacity 0.35s; }
-.deck-echo img {
-  position: absolute; left: 6cqw; top: 3cqw; width: 29cqw; height: auto; aspect-ratio: 360 / 700; object-fit: cover; object-position: left top;
-  border-radius: 3.6cqw; transform-origin: 80% 150%; box-shadow: 0 3cqw 6cqw rgb(0 0 0 / 0.5);
+.deck.is-docked { top: calc(var(--masthead) + 12px); right: 12px; scale: var(--dock); }
+/* The sleeve: flat colour, a soft light from the top left, the ring the record has worn into it */
+.sleeve {
+  position: absolute; z-index: 1; left: 0; top: 0; width: 64cqw; aspect-ratio: 1; display: grid; grid-template-rows: auto 1fr auto; padding: 4.6cqw;
+  border-radius: 1.2cqw; background-color: var(--tone); color: var(--tone-ink);
+  background-image:
+    radial-gradient(circle, transparent 0 43.6%, rgb(0 0 0 / 0.07) 44% 44.5%, transparent 45%),
+    linear-gradient(140deg, rgb(255 255 255 / 0.16), transparent 42%, rgb(0 0 0 / 0.24));
+  box-shadow: 0 3cqw 8cqw rgb(0 0 0 / 0.55), 1.6cqw 0 3cqw -1.2cqw rgb(0 0 0 / 0.7), inset 0 0 0 1px rgb(255 255 255 / 0.14);
+  transition: background-color 0.45s, opacity 0.4s, translate 0.6s cubic-bezier(0.3, 0.7, 0.2, 1);
 }
-.deck-echo img:nth-child(1) { rotate: -7deg; opacity: 0.6; filter: saturate(0.65) sepia(0.2); }
-.deck-echo img:nth-child(2) { rotate: -15deg; opacity: 0.26; filter: saturate(0.35) sepia(0.45) blur(1px); }
-.deck-echo img:nth-child(3) { rotate: -23deg; opacity: 0.1; filter: grayscale(1) sepia(0.5) blur(2.5px); }
-.record, .record-sheen { position: absolute; left: 14cqw; top: 12cqw; width: 80cqw; aspect-ratio: 1; border-radius: 50%; }
+.sleeve > * { transition: opacity 0.3s; }
+.sleeve-line { display: flex; justify-content: space-between; gap: 2cqw; opacity: 0.82; font: 600 max(1.9cqw, 7px)/1 var(--mono); letter-spacing: 0.14em; text-transform: uppercase; }
+.sleeve-title { align-self: end; display: grid; gap: 2.6cqw; padding-bottom: 4.4cqw; }
+.sleeve-title img { width: 10.5cqw; height: auto; border-radius: 22%; box-shadow: 0 0 0 1px rgb(255 255 255 / 0.12); }
+.sleeve-title b { font-size: 9.4cqw; font-weight: 800; letter-spacing: -0.055em; line-height: 1.04; }
+/* The record: fine grooves, three silent bands, a still double highlight while it turns */
+.record, .record-sheen { position: absolute; left: 42cqw; top: 3cqw; width: 58cqw; aspect-ratio: 1; border-radius: 50%; }
 .record {
-  animation: spin 8s linear infinite; transition: opacity 0.4s, scale 0.4s, translate 0.4s;
+  animation: spin 8s linear infinite; transition: opacity 0.4s, scale 0.4s, translate 0.45s cubic-bezier(0.3, 0.7, 0.2, 1);
   background:
-    radial-gradient(circle, transparent 0 53.6%, rgb(255 255 255 / 0.05) 53.6% 54.4%, transparent 54.4% 71%, rgb(255 255 255 / 0.05) 71% 71.8%, transparent 71.8% 97%, #070606 97%),
-    var(--grooves);
-  box-shadow: 0 4cqw 9cqw rgb(0 0 0 / 0.65), 0 0 0 1px rgb(255 255 255 / 0.04);
+    radial-gradient(circle, transparent 0 51.4%, rgb(255 255 255 / 0.08) 52% 52.5%, transparent 53.1% 68.4%, rgb(255 255 255 / 0.07) 69% 69.5%, transparent 70.1% 84.4%, rgb(255 255 255 / 0.07) 85% 85.5%, transparent 86.1% 97%, #070606 97.6%),
+    repeating-radial-gradient(circle, #141312 0 1.5px, #1d1b19 1.5px 3px);
+  box-shadow: 0 2.4cqw 7cqw rgb(0 0 0 / 0.6), inset 0 0 0 1px rgb(255 255 255 / 0.1);
 }
-/* A coral light riding one groove, trailing off */
-.record::before {
-  content: ""; position: absolute; inset: 0; border-radius: 50%;
-  background: conic-gradient(transparent 0 250deg, rgb(255 140 110 / 0.6) 359deg, transparent 360deg);
-  -webkit-mask: radial-gradient(circle, transparent 0 61%, #000 61.3% 62.2%, transparent 62.5%);
-  mask: radial-gradient(circle, transparent 0 61%, #000 61.3% 62.2%, transparent 62.5%);
-}
-.record::after { content: ""; position: absolute; inset: 48.6%; border-radius: 50%; background: var(--bg); }
+.record::after { content: ""; position: absolute; inset: 48.4%; border-radius: 50%; background: var(--bg); box-shadow: 0 0 0 0.3cqw rgb(0 0 0 / 0.35); }
 .record-label {
-  position: absolute; inset: 33.5%; display: grid; place-items: center; border-radius: 50%; transition: inset 0.6s;
-  background: var(--tone); color: var(--tone-ink); box-shadow: inset 0 0 0 0.5cqw rgb(0 0 0 / 0.16);
+  position: absolute; inset: 33%; display: grid; place-items: center; border-radius: 50%; transition: inset 0.6s, background-color 0.45s;
+  background-color: var(--tone); background-image: linear-gradient(140deg, rgb(255 255 255 / 0.16), transparent 50%, rgb(0 0 0 / 0.2));
+  box-shadow: inset 0 0 0 0.3cqw rgb(0 0 0 / 0.18), 0 0 0 0.5cqw rgb(0 0 0 / 0.55);
 }
-/* Icon centred halfway between the spindle hole (radius 1.4/33 of the label) and the label's edge:
-   (0.042 + 0.5) / 2 = 0.27 of the label = 90% of the icon's own 30% */
-.record-label img { width: 30%; height: auto; border-radius: 22%; translate: 0 -90%; }
-.record-label span { position: absolute; bottom: 17%; font: 700 1.4cqw/1 var(--mono); letter-spacing: 0.14em; text-transform: uppercase; }
-/* Light stays still while the record turns */
+.record-label::before { content: ""; position: absolute; inset: 9%; border-radius: 50%; border: 1px solid color-mix(in srgb, var(--tone-ink) 28%, transparent); }
+/* Icon centred halfway between the spindle hole and the label's edge */
+.record-label img { width: 28%; height: auto; border-radius: 22%; translate: 0 -96%; }
 .record-sheen {
-  pointer-events: none; mix-blend-mode: screen; transition: opacity 0.4s;
-  background: conic-gradient(from 210deg, transparent 0deg, rgb(255 240 220 / 0.13) 22deg, transparent 52deg, transparent 180deg, rgb(255 240 220 / 0.08) 202deg, transparent 232deg);
-  -webkit-mask: radial-gradient(circle, transparent 0 33%, #000 33.5%); mask: radial-gradient(circle, transparent 0 33%, #000 33.5%);
+  mix-blend-mode: screen; transition: opacity 0.4s;
+  background: conic-gradient(from 28deg, transparent 0deg, rgb(255 244 228 / 0.34) 26deg, transparent 58deg, transparent 180deg, rgb(255 244 228 / 0.2) 206deg, transparent 238deg);
+  -webkit-mask: radial-gradient(circle, transparent 0 33.6%, #000 34%); mask: radial-gradient(circle, transparent 0 33.6%, #000 34%);
 }
-.deck::after {
-  content: ""; position: absolute; left: 88cqw; top: 2cqw; width: 10cqw; height: 10cqw; border-radius: 50%;
-  background: radial-gradient(circle at 40% 35%, #ece7de, #7a766f 60%, #3a3835); box-shadow: 0 1.4cqw 3cqw rgb(0 0 0 / 0.6);
-}
-.tonearm {
-  position: absolute; left: 93cqw; top: 6.4cqw; width: 63cqw; height: 1.1cqw; border-radius: 1cqw; transform-origin: 0 50%; rotate: 106deg;
-  background: linear-gradient(#e2ddd4, #8f8a83); box-shadow: 0 1.2cqw 2cqw rgb(0 0 0 / 0.5);
-  transition: rotate 0.45s cubic-bezier(0.3, 0.7, 0.3, 1);
-}
-.tonearm::after {
-  content: ""; position: absolute; right: -3.4cqw; top: -2.1cqw; width: 6.4cqw; height: 5.2cqw; border-radius: 0.8cqw;
-  background: linear-gradient(#2a2826, #141312); box-shadow: inset 0 0 0 0.25cqw rgb(255 255 255 / 0.12);
-}
-.tonearm::before {
-  content: ""; position: absolute; right: -1cqw; top: 2.6cqw; width: 1cqw; height: 1cqw; border-radius: 50%;
-  background: var(--coral); box-shadow: 0 0 1.6cqw var(--coral);
-}
-/* Changing records: the needle swings off, the record and its afterimage go, the next comes on */
-.deck.is-switching .tonearm { rotate: 82deg; }
-.deck.is-switching .record { opacity: 0; scale: 0.94; translate: 5cqw 0; }
-.deck.is-switching .record-sheen, .deck.is-switching .deck-echo { opacity: 0; }
+/* Changing records: this one slides back into its sleeve, the next comes out */
+.deck.is-switching .record { translate: -22cqw 0; }
+.deck.is-switching .record-sheen, .deck.is-switching .sleeve > * { opacity: 0; }
+/* Docked: the record alone, with a pale rim and a bigger label to read against the dark stage */
+.deck.is-docked .sleeve { opacity: 0; translate: -10cqw 0; }
+.deck.is-docked .record { box-shadow: 0 0 0 1.1cqw rgb(241 235 224 / 0.32), 0 3cqw 7cqw rgb(0 0 0 / 0.7); }
+.deck.is-docked .record-label { inset: 27%; }
+.deck.is-docked.is-switching .record { translate: 0; opacity: 0; scale: 0.9; }
 
 /* A track of side A: what it is beside how it was made */
 .track { padding-top: clamp(72px, 8vw, 112px); }
 #ranpick, #all-in-one-community { content-visibility: auto; contain-intrinsic-size: auto 1500px; }
 .track-top { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 0.95fr); align-items: start; gap: 40px clamp(40px, 6vw, 88px); }
-.headline { margin-top: 10px; font-size: clamp(30px, 3.2vw, 44px); font-weight: 800; letter-spacing: -0.05em; line-height: 1.12; text-wrap: balance; }
+.track-meta { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 12px; color: var(--ink); font: 700 14px/1.4 var(--font-text), sans-serif; letter-spacing: -0.01em; text-transform: none; }
+.track-meta span { color: var(--muted); font: 600 12px/1.4 var(--mono); letter-spacing: 0.14em; text-transform: uppercase; }
+.track-meta span:first-child { color: var(--tone-mark); }
+.headline { margin-top: 12px; font-size: clamp(30px, 3.2vw, 44px); font-weight: 800; letter-spacing: -0.05em; line-height: 1.12; text-wrap: balance; }
 .lead { max-width: 33em; margin-top: 18px; color: var(--muted); font-size: 16.5px; line-height: 1.7; }
 .track .actions { margin-top: 24px; }
 
@@ -239,7 +225,7 @@ main:focus { outline: none; }
 .reel-item { flex: none; width: var(--item); margin-right: clamp(16px, 1.8vw, 24px); }
 .reel-item .shot { transition: translate 0.4s cubic-bezier(0.2, 0.8, 0.2, 1); }
 .reel-item .shot:hover, .reel-item .shot:focus-visible { translate: 0 -8px; }
-.reel-item img { border-radius: calc(var(--item) * 0.08); box-shadow: 0 22px 44px -18px rgb(0 0 0 / 0.8); }
+.reel-item img { border-radius: calc(var(--item) * 0.08); box-shadow: 0 0 0 1px rgb(241 235 224 / 0.1), 0 22px 44px -18px rgb(0 0 0 / 0.8); }
 .reel--web .reel-item img { border-radius: 12px; }
 
 /* Making of, tracklist and credits, like the back of a sleeve */
@@ -252,7 +238,7 @@ main:focus { outline: none; }
 .making p { margin-top: 3px; }
 .features .text-link { min-height: 0; margin-left: 4px; font-size: 14px; }
 .specs > div { display: grid; grid-template-columns: 6.5em minmax(0, 1fr); gap: 16px; padding: 11px 0; border-top: 1px solid var(--line); }
-.specs dt { padding-top: 2px; color: var(--muted); font: 600 12px/1.5 var(--mono); }
+.specs dt { padding-top: 1px; color: var(--muted); font-size: 13px; font-weight: 600; }
 .specs dd { color: #d9d2c5; font-size: 14.5px; line-height: 1.55; }
 .fineprint { margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--line); color: var(--muted); font-size: 13.5px; }
 .next {
@@ -381,10 +367,10 @@ main:focus { outline: none; }
 }
 @media (max-width: 900px) {
   /* One column: the record on top of the hero, then docked top right like everywhere else */
-  :root:has(.home) { --deck: min(100vw - var(--gutter) * 2, 400px, 44vh); --dock: 0.22; }
+  :root:has(.home) { --deck: min(100vw - var(--gutter) * 2, 440px, 60vh); --dock: 0.3; }
   .deck { top: calc(var(--masthead) + 12px); right: calc((100% - var(--deck)) / 2); }
-  .deck.is-docked { top: calc(var(--masthead) + 8px); right: 8px; }
-  .hero { min-height: 0; padding-block: calc(var(--deck) + 28px) 56px; }
+  .deck.is-docked { top: calc(var(--masthead) + 8px); right: 6px; }
+  .hero { min-height: 0; padding-block: calc(var(--deck) * 0.64 + 44px) 56px; }
   .hero-copy { max-width: none; }
   .reel { margin-inline: calc(var(--gutter) * -1); }
 }
@@ -412,7 +398,7 @@ main:focus { outline: none; }
 }
 @media (prefers-reduced-motion: reduce) {
   html { scroll-behavior: auto; }
-  .reel-item .shot, .deck, .deck-echo, .record, .record-sheen, .tonearm, .tracks a, .btn { transition: none; }
+  .reel-item .shot, .deck, .sleeve, .sleeve > *, .record, .record-label, .record-sheen, .tracks a, .btn { transition: none; }
   .reel-row, .record, .eq i, .hub:hover .hub-mark, .meokko-blank::before, .flip i { animation: none; }
 }
 @media (forced-colors: active) {

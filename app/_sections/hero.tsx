@@ -27,8 +27,8 @@ export function Hero() {
                 data-track={product.name}
                 data-tone={product.tone}
                 data-icon={product.icon}
-                data-label={`${product.nameEn} · ${side(index)}`}
-                data-echo={product.echo.join(" ")}
+                data-side={side(index)}
+                data-platforms={product.platforms}
                 aria-current={index === 0 || undefined}
               >
                 <span className="track-no" aria-hidden="true">{side(index)}</span>
@@ -46,28 +46,30 @@ export function Hero() {
   );
 }
 
-// The record: large beside the hero, then (public/gallery.js) it shrinks into the top right
-// corner as soon as the page scrolls and keeps turning there, changing to each product's record
-// as its track comes up. The afterimage of that product's screens shows only while it is large.
+// The record: an album sleeve in the product's colour with its record half out and turning.
+// Large beside the hero; with the script (public/gallery.js) it leaves the sleeve and docks small
+// in the top right corner as soon as the page scrolls, and changes to each product's record as
+// its track comes up. Decoration only.
 export function Deck() {
   const [first] = products;
   return (
-    <div className="deck" data-deck aria-hidden="true">
-      <span className="deck-echo">
-        {first.echo.map((name) => (
-          // eslint-disable-next-line @next/next/no-img-element -- decorative afterimage, swapped by the script
-          <img key={name} src={`/images/${name}.webp`} alt="" width={360} height={700} decoding="async" />
-        ))}
-      </span>
-      <span className="record" data-tone={first.tone}>
+    <div className="deck" data-deck data-tone={first.tone} aria-hidden="true">
+      <span className="record">
         <span className="record-label">
           {/* eslint-disable-next-line @next/next/no-img-element -- the icon printed on the label */}
-          <img src={first.icon} alt="" width={64} height={64} />
-          <span>{first.nameEn} · {side(0)}</span>
+          <img data-deck-icon src={first.icon} alt="" width={64} height={64} />
         </span>
       </span>
       <span className="record-sheen" />
-      <span className="tonearm" />
+      <span className="sleeve">
+        <span className="sleeve-line" lang="en"><span>hohyeon.dev</span><span>Side A</span></span>
+        <span className="sleeve-title">
+          {/* eslint-disable-next-line @next/next/no-img-element -- the icon printed on the sleeve */}
+          <img data-deck-icon src={first.icon} alt="" width={64} height={64} />
+          <b data-deck-name>{first.name}</b>
+        </span>
+        <span className="sleeve-line" lang="en"><span data-deck-side>{side(0)}</span><span data-deck-platforms>{first.platforms}</span></span>
+      </span>
     </div>
   );
 }
