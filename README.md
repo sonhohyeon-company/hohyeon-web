@@ -6,7 +6,7 @@
 
 턴테이블 한 장: 따뜻한 검정 무대에서 판이 돌고, A면은 만든 것, B면은 만든 사람. 디자인은 [DESIGN.md](DESIGN.md).
 
-첫 화면(Now playing: I build things., 누르면 판이 바뀌는 트랙 목록, 도는 판과 잔상, 작업 일지로 가는 REC 줄) → 제품 트랙 셋 A1–A3(흐르는 화면 한 줄, Tracklist, Credits, Next) → Side B(소개, 거쳐 온 곳 B1–B5) → Studio log(최근에 나간 버전, 잰 숫자, 변경 기록) → 연락(메일, 의뢰·채용 제안) → 판의 끝(이 페이지를 만든 방법 한 줄).
+첫 화면(Now playing: I build things., 하는 일·플랫폼·시작 연도, 누르면 판이 바뀌는 트랙 목록, 큰 판과 잔상) → 제품 트랙 셋 A1–A3(소개 옆에 Making of 셋, 흐르는 화면 한 줄, Tracklist, Credits, Next) → Side B(소개, 거쳐 온 곳 B1–B5) → 일하는 방식(네 가지와 Toolbox) → 연락(메일, 의뢰·채용 제안) → 판의 끝. 판은 스크롤하면 오른쪽 위로 작게 붙어 계속 돌고(데스크톱·모바일 같음), 내용은 전체 폭을 씁니다.
 
 - 랜픽: ranpick.com과 안드로이드 앱(옛 응답하라 로또, 홈에는 옛 이름을 쓰지 않음). 네이비·골드, 안드로이드 8.0.38 앱 화면 8장.
 - 올인원 커뮤니티: 안드로이드·iOS(2026-11-10 출시). 차콜·빨강, 스토어 화면 6장과 저장한 글 1장.
@@ -95,15 +95,15 @@ docker run --rm -p 8080:8080 hohyeon-static
 app/
   _data/site.ts          사이트·사람·경력·메일 주소 (제목, 설명, 키워드도 여기)
   _data/products.ts      제품마다 이름·주소·문구·화면·스펙·검색용 분류
-  _data/studio.ts        작업 일지: 최근 버전 수, 잰 숫자, 변경 기록(제품 저장소의 커밋·README에서만, 날짜 `asOf`와 함께 통째로 갱신)
+  _data/products.ts      (위와 같은 파일) 제품마다 Making of: 문제 하나와 푼 방법. 제품 저장소의 커밋·README·DESIGN에 적힌 것만
   _components/           여러 곳에서 쓰는 조각: media(사진·뷰어), brand(작은 판·머꼬 마크·스펙 표)
-  _sections/             홈의 장 하나에 파일 하나: masthead, hero(Now playing, 옆에 따라오는 판, REC 줄), tracks(제품 트랙 A1–A3), about(Side B), studio(작업 일지), contact(+footer, Now playing 막대)
+  _sections/             홈의 장 하나에 파일 하나: masthead, hero(Now playing, 판), tracks(제품 트랙 A1–A3), about(Side B, 일하는 방식), contact(+footer)
   _lib/                  structured-data(JSON-LD), brand-icon(파비콘)
   page.tsx               장을 순서대로 놓기만
   layout.tsx             <html>, 글꼴, 메타데이터
   robots.txt/route.ts · sitemap.ts · llms.txt/route.ts · opengraph-image.tsx   검색·AI·공유용 파일 (빌드 때 정적 파일로)
   legal/                 앱 약관·개인정보 처리방침 (/legal/<앱>/<문서>)
-public/gallery.js        프레임워크 없는 전체 화면 뷰어(되풀이 화면은 한 번만 셈), 판 갈기(트랙을 누르거나 제품이 화면 가운데 오면), Now playing 막대, 주소 복사
+public/gallery.js        프레임워크 없는 전체 화면 뷰어(되풀이 화면은 한 번만 셈), 판 갈기(트랙을 누르거나 제품이 화면 가운데 오면), 판을 오른쪽 위로 붙이기(스크롤하면), 주소 복사
 ```
 
 문구를 고칠 땐 `_data`만, 모양을 고칠 땐 해당 `_sections` 파일과 `globals.css`의 같은 이름 블록만 보면 됩니다.

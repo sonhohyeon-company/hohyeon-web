@@ -1,14 +1,4 @@
-import Image from "next/image";
 import type { Spec } from "../_data/products";
-
-/** A small record spinning with the product's icon on its label (colour from [data-tone]). Decoration. */
-export function Disc({ icon, tone }: { icon: string; tone: string }) {
-  return (
-    <span className="disc" data-tone={tone} aria-hidden="true">
-      <Image src={icon} alt="" width={40} height={40} unoptimized />
-    </span>
-  );
-}
 
 /** 머꼬's question mark (meokko-web packages/ui BrandSymbol) */
 export function MeokkoMark({ className }: { className?: string }) {

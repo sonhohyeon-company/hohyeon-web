@@ -28,22 +28,9 @@ export function Footer() {
       <div className="runout" aria-hidden="true" />
       <div className="footer-row shell">
         <p>© {new Date().getFullYear()} {person.name} · {site.name}</p>
-        <p className="colophon">이 페이지도 직접 만들었어요. Next.js로 만들어 정적 HTML로 내보내고, React 없이 JavaScript는 8KB 미만, 턴테이블은 CSS로 그려요.</p>
         {/* "#top" scrolls to the top of the document; the script also puts track A1 back on */}
         <a className="text-link" href="#top" data-replay>처음부터 다시 듣기</a>
       </div>
     </footer>
-  );
-}
-
-// A small now-playing bar while the record is out of view (shown by public/gallery.js, which
-// fills in the track of the section being read and how far down the page you are).
-export function Player() {
-  return (
-    <a className="player" href="#top" data-player hidden aria-label="맨 위, 도는 판으로">
-      <span className="player-disc" data-player-disc aria-hidden="true" />
-      <span className="player-text"><span lang="en">Now playing</span><b data-player-title>A1 랜픽</b></span>
-      <span className="player-bar" aria-hidden="true"><i data-player-bar /></span>
-    </a>
   );
 }

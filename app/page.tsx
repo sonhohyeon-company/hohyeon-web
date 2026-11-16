@@ -1,11 +1,10 @@
 import type { Viewport } from "next";
 import { Viewer } from "./_components/media";
 import { structuredDataJson } from "./_lib/structured-data";
-import { About } from "./_sections/about";
-import { Contact, Footer, Player } from "./_sections/contact";
+import { About, How } from "./_sections/about";
+import { Contact, Footer } from "./_sections/contact";
 import { Deck, Hero } from "./_sections/hero";
 import { Masthead } from "./_sections/masthead";
-import { Studio } from "./_sections/studio";
 import { Community, Meokko, Ranpick } from "./_sections/tracks";
 
 // The home page is one record on a fixed warm-dark stage (legal pages keep light/dark).
@@ -17,22 +16,18 @@ export default function Home() {
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: structuredDataJson() }} />
       <a className="skip-link" href="#main">본문으로 건너뛰기</a>
       <Masthead />
+      {/* Outside <main>: with the script it is fixed to the viewport and docks top right on scroll */}
+      <Deck />
       <main id="main" className="home" tabIndex={-1}>
-        <div className="side-a shell">
-          <Deck />
-          <div className="side-a-main">
-            <Hero />
-            <Ranpick />
-            <Community />
-            <Meokko />
-          </div>
-        </div>
+        <Hero />
+        <Ranpick />
+        <Community />
+        <Meokko />
         <About />
-        <Studio />
+        <How />
         <Contact />
       </main>
       <Footer />
-      <Player />
       <Viewer />
     </>
   );

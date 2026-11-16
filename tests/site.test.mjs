@@ -104,26 +104,22 @@ test("the initial HTML contains the identity, every product and navigation", () 
   assert.match(html, /<footer/);
 });
 
-test("the studio log shows recent work, newest first, and the hero links to it", async () => {
-  const studio = byId("studio");
-  assert.equal(studio?.tagName, "section");
-  assert.ok(byId(attr(studio, "aria-labelledby")), "The studio log has its own heading");
-  assert.ok(attr(studio, "data-now"), "The Now playing bar can name it");
-  const studioNodes = within(studio);
+test("each product says how it was made, and the page says how he works", async () => {
   const has = (name) => (node) => (attr(node, "class") || "").split(" ").includes(name);
-  assert.equal(studioNodes.filter((node) => node.tagName === "li" && has("takes")(node.parentNode)).length, 3);
-  assert.equal(studioNodes.filter((node) => node.tagName === "li" && has("session-notes")(node.parentNode)).length, 6);
-  const dates = studioNodes.filter((node) => node.tagName === "time").map((node) => attr(node, "datetime"));
-  assert.ok(dates.length >= 3 && dates.every((date) => /^\d{4}-\d{2}-\d{2}$/.test(date)));
-  assert.deepEqual(dates, [...dates].sort().reverse(), "The changelog runs newest first");
-  const rec = nodes.find(has("rec-line"));
-  assert.equal(attr(rec, "href"), "#studio");
-  const last = within(rec).find((node) => node.tagName === "time");
-  assert.equal(attr(last, "datetime"), dates[0], "The hero's last update is the newest changelog entry");
+  for (const id of products) {
+    const notes = within(byId(id)).filter((node) => node.tagName === "li" && has("making")(node.parentNode));
+    assert.equal(notes.length, 3, `${id}: three engineering notes`);
+  }
+  const how = byId("how");
+  assert.equal(how?.tagName, "section");
+  assert.ok(byId(attr(how, "aria-labelledby")), "How he works has its own heading");
+  assert.equal(within(how).filter((node) => node.tagName === "li" && has("principles")(node.parentNode)).length, 4);
   const nav = nodes.find((node) => attr(node, "class") === "masthead-nav");
-  assert.ok(within(nav).some((node) => node.tagName === "a" && attr(node, "href") === "#studio"));
+  assert.ok(within(nav).some((node) => node.tagName === "a" && attr(node, "href") === "#how"));
+  // 2026-11-16: 버전 개수와 변경 기록(Studio log)은 뺐다. 숫자는 문제를 푼 이야기 안에만
+  assert.ok(!html.includes("개 버전") && !byId("studio"), "No version counters");
   const llms = await (await fetch(`${base}/llms.txt`)).text();
-  assert.ok(llms.includes("## 작업 일지"), "AI answers see the same log");
+  assert.ok(llms.includes("## 일하는 방식") && llms.includes("만든 이야기"), "AI answers read the same notes");
 });
 
 test("lottery copy states the odds instead of promising wins", () => {
@@ -191,7 +187,10 @@ test("pressing a track or scrolling to its product puts that product's record on
     const classes = new Set();
     return {
       dataset: {}, textContent: "", src: "",
-      classList: { add: (name) => classes.add(name), remove: (name) => classes.delete(name), has: (name) => classes.has(name) },
+      classList: {
+        add: (name) => classes.add(name), remove: (name) => classes.delete(name), has: (name) => classes.has(name),
+        toggle: (name, on) => (on ? classes.add(name) : classes.delete(name)),
+      },
       setAttribute: (name, value) => attributes.set(name, value),
       getAttribute: (name) => attributes.get(name),
       removeAttribute: (name) => attributes.delete(name),
@@ -215,8 +214,10 @@ test("pressing a track or scrolling to its product puts that product's record on
   const replay = node();
   const timers = [];
   const sections = [{ id: "ranpick" }, { id: "all-in-one-community" }];
-  let scrolled;
-  runInNewContext(source, {
+  let scrolled, onScroll;
+  const page = {
+    scrollY: 0,
+    addEventListener: (name, callback) => { if (name === "scroll") onScroll = callback; },
     document: {
       querySelector: (selector) => (selector === "[data-track-more]" ? more : null),
       querySelectorAll: (selector) => ({ "[data-deck]": [deck], "[data-track]": tracks, "[data-replay]": [replay], ".track": sections })[selector] || [],
@@ -228,7 +229,17 @@ test("pressing a track or scrolling to its product puts that product's record on
     setTimeout: (callback) => timers.push(callback),
     clearTimeout() {},
     Image: function Image() {},
-  });
+  };
+  runInNewContext(source, page);
+  // With the script the record is fixed to the viewport: large at the top of the page, docked
+  // small in the top right corner once the page scrolls, large again back at the top
+  assert.ok(deck.classList.has("is-live") && !deck.classList.has("is-docked"), "Large at the top of the page");
+  page.scrollY = 300;
+  onScroll();
+  assert.ok(deck.classList.has("is-docked"), "Scrolling docks the record top right");
+  page.scrollY = 0;
+  onScroll();
+  assert.ok(!deck.classList.has("is-docked"), "Back at the top it is large again");
   assert.ok(tracks[1].fire("click").defaultPrevented, "With the script a track plays instead of jumping");
   assert.equal(tracks[1].getAttribute("aria-current"), "true");
   assert.equal(tracks[0].getAttribute("aria-current"), undefined);
@@ -248,7 +259,7 @@ test("pressing a track or scrolling to its product puts that product's record on
   scrolled(sections[1]);
   timers.pop()();
   assert.equal(tracks[1].getAttribute("aria-current"), "true");
-  assert.equal(record.dataset.tone, "community", "Scrolling A2 to mid-screen puts its record on beside it");
+  assert.equal(record.dataset.tone, "community", "Scrolling A2 to mid-screen puts its record on");
   const pending = timers.length;
   scrolled(sections[1]);
   assert.equal(timers.length, pending, "The record already playing is not taken off again");
