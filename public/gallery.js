@@ -144,35 +144,11 @@
       if (entry.isIntersecting && track) play(track);
     }), { rootMargin: "-50% 0px -50% 0px" });
     document.querySelectorAll(".track").forEach((section) => follow.observe(section));
-  });
-
-  // Now playing bar: hidden while the record or contact shows; names the mid-screen section.
-  document.querySelectorAll("[data-player]").forEach((player) => {
-    if (typeof IntersectionObserver !== "function") return;
-    const title = player.querySelector("[data-player-title]");
-    const disc = player.querySelector("[data-player-disc]");
-    const bar = player.querySelector("[data-player-bar]");
-    const seen = new Set();
-    player.hidden = false;
-    const ends = new IntersectionObserver((entries) => {
-      entries.forEach((entry) => (entry.isIntersecting ? seen.add(entry.target) : seen.delete(entry.target)));
-      player.classList.toggle("is-on", seen.size === 0);
-    });
-    ends.observe(document.querySelector("[data-deck]"));
-    ends.observe(document.querySelector("#contact"));
-    const sections = new IntersectionObserver((entries) => {
-      entries.forEach((entry) => {
-        if (!entry.isIntersecting) return;
-        title.textContent = entry.target.dataset.now;
-        disc.dataset.tone = entry.target.dataset.tone || "";
-      });
-    }, { rootMargin: "-50% 0px -50% 0px" });
-    document.querySelectorAll("[data-now]").forEach((section) => sections.observe(section));
-    const progress = () => {
-      const room = document.documentElement.scrollHeight - innerHeight;
-      bar.style.transform = `scaleX(${room > 0 ? Math.min(1, scrollY / room) : 0})`;
-    };
-    addEventListener("scroll", progress, { passive: true });
-    progress();
+    // The record is fixed to the viewport: large at the top of the page, docked small in the
+    // top right corner as soon as the page scrolls.
+    const dock = () => deck.classList.toggle("is-docked", scrollY > 40);
+    deck.classList.add("is-live");
+    addEventListener("scroll", dock, { passive: true });
+    dock();
   });
 })();

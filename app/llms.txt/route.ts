@@ -1,6 +1,5 @@
 import { products } from "../_data/products";
-import { career, mailto, person, site } from "../_data/site";
-import { shortDate, studio } from "../_data/studio";
+import { career, mailto, person, principles, site } from "../_data/site";
 
 export const dynamic = "force-static";
 
@@ -24,14 +23,12 @@ export function GET() {
       ...("appStoreUrl" in product ? [`App Store: ${product.appStoreUrl}`] : []),
       ...("series" in product ? product.series.map((space) => `- [${space.name}](https://${space.host}): ${space.detail}`) : []),
       ...product.specs.map(([label, value]) => `- ${label}: ${value}`),
+      ...product.making.map((note) => `- 만든 이야기 · ${note.title}: ${note.text}`),
       "",
     ]),
-    `## 작업 일지 (${studio.period}, ${studio.asOf} 기준)`,
+    "## 일하는 방식",
     "",
-    ...studio.takes.map((take) => `- ${take.name}: ${take.figure}${take.unit === "출시" ? " 출시" : take.unit} (${take.range})`),
-    ...studio.notes.map((note) => `- ${note.title}: ${note.figure}. ${note.text} (${note.tag})`),
-    "",
-    ...studio.changelog.map((entry) => `- ${shortDate(entry.date)} ${entry.name} ${entry.where}: ${entry.text}`),
+    ...principles.map((item) => `- ${item.title}: ${item.text}`),
     "",
     "## 기술",
     "",

@@ -11,7 +11,7 @@ export function Masthead() {
         <nav className="masthead-nav" aria-label="주요 메뉴">
           {products.map((product) => <a key={product.id} href={`#${product.id}`}>{product.name}</a>)}
           <a href="#about">소개</a>
-          <a href="#studio">작업 일지</a>
+          <a href="#how">일하는 방식</a>
         </nav>
         <a className="masthead-cta" href="#contact">일 맡기기</a>
       </div>

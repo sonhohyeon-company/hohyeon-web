@@ -1,6 +1,6 @@
 import Image from "next/image";
 import type { CSSProperties, ReactNode } from "react";
-import { Disc, MeokkoMark, Specs } from "../_components/brand";
+import { MeokkoMark, Specs } from "../_components/brand";
 import { kinds, Picture, ScreenLink } from "../_components/media";
 import { community, meokko, ranpick, type Product, type Screen } from "../_data/products";
 
@@ -30,25 +30,35 @@ function Reel({ title, screens, kind }: { title: string; screens: readonly Scree
   );
 }
 
-// One track of side A, like the mockup: a spinning label, the headline, the screens drifting
-// past, then the tracklist (what it does) and the credits (what it is built with), and the next track.
+// One track of side A: what it is beside how it was made (the engineering behind it), the
+// screens drifting past, then the tracklist (what it does) and the credits (what it is built
+// with), and the next track.
 function Track({ product, number, headline, actions, reel, items, next, children }: {
   product: Product; number: number; headline: ReactNode; actions: ReactNode; reel: ReactNode;
   items: readonly Item[]; next: { href: string; label: string }; children?: ReactNode;
 }) {
   const side = `A${number}`;
   return (
-    <section id={product.id} className="track" data-tone={product.tone} data-now={`${side} ${product.name}`} aria-labelledby={`${product.id}-title`}>
-      <div>
-        <div className="track-head">
-          <Disc icon={product.icon} tone={product.tone} />
-          <div>
-            <h2 id={`${product.id}-title`} className="track-meta"><span lang="en">{side}</span> · {product.name} · <span lang="en">{product.platforms}</span></h2>
-            <p className="headline">{headline}</p>
-          </div>
+    <section id={product.id} className="track shell" data-tone={product.tone} aria-labelledby={`${product.id}-title`}>
+      <div className="track-top">
+        <div>
+          <h2 id={`${product.id}-title`} className="track-meta"><span lang="en">{side}</span> · {product.name} · <span lang="en">{product.platforms}</span></h2>
+          <p className="headline">{headline}</p>
+          <p className="lead">{product.lead}</p>
+          <div className="actions">{actions}</div>
         </div>
-        <p className="lead">{product.lead}</p>
-        <div className="actions">{actions}</div>
+        <div>
+          <h3 className="notes-title" lang="en">Making of</h3>
+          <ol className="making">
+            {product.making.map((note, index) => (
+              <li key={note.title}>
+                <span className="feature-num" aria-hidden="true">{String(index + 1).padStart(2, "0")}</span>
+                <h4>{note.title}</h4>
+                <p>{note.text}</p>
+              </li>
+            ))}
+          </ol>
+        </div>
       </div>
       {reel}
       <div className="track-foot">
