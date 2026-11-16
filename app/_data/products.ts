@@ -104,8 +104,8 @@ export const meokko = {
   name: "머꼬",
   nameEn: "MEOKKO",
   url: "https://meokko.com",
-  icon: "/images/meokko-icon.svg",
-  summary: "개발 노트와 브라우저에서 바로 실행하는 강좌(개발 머꼬), 국내 여행지 지도(여행 머꼬), 박스오피스와 영화관 후기(영화 머꼬)",
+  icon: "/images/meokko-home-icon.svg",
+  summary: "개발 노트와 브라우저에서 바로 실행하는 강좌(개발 머꼬), 국내 여행지 지도(여행 머꼬), 박스오피스·역대 흥행작과 CGV·메가박스 좌석 명당(영화 머꼬)",
   platforms: "Web",
   /** The first line of the headline; the "이거 머꼬?" blank completes it */
   headline: "궁금하면 일단,",
@@ -127,14 +127,14 @@ export const meokko = {
     },
     {
       id: "movie", name: "영화 머꼬", host: "movie.meokko.com", screen: web.movie,
-      lead: "어제 극장에서 많이 본 영화부터 내 자리 시야까지.",
-      detail: "박스오피스와 지난 흥행작, 결말을 가린 후기, 영화관 좌석 시야와 굿즈 교환.",
+      lead: "어제 극장에서 많이 본 영화부터 내 자리가 명당인지까지.",
+      detail: "박스오피스와 2003년부터의 흥행작, 결말을 가린 후기, CGV·메가박스 상영관의 좌석 명당과 굿즈 교환.",
     },
   ],
   specs: [
-    ["구성", "한 저장소(Turborepo)에 서비스마다 앱 하나, 계정은 하나"],
-    ["웹", "Next.js App Router, TypeScript strict, Tailwind CSS v4"],
-    ["데이터", "MariaDB, Drizzle ORM 마이그레이션"],
+    ["구성", "한 저장소(Turborepo)에 서비스마다 앱 하나, 계정은 하나(Google·Kakao·Naver)"],
+    ["웹", "Next.js 16 App Router, TypeScript strict, Tailwind CSS v4"],
+    ["데이터", "MariaDB, Drizzle ORM. 영화는 KOBIS·KMDb, 여행은 TourAPI 데이터를 매일 받아 반영"],
     ["강좌 실행", "브라우저 안에서. 웹 예제는 격리된 iframe, Python·Java·SQL은 Worker에서 시간과 출력 제한을 두고"],
   ] satisfies Spec[],
 } as const;

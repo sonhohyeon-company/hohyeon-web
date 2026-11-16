@@ -17,7 +17,7 @@ export default async function OpenGraphImage() {
   const shelf = [
     { name: "랜픽", src: await dataUri("public/images/ranpick-icon.svg", "image/svg+xml"), bg: "#041e3f", ink: "#ffffff" },
     { name: "올인원 커뮤니티", src: await dataUri("app/community-icon.png", "image/png"), bg: "#1a1b1e", ink: "#ffffff" },
-    { name: "머꼬", src: await dataUri("public/images/meokko-icon.svg", "image/svg+xml"), bg: "#fbfaf5", ink: "#1b1a17" },
+    { name: "머꼬", src: await dataUri("public/images/meokko-home-icon.svg", "image/svg+xml"), bg: "#fbfaf5", ink: "#1b1a17" },
   ];
   return new ImageResponse(
     <div style={{

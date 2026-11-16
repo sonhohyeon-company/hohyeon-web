@@ -1,4 +1,3 @@
-import Image from "next/image";
 import type { ReactNode } from "react";
 import type { Screen } from "../_data/products";
 
@@ -19,22 +18,19 @@ export function Picture({ screen, kind, sizes, eager, copy }: { screen: Screen; 
     // eslint-disable-next-line @next/next/no-img-element -- a lighter repeat of an image already on the page
     return <img src={`/images/${screen.name}-${kind.widths[0]}.webp`} alt="" width={kind.width} height={kind.height} loading="lazy" decoding="async" />;
   }
+  // Every capture is already WebP, so a plain srcset says it all (no <picture>/<source> wrapper)
   return (
-    <picture>
-      <source
-        type="image/webp"
-        srcSet={kind.widths.map((w) => `/images/${screen.name}-${w}.webp ${w}w`).join(", ")}
-        sizes={sizes}
-      />
-      <Image
-        src={`/images/${screen.name}-${kind.widths[0]}.webp`}
-        alt={screen.alt}
-        width={kind.width}
-        height={kind.height}
-        loading={eager ? "eager" : "lazy"}
-        unoptimized
-      />
-    </picture>
+    // eslint-disable-next-line @next/next/no-img-element -- prebuilt WebP sizes, no runtime optimizer
+    <img
+      src={`/images/${screen.name}-${kind.widths[0]}.webp`}
+      srcSet={kind.widths.map((w) => `/images/${screen.name}-${w}.webp ${w}w`).join(", ")}
+      sizes={sizes}
+      alt={screen.alt}
+      width={kind.width}
+      height={kind.height}
+      loading={eager ? "eager" : "lazy"}
+      decoding="async"
+    />
   );
 }
 
