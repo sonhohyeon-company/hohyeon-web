@@ -35,11 +35,11 @@ test("the compiled design contract is the first body child", async () => {
 test("the hero tracklist names every product and links to it; the record is decoration", () => {
   const tracks = nodes.find((node) => (attr(node, "class") || "").split(" ").includes("tracks"));
   const links = within(tracks).filter((node) => node.tagName === "a");
-  assert.deepEqual(links.map((node) => attr(node, "href")), products.map((id) => `#${id}`), "Without the script a track goes to its product");
+  assert.deepEqual(links.map((node) => attr(node, "href")), [...products.map((id) => `#${id}`), "#about"], "Without the script a track goes to its product, and side B to the liner notes");
   assert.equal(links.filter((node) => attr(node, "aria-current") === "true").length, 1, "Track A1 is playing");
   // What the script prints on the sleeve and the label when a track is put on
   for (const [index, link] of links.entries()) {
-    assert.equal(attr(link, "data-side"), `A${index + 1}`);
+    assert.equal(attr(link, "data-side"), index < products.length ? `A${index + 1}` : "B");
     assert.ok(attr(link, "data-track") && attr(link, "data-tone") && attr(link, "data-platforms"));
     assert.match(attr(link, "data-icon"), /^\/images\/[a-z-]+\.(svg|webp)$/);
   }
@@ -207,7 +207,7 @@ test("pressing a track or scrolling to its product puts that product's record on
     Object.assign(link.dataset, { track: name, tone, icon: `/images/${tone}.svg`, side, platforms });
     return link;
   };
-  const tracks = [track("#ranpick", "랜픽", "ranpick", "A1", "Web · Android", true), track("#all-in-one-community", "올인원 커뮤니티", "community", "A2", "Android · iOS")];
+  const tracks = [track("#ranpick", "랜픽", "ranpick", "A1", "Web · Android", true), track("#all-in-one-community", "올인원 커뮤니티", "community", "A2", "Android · iOS"), track("#about", "손호현", "side-b", "B", "Liner notes")];
   const parts = { ".track-more-no": node(), "[data-track-more-name]": node() };
   const more = node({ querySelector: (selector) => parts[selector] });
   // The sleeve and the label: two icons, the name, the side and the platforms
@@ -223,14 +223,14 @@ test("pressing a track or scrolling to its product puts that product's record on
   const chip = node({ hidden: true, style: styled(), querySelector: (selector) => shown[selector] });
   const replay = node();
   const timers = [];
-  const sections = [{ id: "ranpick" }, { id: "all-in-one-community" }];
+  const sections = [{ id: "ranpick" }, { id: "all-in-one-community" }, { id: "about" }];
   let scrolled, onScroll;
   const page = {
     scrollY: 0,
     addEventListener: (name, callback) => { if (name === "scroll") onScroll = callback; },
     document: {
       querySelector: (selector) => ({ "[data-track-more]": more, "[data-now]": chip })[selector] || null,
-      querySelectorAll: (selector) => ({ "[data-deck]": [deck], "[data-track]": tracks, "[data-replay]": [replay], ".track": sections })[selector] || [],
+      querySelectorAll: (selector) => ({ "[data-deck]": [deck], "[data-track]": tracks, "[data-replay]": [replay], ".track,.about": sections })[selector] || [],
     },
     IntersectionObserver: function IntersectionObserver(callback) {
       scrolled = (target) => callback([{ isIntersecting: true, target }]);
@@ -293,6 +293,17 @@ test("pressing a track or scrolling to its product puts that product's record on
   const pending = timers.length;
   scrolled(sections[1]);
   assert.equal(timers.length, pending, "The record already playing is not taken off again");
+  // Side B: at the liner notes the record in the chip is the B record
+  scrolled(sections[2]);
+  timers.pop()();
+  assert.equal(deck.dataset.tone, "side-b", "Scrolling the liner notes to mid-screen puts the side B record on");
+  assert.equal(shown["[data-now-side]"].textContent, "B");
+  assert.match(css, /:root:has\(\.deck\[data-tone="side-b"\]\) \.sleeve-face::before \{ content: "Side B"; \}/, "Sleeve and hero say which side is on");
+  // The drifting rows must not stutter: sections are never skipped and re-rendered, the moving
+  // row is not masked, and a touch while scrolling does not pause it
+  assert.doesNotMatch(css, /content-visibility\s*:/, "A skipped section is rebuilt each time it comes back");
+  assert.doesNotMatch(css, /\.reel \{[^}]*mask-image/, "No mask over the moving row");
+  assert.match(css, /@media \(hover: hover\) \{\s*\.reel:hover \.reel-row \{ animation-play-state: paused; \}/, "Hover pauses the row for a mouse only");
 });
 
 test("gallery script opens each screen once in the viewer, repeats included", async () => {

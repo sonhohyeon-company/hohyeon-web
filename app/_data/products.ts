@@ -32,7 +32,7 @@ export const ranpick = {
   summary: "로또 6/45와 연금복권 720+의 당첨 번호, 역대 통계, 내 번호 당첨 확인, 조건을 골라 만드는 번호, 1등 판매점을 보여 주는 웹과 안드로이드 앱",
   platforms: "Web · Android",
   headline: ["지난 숫자들을", "한 장에 모았어요."],
-  lead: "로또 6/45와 연금복권 720+의 당첨 번호, 역대 통계, 1등 판매점을 웹과 안드로이드에서 봐요. 2016년부터 운영해 온 로또 앱을 처음부터 다시 만들었어요.",
+  lead: "로또 6/45와 연금복권 720+의 당첨 번호, 역대 통계, 1등 판매점을 웹과 안드로이드에서 봐요. 2016년부터 운영해 왔어요.",
   making: [
     { title: "세 플랫폼, 계산은 한 곳에서", text: "통계 지표 32종과 번호 만들기, 세금 계산은 웹 코드가 원본이에요. 안드로이드와 iOS는 같은 테스트 데이터를 돌려 결과가 웹과 같은지 확인해요." },
     { title: "느리면 재 보고 고쳐요", text: "많은 번호 목록에서 화면이 느렸어요. Galaxy S22 실기기에서 재 보니 한 프레임에 150ms. 프레임마다 15줄만 그리게 고쳐 22ms까지 내렸어요." },
@@ -92,7 +92,7 @@ export const community = {
     { name: "aioc-07", bar: "#17191a", dark: true, title: "내 눈에 맞게", text: "본문 글자 크기 네 단계와 화면 모드.", alt: "올인원 커뮤니티: 설정, 화면 모드와 본문 글자 크기" },
   ] satisfies Shot[],
   specs: [
-    ["플랫폼", "Android · iOS(iPhone·iPad, 2026.11.10 출시)"],
+    ["플랫폼", "Android · iOS"],
     ["Android", "Kotlin, Jetpack Compose, Jsoup, Room, Coil, Media3, Hilt"],
     ["iOS", "Swift 6, SwiftUI, SwiftData, SwiftSoup"],
     ["읽는 방식", "서버를 거치지 않고 기기에서 바로 페이지를 읽어요. 기본 목록은 robots.txt가 막지 않는 곳만, 확인 화면은 우회하지 않아요"],

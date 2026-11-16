@@ -12,7 +12,6 @@ export function About() {
           <p className="eyebrow" lang="en">Side B · Liner notes</p>
           <h2 id="about-title" className="section-title">{person.name}의 B면</h2>
           <p>{person.since}년부터 웹과 앱을 만들어 왔어요. 회사에서는 은행 태블릿 뱅킹, 자동차 금융 플랫폼, Microsoft 365 서비스를 만들었어요.</p>
-          <p>회사 밖에서는 제 서비스를 만들어요. 맡은 일이라서가 아니라, 만드는 일이 제일 재미있어서요. 2016년에 올린 로또 앱을 지금도 고치고 있어요.</p>
           <p>웹과 앱 말고도 임베디드와 이모티콘까지 손대요. 궁금한 게 생기면 일단 만들어 보는 편이에요.</p>
         </div>
         <div className="career" id="experience">
