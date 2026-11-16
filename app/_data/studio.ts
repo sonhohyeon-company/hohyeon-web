@@ -1,6 +1,6 @@
 // The studio log: what went out lately and what was measured. Every version, date and number here
-// is written in the product repositories' commits and READMEs (ranpick-web, ranpick-aos, aioc-aos,
-// aioc-ios), read 2026-11-16; nothing is estimated. Refresh the whole file together, `asOf` included.
+// is written in the product repositories' commits, READMEs and DESIGN notes (ranpick-web, ranpick-aos,
+// aioc-aos, aioc-ios, meokko-web), read 2026-11-16; nothing is estimated. Refresh the whole file together, `asOf` included.
 // Never name the individual communities that 올인원 커뮤니티 reads.
 
 export const studio = {
@@ -24,6 +24,10 @@ export const studio = {
       text: "저장한 페이지 3,326개를 안드로이드(jsoup)와 iOS(SwiftSoup)가 같게 읽는지 확인해요.",
     },
     {
+      figure: "1,853관", title: "실제 좌석 배치", tag: "영화 머꼬 · 11.15",
+      text: "CGV 1,151관과 메가박스 702관의 좌석을 자리마다 위치까지 저장해, 열마다 다른 좌석 수와 여러 통로를 그대로 그려요.",
+    },
+    {
       figure: "6차", title: "원본 사이트와 대조", tag: "올인원 커뮤니티 · 11.14",
       text: "앱이 읽은 목록·글·댓글을 원본 페이지와 대조해요. 3차는 24곳에서 게시판 30개, 게시판마다 글 20개.",
     },
@@ -31,12 +35,20 @@ export const studio = {
       figure: "32종", title: "통계 지표, 원본은 한 곳", tag: "랜픽 Web · Android · iOS",
       text: "계산은 웹 코드가 원본이고, 두 앱은 같은 테스트 데이터로 결과가 같은지 확인해요.",
     },
+    {
+      figure: "132 → 91ms", title: "서울 장소 목록 SQL", tag: "여행 머꼬 · 11.05",
+      text: "별점·이야기 수를 장소마다 미리 세어 두고, 글 본문까지 GROUP BY 하지 않게 했어요. 63ms까지도 나와요.",
+    },
   ],
   /** Newest first */
   changelog: [
     {
       date: "2026-11-15", tone: "ranpick", name: "랜픽", where: "Web · Android 8.0.38",
       text: "번호 만들기를 조건 → 결과 순서로 다시 만들었어요. 웹과 앱이 같은 순서예요.",
+    },
+    {
+      date: "2026-11-15", tone: "meokko", name: "영화 머꼬", where: "movie.meokko.com",
+      text: "좌석 시야를 계산하던 화면을 내리고, 자리마다 후기를 남기는 좌석 명당을 열었어요.",
     },
     {
       date: "2026-11-15", tone: "community", name: "올인원 커뮤니티", where: "Android 3.0.4.8 · iOS 1.0.2",

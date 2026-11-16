@@ -324,7 +324,7 @@ main:focus { outline: none; }
 .take-head span { font-size: 18px; font-weight: 700; letter-spacing: -0.02em; }
 .take-name { margin-top: 16px; color: var(--muted); font-size: 15px; }
 .take-range { color: var(--dim); font: 600 12.5px/1.7 var(--mono); letter-spacing: 0.04em; }
-.session-notes { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0 clamp(20px, 2.4vw, 36px); }
+.session-notes { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 32px clamp(20px, 2.4vw, 36px); }
 .session-notes li { padding-top: 20px; border-top: 1px solid var(--line); }
 .note-figure { display: block; font-size: clamp(30px, 3vw, 42px); font-weight: 800; letter-spacing: -0.045em; line-height: 1.1; white-space: nowrap; }
 .session-notes h4 { margin-top: 12px; font-size: 16.5px; font-weight: 700; letter-spacing: -0.025em; }

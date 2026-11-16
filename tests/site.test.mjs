@@ -112,7 +112,7 @@ test("the studio log shows recent work, newest first, and the hero links to it",
   const studioNodes = within(studio);
   const has = (name) => (node) => (attr(node, "class") || "").split(" ").includes(name);
   assert.equal(studioNodes.filter((node) => node.tagName === "li" && has("takes")(node.parentNode)).length, 3);
-  assert.equal(studioNodes.filter((node) => node.tagName === "li" && has("session-notes")(node.parentNode)).length, 4);
+  assert.equal(studioNodes.filter((node) => node.tagName === "li" && has("session-notes")(node.parentNode)).length, 6);
   const dates = studioNodes.filter((node) => node.tagName === "time").map((node) => attr(node, "datetime"));
   assert.ok(dates.length >= 3 && dates.every((date) => /^\d{4}-\d{2}-\d{2}$/.test(date)));
   assert.deepEqual(dates, [...dates].sort().reverse(), "The changelog runs newest first");
