@@ -213,7 +213,14 @@ test("pressing a track or scrolling to its product puts that product's record on
   // The sleeve and the label: two icons, the name, the side and the platforms
   const icons = [node(), node()];
   const printed = { "[data-deck-name]": node(), "[data-deck-side]": node(), "[data-deck-platforms]": node() };
-  const deck = node({ querySelector: (selector) => printed[selector], querySelectorAll: () => icons });
+  const styled = () => { const values = new Map(); return { values, setProperty: (name, value) => values.set(name, value) }; };
+  // The large deck is 500 × 320 at (700, 200); the chip's slot is 30 × 30 at (1100, 11)
+  const deck = node({
+    querySelector: (selector) => printed[selector], querySelectorAll: () => icons, style: styled(),
+    getBoundingClientRect: () => ({ left: 700, right: 1200, top: 200, width: 500, height: 320 }),
+  });
+  const shown = { "[data-now-side]": node(), "[data-now-name]": node(), "[data-now-slot]": node({ getBoundingClientRect: () => ({ left: 1100, top: 11, width: 30, height: 30 }) }) };
+  const chip = node({ hidden: true, style: styled(), querySelector: (selector) => shown[selector] });
   const replay = node();
   const timers = [];
   const sections = [{ id: "ranpick" }, { id: "all-in-one-community" }];
@@ -222,7 +229,7 @@ test("pressing a track or scrolling to its product puts that product's record on
     scrollY: 0,
     addEventListener: (name, callback) => { if (name === "scroll") onScroll = callback; },
     document: {
-      querySelector: (selector) => (selector === "[data-track-more]" ? more : null),
+      querySelector: (selector) => ({ "[data-track-more]": more, "[data-now]": chip })[selector] || null,
       querySelectorAll: (selector) => ({ "[data-deck]": [deck], "[data-track]": tracks, "[data-replay]": [replay], ".track": sections })[selector] || [],
     },
     IntersectionObserver: function IntersectionObserver(callback) {
@@ -234,15 +241,31 @@ test("pressing a track or scrolling to its product puts that product's record on
     Image: function Image() {},
   };
   runInNewContext(source, page);
-  // With the script the record is fixed to the viewport: large at the top of the page, docked
-  // small in the top right corner once the page scrolls, large again back at the top
+  // With the script the record is fixed to the viewport and follows the scroll: large at the top
+  // of the page, then smoothly (no jump) into the chip's slot in the masthead, and back
+  const flight = () => deck.style.values.get("--p");
   assert.ok(deck.classList.has("is-live") && !deck.classList.has("is-docked"), "Large at the top of the page");
+  assert.equal(chip.hidden, false, "The chip is there once the script runs");
+  assert.equal(flight(), 0);
+  assert.equal(deck.style.transition, "", "Measuring leaves the easing on");
+  const css = await readFile(new URL("../app/globals.css", import.meta.url), "utf8");
+  assert.match(css, /@property --p \{ syntax: "<number>"/, "The flight progress is a number the browser can ease");
+  assert.match(css, /\.deck\.is-live \{[^}]*transition: --p var\(--glide\)/, "The record eases after the scroll instead of stepping with it");
+  // In the slot the record (58% of the deck) is 30 px wide and centred on (1115, 26)
+  const s = deck.style.values.get("--s");
+  assert.ok(Math.abs(s * 0.58 * 500 - 30) < 1e-9);
+  assert.ok(Math.abs(1200 + parseFloat(deck.style.values.get("--dx")) - 0.29 * 500 * s - 1115) < 1e-9);
+  assert.ok(Math.abs(200 + parseFloat(deck.style.values.get("--dy")) + 0.32 * 500 * s - 26) < 1e-9);
+  page.scrollY = 112; // half of the range (70% of the deck's height)
+  onScroll();
+  assert.ok(Math.abs(flight() - 0.5) < 1e-9 && !deck.classList.has("is-docked"), "Half way there at half the distance");
+  assert.equal(chip.style.values.get("--p"), flight(), "The chip fades in with the same progress");
   page.scrollY = 300;
   onScroll();
-  assert.ok(deck.classList.has("is-docked"), "Scrolling docks the record top right");
+  assert.ok(flight() === 1 && deck.classList.has("is-docked") && chip.classList.has("is-on"), "Scrolled, the record sits in the chip");
   page.scrollY = 0;
   onScroll();
-  assert.ok(!deck.classList.has("is-docked"), "Back at the top it is large again");
+  assert.ok(flight() === 0 && !deck.classList.has("is-docked"), "Back at the top it is large again");
   assert.ok(tracks[1].fire("click").defaultPrevented, "With the script a track plays instead of jumping");
   assert.equal(tracks[1].getAttribute("aria-current"), "true");
   assert.equal(tracks[0].getAttribute("aria-current"), undefined);
@@ -257,6 +280,8 @@ test("pressing a track or scrolling to its product puts that product's record on
   assert.equal(printed["[data-deck-name]"].textContent, "올인원 커뮤니티");
   assert.equal(printed["[data-deck-side]"].textContent, "A2");
   assert.equal(printed["[data-deck-platforms]"].textContent, "Android · iOS");
+  assert.equal(shown["[data-now-side]"].textContent, "A2");
+  assert.equal(shown["[data-now-name]"].textContent, "올인원 커뮤니티", "The chip names the track being read");
   replay.fire("click");
   timers.pop()();
   assert.equal(tracks[0].getAttribute("aria-current"), "true");
