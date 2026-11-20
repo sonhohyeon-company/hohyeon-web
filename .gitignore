@@ -14,3 +14,7 @@ npm-debug.log*
 .env.*
 !.env.example
 !.env.setup.example
+
+# Plan workspaces (superpowers) and the 3D bundle built from scene/ (scripts/build-scene.mjs)
+/.superpowers
+/public/scene-3d.js

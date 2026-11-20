@@ -1,4 +1,4 @@
-// Enhancements for the static page; without them screens and tracks are plain links.
+// Enhancements for the static page; without them screens are plain links to the full image.
 (() => {
   const dialog = document.querySelector(".viewer");
   const canView = dialog && typeof dialog.showModal === "function";
@@ -99,82 +99,4 @@
       });
     });
   }
-
-  // The record: a pressed track, or its section in mid-screen, puts its record and sleeve on.
-  document.querySelectorAll("[data-deck]").forEach((deck) => {
-    const tracks = [...document.querySelectorAll("[data-track]")];
-    const more = document.querySelector("[data-track-more]");
-    const part = (name) => deck.querySelector(`[data-deck-${name}]`);
-    const chip = document.querySelector("[data-now]");
-    const now = (name) => chip.querySelector(`[data-now-${name}]`);
-    let timer;
-    const load = (track) => (new Image().src = track.dataset.icon);
-    function play(track) {
-      if (track.getAttribute("aria-current") === "true") return;
-      load(track);
-      tracks.forEach((item) => {
-        if (item === track) item.setAttribute("aria-current", "true");
-        else item.removeAttribute("aria-current");
-      });
-      more.href = track.getAttribute("href");
-      more.querySelector(".track-more-no").textContent = track.dataset.side;
-      more.querySelector("[data-track-more-name]").textContent = track.dataset.track;
-      clearTimeout(timer);
-      deck.classList.add("is-switching");
-      timer = setTimeout(() => {
-        deck.dataset.tone = track.dataset.tone;
-        deck.querySelectorAll("[data-deck-icon]").forEach((image) => { image.src = track.dataset.icon; });
-        part("name").textContent = track.dataset.track;
-        part("side").textContent = track.dataset.side;
-        part("platforms").textContent = track.dataset.platforms;
-        now("side").textContent = track.dataset.side;
-        now("name").textContent = track.dataset.track;
-        measure(); // a longer name moves the slot
-        deck.classList.remove("is-switching");
-      }, 450);
-    }
-    tracks.forEach((track) => {
-      track.addEventListener("click", (event) => {
-        if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
-        event.preventDefault();
-        play(track);
-      });
-      track.addEventListener("pointerenter", () => load(track), { once: true });
-    });
-    document.querySelectorAll("[data-replay]").forEach((link) => link.addEventListener("click", () => play(tracks[0])));
-    const follow = new IntersectionObserver((entries) => entries.forEach((entry) => {
-      const track = tracks.find((item) => item.hash === `#${entry.target.id}`);
-      if (entry.isIntersecting && track) play(track);
-    }), { rootMargin: "-50% 0px -50% 0px" });
-    document.querySelectorAll(".track,.about").forEach((section) => follow.observe(section));
-    // The record follows the scroll: large at the top, then into the "now" chip in the masthead.
-    let range = 1;
-    const dock = () => {
-      const t = Math.min(1, scrollY / range), p = t * t * (3 - 2 * t);
-      deck.style.setProperty("--p", p);
-      chip.style.setProperty("--p", p);
-      deck.classList.toggle("is-docked", t === 1);
-      chip.classList.toggle("is-on", t === 1);
-    };
-    // From the record's place in the deck (58% wide, centre 29% from the right, 32% down)
-    const measure = () => {
-      deck.style.transition = "none"; // measure at rest
-      deck.style.setProperty("--p", 0);
-      const from = deck.getBoundingClientRect(), to = now("slot").getBoundingClientRect();
-      const s = to.width / (0.58 * from.width);
-      range = from.height * 0.7;
-      deck.style.setProperty("--s", s);
-      deck.style.setProperty("--dx", `${to.left + to.width / 2 - from.right + 0.29 * from.width * s}px`);
-      deck.style.setProperty("--dy", `${to.top + to.height / 2 - from.top - 0.32 * from.width * s}px`);
-      dock();
-      deck.getBoundingClientRect();
-      deck.style.transition = "";
-    };
-    chip.hidden = false;
-    deck.classList.add("is-live");
-    addEventListener("scroll", dock, { passive: true });
-    addEventListener("resize", measure);
-    addEventListener("load", measure);
-    measure();
-  });
 })();

@@ -1,5 +1,5 @@
 import { products } from "../_data/products";
-import { career, mailto, person, principles, site } from "../_data/site";
+import { career, commissionMail, contact, hiringMail, person, principles, services, site } from "../_data/site";
 
 export const dynamic = "force-static";
 
@@ -30,6 +30,11 @@ export function GET() {
     "",
     ...principles.map((item) => `- ${item.title}: ${item.text}`),
     "",
+    "## 맡길 수 있는 일",
+    "",
+    ...services.items.map((item) => `- ${item.title}: ${item.text}`),
+    `- 의뢰 메일에 적어 주면 좋은 것: ${contact.questions.join(", ")}`,
+    "",
     "## 기술",
     "",
     person.skills.join(", "),
@@ -41,8 +46,8 @@ export function GET() {
     "## 연락",
     "",
     `- 메일: ${site.email} (외주·협업 의뢰, 채용 제안)`,
-    `- 프로젝트 의뢰: ${mailto("[의뢰] ")}`,
-    `- 채용 제안: ${mailto("[채용 제안] ")}`,
+    `- 프로젝트 의뢰: ${commissionMail}`,
+    `- 채용 제안: ${hiringMail}`,
     `- Instagram: ${site.instagram}`,
     `- 웹사이트: ${site.url}`,
     "",

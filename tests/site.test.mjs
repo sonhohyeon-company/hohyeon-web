@@ -24,6 +24,9 @@ const within = (root) => {
 };
 const byId = (id) => nodes.find((node) => attr(node, "id") === id);
 const products = ["ranpick", "all-in-one-community", "meokko"];
+// The address comes from app/_data/site.ts through the page's copy button, so it is written in one place
+const email = attr(nodes.find((node) => attr(node, "data-copy") !== undefined), "data-copy");
+assert.match(email, /^[^@\s]+@[^@\s]+\.[a-z]{2,}$/, "The contact address is a plain mail address");
 
 test("the compiled design contract is the first body child", async () => {
   const body = nodes.find((node) => node.tagName === "body");
@@ -32,22 +35,93 @@ test("the compiled design contract is the first body child", async () => {
   assert.equal(body.childNodes[0].data.trim(), `DESIGN_CONTRACT\n${contract}`);
 });
 
-test("the hero tracklist names every product and links to it; the record is decoration", () => {
-  const tracks = nodes.find((node) => (attr(node, "class") || "").split(" ").includes("tracks"));
-  const links = within(tracks).filter((node) => node.tagName === "a");
-  assert.deepEqual(links.map((node) => attr(node, "href")), [...products.map((id) => `#${id}`), "#about"], "Without the script a track goes to its product, and side B to the liner notes");
-  assert.equal(links.filter((node) => attr(node, "aria-current") === "true").length, 1, "Track A1 is playing");
-  // What the script prints on the sleeve and the label when a track is put on
-  for (const [index, link] of links.entries()) {
-    assert.equal(attr(link, "data-side"), index < products.length ? `A${index + 1}` : "B");
-    assert.ok(attr(link, "data-track") && attr(link, "data-tone") && attr(link, "data-platforms"));
-    assert.match(attr(link, "data-icon"), /^\/images\/[a-z-]+\.(svg|webp)$/);
+const hasClass = (name) => (node) => (attr(node, "class") || "").split(" ").includes(name);
+
+test("the first screen says who he is and offers both mails before anything else", () => {
+  const hero = nodes.find((node) => attr(node, "data-scene-stop") === "hero");
+  assert.equal(hero?.tagName, "section");
+  const text = within(hero).filter((node) => node.nodeName === "#text").map((node) => node.value).join("");
+  for (const words of ["손호현", "웹", "안드로이드", "iOS", "2015"]) assert.ok(text.includes(words), `Hero says ${words}`);
+  const hrefs = within(hero).filter((node) => node.tagName === "a").map((node) => attr(node, "href"));
+  assert.ok(hrefs.some((href) => href.includes(`subject=${encodeURIComponent("[의뢰] ")}`)), "Commission mail on the first screen");
+  assert.ok(hrefs.some((href) => href.includes(`subject=${encodeURIComponent("[채용 제안] ")}`)), "Hiring mail on the first screen");
+});
+
+test("no record metaphors are left on the page", () => {
+  for (const word of ["Side A", "Side B", "Liner notes", "Tracklist", "Credits", "Now playing", "듣기", "thanks for listening", "data-deck", "data-track"]) {
+    assert.ok(!html.includes(word), `Still says ${word}`);
   }
-  const deck = nodes.find((node) => attr(node, "data-deck") !== undefined);
-  assert.equal(attr(deck, "aria-hidden"), "true");
-  for (const image of within(deck).filter((node) => node.tagName === "img")) assert.equal(attr(image, "alt"), "");
-  const more = nodes.find((node) => attr(node, "data-track-more") !== undefined);
-  assert.equal(attr(more, "href"), "#ranpick");
+});
+
+test("clients see what they can commission, each with proof on this page", () => {
+  const work = byId("work");
+  assert.equal(work?.tagName, "section");
+  assert.ok(byId(attr(work, "aria-labelledby")));
+  const services = within(work).filter((node) => node.tagName === "li" && hasClass("services")(node.parentNode));
+  assert.equal(services.length, 4);
+  for (const service of services) {
+    const proof = within(service).find((node) => node.tagName === "a");
+    assert.ok(byId(attr(proof, "href").slice(1)), `${attr(proof, "href")} points at a section on this page`);
+  }
+  const nav = nodes.find((node) => attr(node, "class") === "masthead-nav");
+  assert.deepEqual(within(nav).filter((node) => node.tagName === "a").map((node) => attr(node, "href")), ["#projects", "#how", "#work", "#about"]);
+});
+
+test("the 3D scene is an enhancement over real captures, never the only picture", async () => {
+  const scene = nodes.find((node) => attr(node, "data-scene") !== undefined);
+  assert.equal(attr(scene, "aria-hidden"), "true");
+  assert.ok(!within(byId("main")).includes(scene), "The canvas host sits outside main");
+  for (const stop of ["hero", ...products, "contact"]) {
+    assert.ok(nodes.some((node) => attr(node, "data-scene-stop") === stop), `Scene stop ${stop}`);
+  }
+  // Every screen the scene puts on a device is a real capture that exists at both widths
+  for (const id of products) {
+    const screens = JSON.parse(attr(byId(id), "data-scene-screens"));
+    assert.ok(screens.length >= 3, id);
+    for (const { src, w } of screens) {
+      for (const width of w) assert.equal((await fetch(new URL(`${src}-${width}.webp`, base))).status, 200, `${src}-${width}`);
+    }
+  }
+  // Without WebGL, with reduced motion, or before the scene loads: real captures in the hero
+  const stack = nodes.find(hasClass("hero-stack"));
+  assert.equal(attr(stack, "aria-hidden"), "true");
+  const stills = within(stack).filter((node) => node.tagName === "img");
+  assert.equal(stills.length, 3);
+  for (const still of stills) assert.equal((await fetch(new URL(attr(still, "src"), base))).status, 200);
+});
+
+test("the scene loader only fetches 3D when the device can and the visitor wants motion", async () => {
+  const served = await fetch(`${base}/scene.js`);
+  assert.equal(served.status, 200);
+  const source = await served.text();
+  assert.ok(Buffer.byteLength(source) < 3000, "The loader stays tiny; three.js is in the lazy bundle");
+  const bundle = await fetch(`${base}/scene-3d.js`);
+  assert.equal(bundle.status, 200);
+  assert.match(bundle.headers.get("content-type"), /javascript/);
+  assert.ok((await bundle.arrayBuffer()).byteLength < 700000, "3D bundle budget");
+  const run = ({ reduced = false, saveData = false, webgl = true } = {}) => {
+    const appended = [];
+    const host = { dataset: {} };
+    runInNewContext(source, {
+      document: {
+        querySelector: (selector) => (selector === "[data-scene]" ? host : null),
+        createElement: (tag) => (tag === "canvas" ? { getContext: () => (webgl ? {} : null) } : { tag }),
+        head: { append: (node) => appended.push(node) },
+      },
+      matchMedia: (query) => ({ matches: query.includes("reduce") && reduced }),
+      navigator: { connection: { saveData } },
+      requestIdleCallback: (callback) => callback(),
+      addEventListener: (name, callback) => name === "load" && callback(),
+      setTimeout: (callback) => callback(),
+    });
+    return appended;
+  };
+  const [module] = run();
+  assert.equal(module.type, "module");
+  assert.equal(module.src, "/scene-3d.js");
+  assert.equal(run({ reduced: true }).length, 0, "Reduced motion keeps the still captures");
+  assert.equal(run({ saveData: true }).length, 0, "Data saver keeps the still captures");
+  assert.equal(run({ webgl: false }).length, 0, "No WebGL keeps the still captures");
 });
 
 test("each product is a section with its own heading and real destinations", () => {
@@ -82,10 +156,14 @@ test("Instagram identity is linked and the career timeline is visible", () => {
 
 test("contact offers a commission mail and a hiring mail", () => {
   const hrefs = within(byId("contact")).filter((node) => node.tagName === "a").map((node) => attr(node, "href"));
-  const mail = "mailto:sonhohyeon.company@gmail.com";
-  for (const subject of ["[의뢰] ", "[채용 제안] "]) {
-    assert.ok(hrefs.includes(`${mail}?subject=${encodeURIComponent(subject)}`), subject);
-  }
+  const mail = `mailto:${email}`;
+  assert.ok(hrefs.includes(`${mail}?subject=${encodeURIComponent("[채용 제안] ")}`), "Hiring mail");
+  // The commission mail arrives with the three questions that make a first reply useful
+  const commission = hrefs.find((href) => href.startsWith(`${mail}?subject=${encodeURIComponent("[의뢰] ")}&body=`));
+  assert.ok(commission, "Commission mail with a body");
+  const body = decodeURIComponent(commission.split("&body=")[1]);
+  for (const question of ["만들고 싶은 것", "원하는 일정", "참고할"]) assert.ok(body.includes(question), question);
+  assert.ok(body.includes("\n"), "Line breaks survive the encoding");
   assert.ok(hrefs.includes(mail));
   const cta = nodes.find((node) => attr(node, "class") === "masthead-cta");
   assert.equal(attr(cta, "href"), "#contact");
@@ -97,11 +175,12 @@ test("the initial HTML contains the identity, every product and navigation", () 
   for (const text of ["I build", "things.", "랜픽", "올인원 커뮤니티", "머꼬", "개발 머꼬", "여행 머꼬", "영화 머꼬", "거쳐 온 곳"]) {
     assert.ok(html.includes(text), `Missing server-rendered content: ${text}`);
   }
-  for (const id of ["main", "about", "contact"]) assert.ok(html.includes(`id="${id}"`));
+  for (const id of ["main", "projects", "about", "experience", "how", "work", "contact"]) assert.ok(html.includes(`id="${id}"`), id);
   // "#top" means the top of the document only while no element claims that id (an id on the
-  // sticky header made "처음부터 다시 듣기" do nothing: the header always counts as in view)
+  // sticky header made the back-to-top link do nothing: the header always counts as in view)
   assert.ok(!html.includes('id="top"'));
-  assert.ok(nodes.some((node) => node.tagName === "a" && attr(node, "href") === "#top" && attr(node, "data-replay") !== undefined));
+  const footer = nodes.find((node) => node.tagName === "footer");
+  assert.ok(within(footer).some((node) => node.tagName === "a" && attr(node, "href") === "#top"));
   assert.match(html, /<html lang="ko"/);
   assert.match(html, /<nav class="masthead-nav" aria-label="주요 메뉴"/);
   assert.match(html, /<footer/);
@@ -159,11 +238,10 @@ test("store screens and site screens are real local images that open full size",
 test("gallery enhancement waits for dev hydration and appears once in the static export", async () => {
   const layout = await readFile(new URL("../app/layout.tsx", import.meta.url), "utf8");
   assert.match(layout, /<Script\s+src="\/gallery\.js"\s+strategy="afterInteractive"/);
+  assert.match(layout, /<Script\s+src="\/scene\.js"\s+strategy="afterInteractive"/);
   const scripts = nodes.filter((node) => node.tagName === "script");
-  assert.equal(scripts.length, 2);
-  assert.equal(attr(scripts[0], "type"), "application/ld+json");
-  assert.equal(attr(scripts[1], "src"), "/gallery.js");
-  assert.notEqual(attr(scripts[1], "defer"), undefined);
+  assert.deepEqual(scripts.map((node) => attr(node, "type") || attr(node, "src")), ["application/ld+json", "/gallery.js", "/scene.js"]);
+  for (const script of scripts.slice(1)) assert.notEqual(attr(script, "defer"), undefined);
   assert.ok(!html.includes("self.__next_f"), "No framework hydration in production");
   // 2026-11-04 개편(제품 패널·화면 목록과 캡션·만드는 방식·이력·연락)으로 64 KB에서 80 KB로. 턴테이블 개편 뒤 약 67 KB, gzip 약 16 KB
   assert.ok(Buffer.byteLength(html) < 80000, "Homepage HTML including CSS exceeds its 80 KB budget");
@@ -182,123 +260,8 @@ test("each product's screens drift past in one row and are also described in tex
   assert.ok(!html.includes("rail-pan"), "Galleries never move with the page scroll");
 });
 
-test("pressing a track or scrolling to its product puts that product's record on; replay puts A1 back", async () => {
-  const source = await (await fetch(`${base}/gallery.js`)).text();
-  const node = (extra = {}) => {
-    const attributes = new Map(Object.entries(extra.attrs || {}));
-    const listeners = new Map();
-    const classes = new Set();
-    return {
-      dataset: {}, textContent: "", src: "",
-      classList: {
-        add: (name) => classes.add(name), remove: (name) => classes.delete(name), has: (name) => classes.has(name),
-        toggle: (name, on) => (on ? classes.add(name) : classes.delete(name)),
-      },
-      setAttribute: (name, value) => attributes.set(name, value),
-      getAttribute: (name) => attributes.get(name),
-      removeAttribute: (name) => attributes.delete(name),
-      addEventListener: (name, callback) => listeners.set(name, [...(listeners.get(name) || []), callback]),
-      fire(name) { const event = { defaultPrevented: false, preventDefault() { this.defaultPrevented = true; } }; for (const callback of listeners.get(name) || []) callback(event); return event; },
-      ...extra,
-    };
-  };
-  const track = (href, name, tone, side, platforms, current) => {
-    const link = node({ hash: href, attrs: { href, ...(current ? { "aria-current": "true" } : {}) } });
-    Object.assign(link.dataset, { track: name, tone, icon: `/images/${tone}.svg`, side, platforms });
-    return link;
-  };
-  const tracks = [track("#ranpick", "랜픽", "ranpick", "A1", "Web · Android", true), track("#all-in-one-community", "올인원 커뮤니티", "community", "A2", "Android · iOS"), track("#about", "손호현", "side-b", "B", "Liner notes")];
-  const parts = { ".track-more-no": node(), "[data-track-more-name]": node() };
-  const more = node({ querySelector: (selector) => parts[selector] });
-  // The sleeve and the label: two icons, the name, the side and the platforms
-  const icons = [node(), node()];
-  const printed = { "[data-deck-name]": node(), "[data-deck-side]": node(), "[data-deck-platforms]": node() };
-  const styled = () => { const values = new Map(); return { values, setProperty: (name, value) => values.set(name, value) }; };
-  // The large deck is 500 × 320 at (700, 200); the chip's slot is 30 × 30 at (1100, 11)
-  const deck = node({
-    querySelector: (selector) => printed[selector], querySelectorAll: () => icons, style: styled(),
-    getBoundingClientRect: () => ({ left: 700, right: 1200, top: 200, width: 500, height: 320 }),
-  });
-  const shown = { "[data-now-side]": node(), "[data-now-name]": node(), "[data-now-slot]": node({ getBoundingClientRect: () => ({ left: 1100, top: 11, width: 30, height: 30 }) }) };
-  const chip = node({ hidden: true, style: styled(), querySelector: (selector) => shown[selector] });
-  const replay = node();
-  const timers = [];
-  const sections = [{ id: "ranpick" }, { id: "all-in-one-community" }, { id: "about" }];
-  let scrolled, onScroll;
-  const page = {
-    scrollY: 0,
-    addEventListener: (name, callback) => { if (name === "scroll") onScroll = callback; },
-    document: {
-      querySelector: (selector) => ({ "[data-track-more]": more, "[data-now]": chip })[selector] || null,
-      querySelectorAll: (selector) => ({ "[data-deck]": [deck], "[data-track]": tracks, "[data-replay]": [replay], ".track,.about": sections })[selector] || [],
-    },
-    IntersectionObserver: function IntersectionObserver(callback) {
-      scrolled = (target) => callback([{ isIntersecting: true, target }]);
-      this.observe = () => {};
-    },
-    setTimeout: (callback) => timers.push(callback),
-    clearTimeout() {},
-    Image: function Image() {},
-  };
-  runInNewContext(source, page);
-  // With the script the record is fixed to the viewport and follows the scroll: large at the top
-  // of the page, then smoothly (no jump) into the chip's slot in the masthead, and back
-  const flight = () => deck.style.values.get("--p");
-  assert.ok(deck.classList.has("is-live") && !deck.classList.has("is-docked"), "Large at the top of the page");
-  assert.equal(chip.hidden, false, "The chip is there once the script runs");
-  assert.equal(flight(), 0);
-  assert.equal(deck.style.transition, "", "Measuring leaves the easing on");
+test("the drifting rows never stutter", async () => {
   const css = await readFile(new URL("../app/globals.css", import.meta.url), "utf8");
-  assert.match(css, /@property --p \{ syntax: "<number>"/, "The flight progress is a number the browser can ease");
-  assert.match(css, /\.deck\.is-live \{[^}]*transition: --p var\(--glide\)/, "The record eases after the scroll instead of stepping with it");
-  // In the slot the record (58% of the deck) is 30 px wide and centred on (1115, 26)
-  const s = deck.style.values.get("--s");
-  assert.ok(Math.abs(s * 0.58 * 500 - 30) < 1e-9);
-  assert.ok(Math.abs(1200 + parseFloat(deck.style.values.get("--dx")) - 0.29 * 500 * s - 1115) < 1e-9);
-  assert.ok(Math.abs(200 + parseFloat(deck.style.values.get("--dy")) + 0.32 * 500 * s - 26) < 1e-9);
-  page.scrollY = 112; // half of the range (70% of the deck's height)
-  onScroll();
-  assert.ok(Math.abs(flight() - 0.5) < 1e-9 && !deck.classList.has("is-docked"), "Half way there at half the distance");
-  assert.equal(chip.style.values.get("--p"), flight(), "The chip fades in with the same progress");
-  page.scrollY = 300;
-  onScroll();
-  assert.ok(flight() === 1 && deck.classList.has("is-docked") && chip.classList.has("is-on"), "Scrolled, the record sits in the chip");
-  page.scrollY = 0;
-  onScroll();
-  assert.ok(flight() === 0 && !deck.classList.has("is-docked"), "Back at the top it is large again");
-  assert.ok(tracks[1].fire("click").defaultPrevented, "With the script a track plays instead of jumping");
-  assert.equal(tracks[1].getAttribute("aria-current"), "true");
-  assert.equal(tracks[0].getAttribute("aria-current"), undefined);
-  assert.ok(deck.classList.has("is-switching"), "The record slides back into its sleeve");
-  assert.equal(more.href, "#all-in-one-community");
-  assert.equal(parts[".track-more-no"].textContent, "A2");
-  assert.equal(parts["[data-track-more-name]"].textContent, "올인원 커뮤니티");
-  timers.pop()();
-  assert.ok(!deck.classList.has("is-switching"), "The new record comes out");
-  assert.equal(deck.dataset.tone, "community", "Sleeve and label take the product's colour");
-  assert.deepEqual(icons.map((image) => image.src), ["/images/community.svg", "/images/community.svg"]);
-  assert.equal(printed["[data-deck-name]"].textContent, "올인원 커뮤니티");
-  assert.equal(printed["[data-deck-side]"].textContent, "A2");
-  assert.equal(printed["[data-deck-platforms]"].textContent, "Android · iOS");
-  assert.equal(shown["[data-now-side]"].textContent, "A2");
-  assert.equal(shown["[data-now-name]"].textContent, "올인원 커뮤니티", "The chip names the track being read");
-  replay.fire("click");
-  timers.pop()();
-  assert.equal(tracks[0].getAttribute("aria-current"), "true");
-  assert.equal(deck.dataset.tone, "ranpick", "처음부터 다시 듣기 puts A1 back on");
-  scrolled(sections[1]);
-  timers.pop()();
-  assert.equal(tracks[1].getAttribute("aria-current"), "true");
-  assert.equal(deck.dataset.tone, "community", "Scrolling A2 to mid-screen puts its record on");
-  const pending = timers.length;
-  scrolled(sections[1]);
-  assert.equal(timers.length, pending, "The record already playing is not taken off again");
-  // Side B: at the liner notes the record in the chip is the B record
-  scrolled(sections[2]);
-  timers.pop()();
-  assert.equal(deck.dataset.tone, "side-b", "Scrolling the liner notes to mid-screen puts the side B record on");
-  assert.equal(shown["[data-now-side]"].textContent, "B");
-  assert.match(css, /:root:has\(\.deck\[data-tone="side-b"\]\) \.sleeve-face::before \{ content: "Side B"; \}/, "Sleeve and hero say which side is on");
   // The drifting rows must not stutter: sections are never skipped and re-rendered, the moving
   // row is not masked, and a touch while scrolling does not pause it
   assert.doesNotMatch(css, /content-visibility\s*:/, "A skipped section is rebuilt each time it comes back");
@@ -371,10 +334,10 @@ test("gallery script opens each screen once in the viewer, repeats included", as
 test("contact offers to copy the address when there is no mail app", async () => {
   const source = await (await fetch(`${base}/gallery.js`)).text();
   const button = nodes.find((node) => attr(node, "data-copy") !== undefined);
-  assert.equal(attr(button, "data-copy"), "sonhohyeon.company@gmail.com");
+  assert.ok(within(byId("contact")).includes(button), "The copy button sits next to the address");
   assert.notEqual(attr(button, "hidden"), undefined, "Hidden until the script can copy");
   let copied, clicked;
-  const fake = { dataset: { copy: "sonhohyeon.company@gmail.com" }, textContent: "주소 복사", hidden: true, addEventListener: (_, callback) => { clicked = callback; } };
+  const fake = { dataset: { copy: email }, textContent: "주소 복사", hidden: true, addEventListener: (_, callback) => { clicked = callback; } };
   runInNewContext(source, {
     document: { querySelector: () => null, querySelectorAll: (selector) => (selector === "[data-copy]" ? [fake] : []) },
     navigator: { clipboard: { writeText: async (text) => { copied = text; } } },
@@ -382,7 +345,7 @@ test("contact offers to copy the address when there is no mail app", async () =>
   });
   assert.equal(fake.hidden, false);
   await clicked();
-  assert.equal(copied, "sonhohyeon.company@gmail.com");
+  assert.equal(copied, email);
   assert.equal(fake.textContent, "복사했어요");
 });
 
@@ -428,7 +391,7 @@ test("search engines and AI answers get one consistent profile", async () => {
   assert.match(llms.headers.get("content-type"), /text\/plain; charset=utf-8/i);
   const summary = await llms.text();
   assert.match(summary, /^# 손호현 \(Hohyeon Son\)/);
-  for (const text of ["랜픽", "올인원 커뮤니티", "머꼬", "https://ranpick.com", "sonhohyeon.company@gmail.com", "## 경력", "## 연락"]) {
+  for (const text of ["랜픽", "올인원 커뮤니티", "머꼬", "https://ranpick.com", email, "## 경력", "## 연락"]) {
     assert.ok(summary.includes(text), `llms.txt mentions ${text}`);
   }
   for (const name of ["더쿠", "뽐뿌", "개드립", "82쿡", "오늘의유머", "보배드림", "이토랜드"]) {

@@ -1,4 +1,4 @@
-// What Hohyeon has built and runs. The home page tracks, structured data and /llms.txt
+// What Hohyeon has built and runs. The home page, structured data and /llms.txt
 // all read from here. Where each image comes from, and when it was captured: public/images/SOURCES.md
 // Never name the individual communities that 올인원 커뮤니티 reads; say "커뮤니티들".
 
@@ -20,9 +20,15 @@ export type Spec = readonly [label: string, value: string];
  *  repositories' commits, READMEs and DESIGN notes state (read 2026-11-16); nothing estimated. */
 export type Making = { title: string; text: string };
 
+/** A screen put on a device in the 3D scene: public/images/<src>-<w>.webp (small for phones, large for desktops) */
+export type SceneScreen = { src: string; w: readonly [number, number]; h: number; device: "phone" | "browser" };
+/** h: the height of the small capture, so the box is reserved before it loads */
+const phone = (name: string, w: readonly [number, number], h: number): SceneScreen => ({ src: `/images/${name}`, w, h, device: "phone" });
+const browser = (name: string): SceneScreen => ({ src: `/images/${name}`, w: [800, 1600], h: 500, device: "browser" });
+
 export const ranpick = {
   id: "ranpick",
-  /** CSS colour family: [data-tone="<tone>"] (record label, track marks) */
+  /** CSS colour family: [data-tone="<tone>"] (marks, main button, the light behind its devices) */
   tone: "ranpick",
   name: "랜픽",
   nameEn: "ranpick",
@@ -31,8 +37,10 @@ export const ranpick = {
   icon: "/images/ranpick-icon.svg",
   summary: "로또 6/45와 연금복권 720+의 당첨 번호, 역대 통계, 내 번호 당첨 확인, 조건을 골라 만드는 번호, 1등 판매점을 보여 주는 웹과 안드로이드 앱",
   platforms: "Web · Android",
-  headline: ["지난 숫자들을", "한 장에 모았어요."],
-  lead: "로또 6/45와 연금복권 720+의 당첨 번호, 역대 통계, 1등 판매점을 웹과 안드로이드에서 봐요. 2016년부터 운영해 왔어요.",
+  headline: ["지난 회차는 한눈에,", "내 번호는 저절로."],
+  lead: "로또 6/45와 연금복권 720+의 당첨 번호, 역대 통계, 1등 판매점을 웹과 안드로이드에서 봐요. 2016년에 처음 올린 앱을 지금도 고치고 있어요.",
+  /** The devices in the 3D scene, front one first */
+  scene: [phone("ranpick-home", [300, 600], 615), phone("ranpick-stats", [300, 600], 615), phone("ranpick-stores", [300, 600], 615)],
   making: [
     { title: "세 플랫폼, 계산은 한 곳에서", text: "통계 지표 32종과 번호 만들기, 세금 계산은 웹 코드가 원본이에요. 안드로이드와 iOS는 같은 테스트 데이터를 돌려 결과가 웹과 같은지 확인해요." },
     { title: "느리면 재 보고 고쳐요", text: "많은 번호 목록에서 화면이 느렸어요. Galaxy S22 실기기에서 재 보니 한 프레임에 150ms. 프레임마다 15줄만 그리게 고쳐 22ms까지 내렸어요." },
@@ -72,7 +80,8 @@ export const community = {
   icon: "/images/community-icon.webp",
   summary: "여러 커뮤니티의 글과 댓글을 한 앱에서 읽는 커뮤니티 뷰어",
   platforms: "Android · iOS",
-  headline: ["여기저기 흩어진 커뮤니티들,", "한 앱에서."],
+  headline: ["흩어진 커뮤니티들을", "앱 하나로."],
+  scene: [phone("aioc-05", [360, 720], 620), phone("aioc-02", [360, 720], 620), phone("aioc-03", [360, 720], 620)],
   lead: "자주 가는 커뮤니티들의 글과 댓글을 읽기 편한 화면 하나로 모았어요. 가입 없이 바로 쓰고, 다른 곳도 주소만 넣으면 탭으로 붙어요. 앱으로 읽기 어려운 곳은 웹 화면 그대로 열어요.",
   making: [
     { title: "사이트마다 다른 HTML을 화면 하나로", text: "커뮤니티마다 HTML 구조가 같지 않아요. 서버 없이 기기에서 바로 읽어 같은 화면으로 보여 주고, 주소만 넣은 사이트에서도 게시판을 찾아내요." },
@@ -119,6 +128,7 @@ export const meokko = {
   platforms: "Web",
   /** The first line of the headline; the "이거 머꼬?" blank completes it */
   headline: "궁금하면 일단,",
+  scene: [browser("web-meokko"), browser("web-movie"), browser("web-travel"), phone("phone-meokko", [360, 720], 730)],
   lead: "막히면 묻고, 떠나기 전엔 찾아보고, 보고 나선 후기를 남기는 곳이에요. 개발·여행·영화가 서비스마다 따로 있고, 계정 하나로 다 써요.",
   making: [
     { title: "브라우저 안에서 실행하는 강좌", text: "강좌 예제는 서버 없이 브라우저에서 실행해요. 웹 예제는 격리된 iframe, Python·Java·SQL은 Worker에서 시간과 출력 제한을 두고요." },

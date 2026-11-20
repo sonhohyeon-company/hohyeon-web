@@ -82,6 +82,12 @@ for (const filename of files) {
     script.parentNode = body;
     body.childNodes.push(script);
   }
+  // The 3D loader is a tiny classic script; it fetches the three.js bundle only when it will be drawn.
+  if (collect(body, (node) => node.attrs?.some((attr) => attr.name === "data-scene")).length) {
+    const script = parseFragment('<script src="/scene.js" defer data-static-script="scene"></script>').childNodes[0];
+    script.parentNode = body;
+    body.childNodes.push(script);
+  }
   // A page with its own native script names it on an element (app/reports/allinone/page.tsx).
   for (const node of collect(body, (item) => item.attrs?.some((attr) => attr.name === "data-page-script"))) {
     const src = node.attrs.find((attr) => attr.name === "data-page-script").value;

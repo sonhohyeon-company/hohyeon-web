@@ -1,8 +1,9 @@
 import Image from "next/image";
 import type { CSSProperties, ReactNode } from "react";
 import { MeokkoMark, Specs } from "../_components/brand";
-import { kinds, Picture, ScreenLink } from "../_components/media";
+import { kinds, Picture, ScreenLink, Stack } from "../_components/media";
 import { community, meokko, ranpick, type Product, type Screen } from "../_data/products";
+import { projects } from "../_data/site";
 
 type Kind = (typeof kinds)[keyof typeof kinds];
 type Item = { title: string; text: string; link?: { href: string; label: string } };
@@ -30,66 +31,80 @@ function Reel({ title, screens, kind }: { title: string; screens: readonly Scree
   );
 }
 
-// One track of side A: what it is beside how it was made (the engineering behind it), the
-// screens drifting past, then the tracklist (what it does) and the credits (what it is built
-// with), and the next track.
-function Track({ product, number, headline, actions, reel, items, next, children }: {
-  product: Product; number: number; headline: ReactNode; actions: ReactNode; reel: ReactNode;
-  items: readonly Item[]; next: { href: string; label: string }; children?: ReactNode;
-}) {
-  const side = `A${number}`;
+export function Projects() {
   return (
-    <section id={product.id} className="track shell" data-tone={product.tone} aria-labelledby={`${product.id}-title`}>
-      <div className="track-top">
-        <div>
-          <h2 id={`${product.id}-title`} className="track-meta"><span lang="en">{side}</span>{product.name}<span lang="en">{product.platforms}</span></h2>
+    <section id="projects" className="projects shell" aria-labelledby="projects-title">
+      <h2 id="projects-title" className="section-title">{projects.title}</h2>
+      <p className="section-lead">{projects.lead}</p>
+    </section>
+  );
+}
+
+// One product: what it is and how it was made beside its devices (the 3D scene flies to them;
+// without it a still stack of the same captures), then every screen drifting past, what it
+// does, and what it is built with.
+function Product({ product, headline, actions, reel, items, children }: {
+  product: Product; headline: ReactNode; actions: ReactNode; reel: ReactNode; items: readonly Item[]; children?: ReactNode;
+}) {
+  return (
+    <section
+      id={product.id}
+      className="product"
+      data-tone={product.tone}
+      data-scene-screens={JSON.stringify(product.scene)}
+      aria-labelledby={`${product.id}-title`}
+    >
+      {/* The 3D view faces this product while its top is read, and pulls back over its screens and specs */}
+      <div className="product-top shell" data-scene-stop={product.id}>
+        <div className="product-copy">
+          <h2 id={`${product.id}-title`} className="product-name">
+            {/* eslint-disable-next-line @next/next/no-img-element -- the product's own icon */}
+            <img src={product.icon} alt="" width={36} height={36} />
+            {product.name}
+            <span className="product-on">{product.platforms.split(" · ").map((platform) => <span key={platform}>{platform}</span>)}</span>
+          </h2>
           <p className="headline">{headline}</p>
           <p className="lead">{product.lead}</p>
           <div className="actions">{actions}</div>
-        </div>
-        <div>
-          <h3 className="notes-title" lang="en">Making of</h3>
-          <ol className="making">
-            {product.making.map((note, index) => (
+          <h3 className="sub">어떻게 만들었나</h3>
+          <ul className="making">
+            {product.making.map((note) => (
               <li key={note.title}>
-                <span className="feature-num" aria-hidden="true">{String(index + 1).padStart(2, "0")}</span>
                 <h4>{note.title}</h4>
                 <p>{note.text}</p>
               </li>
             ))}
-          </ol>
+          </ul>
         </div>
+        <Stack className="product-stack" screens={product.scene} />
       </div>
       {reel}
-      <div className="track-foot">
+      <div className="product-foot shell" data-scene-stop="rest">
         <div>
-          <h3 className="notes-title" lang="en">Tracklist</h3>
-          <ol className="features">
-            {items.map((item, index) => (
+          <h3 className="sub">할 수 있는 것</h3>
+          <ul className="features">
+            {items.map((item) => (
               <li key={item.title}>
-                <span className="feature-num" aria-hidden="true">{String(index + 1).padStart(2, "0")}</span>
                 <h4>{item.title}</h4>
                 <p>{item.text}{item.link && <> <a className="text-link" href={item.link.href}>{item.link.label}</a></>}</p>
               </li>
             ))}
-          </ol>
+          </ul>
         </div>
         <div>
-          <h3 className="notes-title" lang="en">Credits</h3>
+          <h3 className="sub">만든 기술</h3>
           <Specs rows={product.specs} />
           {children}
         </div>
       </div>
-      <p className="next"><span lang="en">Next</span><a href={next.href}>{next.label}</a></p>
     </section>
   );
 }
 
 export function Ranpick() {
   return (
-    <Track
+    <Product
       product={ranpick}
-      number={1}
       headline={<>{ranpick.headline[0]}<br />{ranpick.headline[1]}</>}
       actions={<>
         <a className="btn btn--tone" href={ranpick.url}>ranpick.com 열기</a>
@@ -97,18 +112,16 @@ export function Ranpick() {
       </>}
       reel={<Reel title={ranpick.name} screens={ranpick.shots} kind={kinds.android} />}
       items={ranpick.shots}
-      next={{ href: `#${community.id}`, label: `A2 ${community.name}` }}
     >
       <p className="fineprint">{ranpick.note}</p>
-    </Track>
+    </Product>
   );
 }
 
 export function Community() {
   return (
-    <Track
+    <Product
       product={community}
-      number={2}
       headline={<>{community.headline[0]}<br />{community.headline[1]}</>}
       actions={<>
         <a className="btn btn--tone" href={community.url}>Google Play에서 받기</a>
@@ -116,16 +129,14 @@ export function Community() {
       </>}
       reel={<Reel title={community.name} screens={community.shots} kind={kinds.app} />}
       items={community.shots}
-      next={{ href: `#${meokko.id}`, label: `A3 ${meokko.name}` }}
     />
   );
 }
 
 export function Meokko() {
   return (
-    <Track
+    <Product
       product={meokko}
-      number={3}
       headline={<>
         {meokko.headline}<br />
         {/* meokko.com 첫 화면의 빈칸을 그림으로만: 힌트 "이거" 앞에서 커서가 깜빡임 (누를 수 없음) */}
@@ -142,7 +153,6 @@ export function Meokko() {
         text: space.lead,
         link: { href: `https://${space.host}`, label: space.host },
       }))}
-      next={{ href: "#about", label: "Side B 손호현" }}
     />
   );
 }

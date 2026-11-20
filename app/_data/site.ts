@@ -31,21 +31,68 @@ export const person = {
   ],
 } as const;
 
+/** The first screen: who he is, what he makes, and both mails (the h1 "I build things." is fixed) */
+export const hero = {
+  title: `${person.name}, 웹과 앱을 끝까지 만드는 개발자`,
+  lead: "기획하고, 화면을 그리고, 코드를 짜고, 배포하고, 운영까지 혼자 해요. 아래 세 서비스가 그렇게 만들어서 지금도 직접 돌리고 있는 것들이에요.",
+  facts: [
+    ["처음 만든 해", `${person.since}년`],
+    ["직접 운영하는 서비스", "3개"],
+    ["만드는 곳", "웹, 안드로이드, iOS"],
+  ],
+} as const;
+
+export const projects = {
+  title: "직접 만들고, 지금도 운영해요.",
+  lead: "세 서비스 모두 기획부터 운영까지 혼자 맡고 있어요. 화면을 누르면 크게 볼 수 있어요.",
+} as const;
+
 /** How he works, each with something that can be checked on this page or in the products */
 export const principles = [
-  { title: "끝까지 직접 만들어요", text: "기획, 디자인, 개발, 배포, 운영을 모두 직접 해요. 그래서 화면만이 아니라 돌아가는 서비스가 나와요." },
-  { title: "재 보고 고쳐요", text: "느리면 숫자부터 봐요. 실기기의 프레임 시간, 서버의 SQL 시간을 재고, 고치고 나서 다시 재요." },
-  { title: "출시하고 끝내지 않아요", text: "제보가 오면 그 주에 고쳐서 다시 올려요. 2016년에 올린 앱을 지금도 고치고 있어요." },
-  { title: "가볍게 만들어요", text: "이 페이지도 React로 만들지만 React는 내보내지 않아요. JavaScript는 8KB 미만, 턴테이블은 CSS로 그렸어요." },
+  { title: "끝까지 혼자 만들어요", text: "기획, 디자인, 개발, 배포, 운영을 한 사람이 해요. 그래서 시안이 아니라 실제로 돌아가는 서비스가 나와요." },
+  { title: "느리면 재고 나서 고쳐요", text: "감으로 고치지 않아요. 실기기의 프레임 시간과 서버의 SQL 시간을 재고, 고친 뒤에 다시 재요." },
+  { title: "올리고 나서가 시작이에요", text: "제보가 오면 그 주에 고쳐서 다시 올려요. 2016년에 처음 올린 앱을 지금도 고치고 있어요." },
+  { title: "가볍게 만들어요", text: "이 페이지도 React로 만들지만 React는 보내지 않아요. 글은 HTML로 바로 뜨고, 3D는 그 뒤에 따로 불러와요." },
 ] as const;
 
 /** What he builds with, by where it runs */
 export const toolbox = [
-  ["Web", "TypeScript, Next.js, React, Tailwind CSS"],
-  ["Android", "Kotlin, Jetpack Compose"],
+  ["웹", "TypeScript, Next.js, React, Tailwind CSS, Three.js"],
+  ["안드로이드", "Kotlin, Jetpack Compose"],
   ["iOS", "Swift, SwiftUI"],
-  ["서버·배포", "Node.js, MariaDB, Docker, nginx, GitHub Actions"],
+  ["서버와 배포", "Node.js, MariaDB, Docker, nginx, GitHub Actions"],
 ] as const;
+
+/** What a client can hand over. Each points at the part of this page that proves it. */
+export const services = {
+  title: "이런 일을 맡길 수 있어요.",
+  lead: "외주도 협업도 받아요. 위에서 본 서비스들이 각각의 증거예요.",
+  items: [
+    { title: "웹 서비스", text: "기획부터 화면, 서버, 배포까지 한 번에. Next.js와 TypeScript로 만들고, 직접 운영해 본 방식 그대로 넘겨요.", proof: { href: "#meokko", label: "머꼬를 이렇게 만들었어요" } },
+    { title: "안드로이드와 iOS 앱", text: "Kotlin과 Swift로 만드는 네이티브 앱이에요. 스토어 등록과 출시 뒤 업데이트까지 해요.", proof: { href: "#all-in-one-community", label: "올인원 커뮤니티 보기" } },
+    { title: "느린 화면과 쿼리 개선", text: "어디가 느린지 먼저 재고 고쳐요. 한 프레임에 150ms 걸리던 화면을 22ms로 줄인 적이 있어요.", proof: { href: "#ranpick", label: "랜픽에서 고친 이야기" } },
+    { title: "배포와 운영 자동화", text: "Docker, nginx, GitHub Actions로 main에 올리면 테스트부터 배포까지 저절로 되게 만들어요.", proof: { href: "#how", label: "이 페이지도 그렇게 올라가요" } },
+  ],
+} as const;
+
+export const about = {
+  title: `${person.since}년부터 만들어 왔어요.`,
+  paragraphs: [
+    "회사에서는 은행 태블릿 뱅킹, 자동차 금융 플랫폼, Microsoft 365 서비스를 만들었어요. 회사 밖에서는 위의 세 서비스를 직접 만들고 운영해요.",
+    "웹과 앱 말고도 임베디드와 이모티콘까지 손대요. 궁금한 게 생기면 일단 만들어 보는 편이에요.",
+  ],
+} as const;
+
+export const contact = {
+  title: ["만들고 싶은 게 있다면,", "메일 주세요."],
+  lead: "외주나 협업 의뢰도, 채용 제안도 반가워요. 메일은 제가 직접 읽고 답해요.",
+  /** The commission mail starts with these three questions; the page lists them too */
+  questions: ["만들고 싶은 것", "원하는 일정", "참고할 서비스나 자료"],
+} as const;
+
+export const footer = {
+  colophon: "이 페이지는 정적 HTML이에요. 3D는 Three.js로 그렸고, 기기 속 화면은 모두 실제 캡처예요.",
+} as const;
 
 export const career = [
   { period: "2025.09 - 현재", company: "클루커스", work: "Microsoft 365 서비스 개발·유지보수와 배치 개발" },
@@ -56,4 +103,10 @@ export const career = [
 ] as const;
 
 /** Prefilled subjects so commissions and offers are easy to tell apart in the inbox */
-export const mailto = (subject?: string) => `mailto:${site.email}${subject ? `?subject=${encodeURIComponent(subject)}` : ""}`;
+export const mailto = (subject?: string, body?: string) => {
+  const query = [subject && `subject=${encodeURIComponent(subject)}`, body && `body=${encodeURIComponent(body)}`].filter(Boolean).join("&");
+  return `mailto:${site.email}${query ? `?${query}` : ""}`;
+};
+
+export const commissionMail = mailto("[의뢰] ", contact.questions.map((question) => `${question}:\n`).join("\n"));
+export const hiringMail = mailto("[채용 제안] ");

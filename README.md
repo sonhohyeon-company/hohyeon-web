@@ -4,9 +4,9 @@
 
 ## 구성
 
-앨범 한 장: 따뜻한 검정 무대에서 재킷에서 나온 판이 돌고, A면은 만든 것, B면은 만든 사람. 디자인은 [DESIGN.md](DESIGN.md).
+밤의 작업실: 남색 어둠 속에 세 제품의 실제 화면이 켜진 휴대폰과 브라우저 창이 떠 있습니다(three.js). 디자인은 [DESIGN.md](DESIGN.md).
 
-첫 화면(Now playing: I build things., 하는 일·플랫폼·시작 연도, 누르면 판이 바뀌는 트랙 목록, 앨범 재킷과 반쯤 나와 도는 판) → 제품 트랙 셋 A1–A3(소개 옆에 Making of 셋, 흐르는 화면 한 줄, Tracklist, Credits, Next) → Side B(소개, 거쳐 온 곳 B1–B5, 판도 B면 판으로) → 일하는 방식(네 가지와 Toolbox) → 연락(메일, 의뢰·채용 제안) → 판의 끝. 판은 스크롤하면 오른쪽 위로 작게 붙어 계속 돌고(데스크톱·모바일 같음), 내용은 전체 폭을 씁니다.
+첫 화면(I build things., 이름과 하는 일, 의뢰·채용 메일 단추, 사실 셋, 오른쪽에 떠 있는 기기들) → 프로젝트(제품마다: 소개와 어떻게 만들었나 → 흐르는 화면 한 줄 → 할 수 있는 것·만든 기술) → 일하는 방식(네 가지와 쓰는 도구) → 맡길 수 있는 일(네 가지와 각각의 증거, 의뢰 메일에 적을 세 가지) → 경력(소개와 거쳐 온 곳) → 연락. 스크롤하면 기기들의 고리가 돌아 읽고 있는 제품이 카메라를 향하고, 화면 줄·기술·아래쪽 글을 읽는 동안에는 3D가 사라져 글 뒤에 아무것도 깔리지 않습니다. 휴대폰에서는 3D가 첫 화면 그림 안에만 있습니다.
 
 - 랜픽: ranpick.com과 안드로이드 앱(옛 응답하라 로또, 홈에는 옛 이름을 쓰지 않음). 네이비·골드, 안드로이드 8.0.38 앱 화면 8장.
 - 올인원 커뮤니티: 안드로이드·iOS(2026-11-10 출시). 차콜·빨강, 스토어 화면 6장과 저장한 글 1장.
@@ -96,14 +96,16 @@ app/
   _data/site.ts          사이트·사람·경력·메일 주소 (제목, 설명, 키워드도 여기)
   _data/products.ts      제품마다 이름·주소·문구·화면·스펙·검색용 분류
   _data/products.ts      (위와 같은 파일) 제품마다 Making of: 문제 하나와 푼 방법. 제품 저장소의 커밋·README·DESIGN에 적힌 것만
-  _components/           여러 곳에서 쓰는 조각: media(사진·뷰어), brand(작은 판·머꼬 마크·스펙 표)
-  _sections/             홈의 장 하나에 파일 하나: masthead, hero(Now playing, 판), tracks(제품 트랙 A1–A3), about(Side B, 일하는 방식), contact(+footer)
+  _components/           여러 곳에서 쓰는 조각: media(사진·뷰어·3D 없을 때의 정지 그림 Stack), brand(머꼬 마크·스펙 표)
+  _sections/             홈의 장 하나에 파일 하나: masthead, hero, tracks(프로젝트와 제품 셋), about(일하는 방식, 경력), work(맡길 수 있는 일), contact(+footer)
   _lib/                  structured-data(JSON-LD), brand-icon(파비콘)
   page.tsx               장을 순서대로 놓기만
   layout.tsx             <html>, 글꼴, 메타데이터
   robots.txt/route.ts · sitemap.ts · llms.txt/route.ts · opengraph-image.tsx   검색·AI·공유용 파일 (빌드 때 정적 파일로)
   legal/                 앱 약관·개인정보 처리방침 (/legal/<앱>/<문서>)
-public/gallery.js        프레임워크 없는 전체 화면 뷰어(되풀이 화면은 한 번만 셈), 판 갈기(트랙을 누르거나 제품이 화면 가운데 오면), 판을 스크롤에 맞춰 상단 바 칩으로 보내기, 주소 복사
+public/gallery.js        프레임워크 없는 전체 화면 뷰어(되풀이 화면은 한 번만 셈), 주소 복사
+public/scene.js          3D를 불러올지 정하는 작은 로더: WebGL이 있고, 동작 줄이기·데이터 절약이 아니면 scene-3d.js를 불러옴
+scene/main.js            3D 장면(기기·빛·카메라). scripts/build-scene.mjs가 three.js와 묶어 public/scene-3d.js로(빌드 때 생성, 커밋하지 않음)
 ```
 
 문구를 고칠 땐 `_data`만, 모양을 고칠 땐 해당 `_sections` 파일과 `globals.css`의 같은 이름 블록만 보면 됩니다.
