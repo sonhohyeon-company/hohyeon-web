@@ -69,7 +69,7 @@ function screenMaterial(src) {
     material.map = texture;
     material.needsUpdate = true;
     material.userData.ready = true;
-    loaded++;
+    if (++loaded === screens.length) run(); // nothing is drawn until every screen has arrived
   }, undefined, () => stop()); // a device without its screen is worse than the still captures
   screens.push(material);
   return material;
@@ -325,8 +325,8 @@ function frame(now) {
     canvas.style.setProperty("--dim", dim);
   }
   if (dim > 0) renderer.render(scene, camera);
-  // The still captures stay until every device has its real screen to show
-  if (!shown && dim > 0 && loaded === screens.length) {
+  // The still captures stay until the devices, every screen in place, have been drawn once
+  if (!shown && dim > 0) {
     shown = true;
     root.classList.add("has-scene");
   }
@@ -338,7 +338,7 @@ function frame(now) {
 }
 
 function run() {
-  const drawing = !stopped && !asleep && (heroInView || !small.matches) && !document.hidden;
+  const drawing = !stopped && !asleep && loaded === screens.length && (heroInView || !small.matches) && !document.hidden;
   renderer.setAnimationLoop(drawing ? frame : null);
   if (!drawing) previous = 0;
 }
@@ -364,8 +364,9 @@ small.addEventListener("change", () => { asleep = false; place(); run(); });
 // Reduced motion turned on while reading: back to the still captures
 const still = matchMedia("(prefers-reduced-motion: reduce)");
 still.addEventListener("change", () => { if (still.matches) stop(); });
+if (still.matches) stop(); // turned on while this bundle was downloading
 // Sections change height as images and the font arrive
-new ResizeObserver(measure).observe(document.body);
+new ResizeObserver(() => { measure(); wake(); }).observe(document.body);
 // On phones the canvas lives in the hero: stop drawing once it has scrolled away
 new IntersectionObserver(([entry]) => {
   heroInView = entry.isIntersecting;
