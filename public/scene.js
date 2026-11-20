@@ -6,10 +6,10 @@
   if (!host) return;
   if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
   if (typeof navigator !== "undefined" && navigator.connection && navigator.connection.saveData) return;
+  // three.js draws with WebGL 2 only; a WebGL-1-only browser keeps the stills instead of fetching a bundle it cannot run
   let gl = null;
   try {
-    const canvas = document.createElement("canvas");
-    gl = canvas.getContext("webgl2") || canvas.getContext("webgl");
+    gl = document.createElement("canvas").getContext("webgl2");
   } catch {
     gl = null;
   }

@@ -99,13 +99,13 @@ test("the scene loader only fetches 3D when the device can and the visitor wants
   assert.equal(bundle.status, 200);
   assert.match(bundle.headers.get("content-type"), /javascript/);
   assert.ok((await bundle.arrayBuffer()).byteLength < 700000, "3D bundle budget");
-  const run = ({ reduced = false, saveData = false, webgl = true } = {}) => {
+  const run = ({ reduced = false, saveData = false, webgl = ["webgl2", "webgl"] } = {}) => {
     const appended = [];
     const host = { dataset: {} };
     runInNewContext(source, {
       document: {
         querySelector: (selector) => (selector === "[data-scene]" ? host : null),
-        createElement: (tag) => (tag === "canvas" ? { getContext: () => (webgl ? {} : null) } : { tag }),
+        createElement: (tag) => (tag === "canvas" ? { getContext: (type) => (webgl.includes(type) ? {} : null) } : { tag }),
         head: { append: (node) => appended.push(node) },
       },
       matchMedia: (query) => ({ matches: query.includes("reduce") && reduced }),
@@ -121,7 +121,9 @@ test("the scene loader only fetches 3D when the device can and the visitor wants
   assert.equal(module.src, "/scene-3d.js");
   assert.equal(run({ reduced: true }).length, 0, "Reduced motion keeps the still captures");
   assert.equal(run({ saveData: true }).length, 0, "Data saver keeps the still captures");
-  assert.equal(run({ webgl: false }).length, 0, "No WebGL keeps the still captures");
+  assert.equal(run({ webgl: [] }).length, 0, "No WebGL keeps the still captures");
+  // three.js 0.187 draws with WebGL 2 only: a WebGL-1-only browser would download the bundle for nothing
+  assert.equal(run({ webgl: ["webgl"] }).length, 0, "WebGL 1 only keeps the still captures");
 });
 
 test("each product is a section with its own heading and real destinations", () => {

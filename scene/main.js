@@ -58,6 +58,7 @@ function glass(width, height, radius) {
 const shell = new MeshStandardMaterial({ color: "#2a3349", metalness: 0.45, roughness: 0.34 });
 const loader = new TextureLoader();
 const screens = []; // materials fading in as their captures arrive
+let loaded = 0;
 
 function screenMaterial(src) {
   const material = new MeshBasicMaterial({ color: "#000000", toneMapped: false });
@@ -68,7 +69,8 @@ function screenMaterial(src) {
     material.map = texture;
     material.needsUpdate = true;
     material.userData.ready = true;
-  });
+    loaded++;
+  }, undefined, () => stop()); // a device without its screen is worse than the still captures
   screens.push(material);
   return material;
 }
@@ -270,7 +272,7 @@ addEventListener("pointermove", (event) => {
   pointer.ty = event.clientY / innerHeight - 0.5;
 }, { passive: true });
 
-let view = null, opacity = -1, started = 0, previous = 0, heroInView = true, shown = false;
+let view = null, opacity = -1, started = 0, previous = 0, heroInView = true, shown = false, asleep = false, stopped = false;
 const dust = scene.getObjectByName("dust");
 
 function frame(now) {
@@ -322,22 +324,46 @@ function frame(now) {
     opacity = dim;
     canvas.style.setProperty("--dim", dim);
   }
-  if (dim > 0) renderer.render(scene, camera); // faded out: nothing to draw
-  if (!shown) {
+  if (dim > 0) renderer.render(scene, camera);
+  // The still captures stay until every device has its real screen to show
+  if (!shown && dim > 0 && loaded === screens.length) {
     shown = true;
     root.classList.add("has-scene");
+  }
+  // Faded out for long reading: stop the loop until the scroll needs the devices again
+  if (goal.dim === 0 && view.dim < 0.005) {
+    asleep = true;
+    run();
   }
 }
 
 function run() {
-  const drawing = (heroInView || !small.matches) && !document.hidden;
+  const drawing = !stopped && !asleep && (heroInView || !small.matches) && !document.hidden;
   renderer.setAnimationLoop(drawing ? frame : null);
   if (!drawing) previous = 0;
 }
 
+/** Give the page back to the still captures for good */
+function stop() {
+  stopped = true;
+  run();
+  root.classList.remove("has-scene");
+}
+
+function wake() {
+  if (asleep && target().dim > 0) {
+    asleep = false;
+    run();
+  }
+}
+
 place();
-addEventListener("resize", place);
-small.addEventListener("change", () => { place(); run(); });
+addEventListener("resize", () => { place(); wake(); });
+addEventListener("scroll", wake, { passive: true });
+small.addEventListener("change", () => { asleep = false; place(); run(); });
+// Reduced motion turned on while reading: back to the still captures
+const still = matchMedia("(prefers-reduced-motion: reduce)");
+still.addEventListener("change", () => { if (still.matches) stop(); });
 // Sections change height as images and the font arrive
 new ResizeObserver(measure).observe(document.body);
 // On phones the canvas lives in the hero: stop drawing once it has scrolled away
@@ -346,8 +372,5 @@ new IntersectionObserver(([entry]) => {
   run();
 }).observe(heroVisual);
 document.addEventListener("visibilitychange", run);
-canvas.addEventListener("webglcontextlost", () => {
-  renderer.setAnimationLoop(null);
-  root.classList.remove("has-scene");
-});
+canvas.addEventListener("webglcontextlost", stop);
 run();
