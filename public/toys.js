@@ -99,9 +99,10 @@ if (typeof document !== "undefined") {
 
   // ---------- 랜픽: an air-mixed lottery machine ----------
   // One canvas holds the drum, the suction tube from its top over to the side, and the rail below.
-  // A drawn ball is pulled up into the tube, rolls through it (its number turning) onto the rail and
-  // queues; once all six are out they swap into ascending order. Time only runs while the drum is on
-  // screen, so a draw started and scrolled away from waits for the visitor.
+  // While the drum is on screen the air keeps the balls circling (their numbers turning as they roll).
+  // A draw blows harder; the ball whose turn it is rides the swirl up and out through the hole at the
+  // top, rolls through the tube onto the rail and queues; once all six are out they swap into
+  // ascending order. Nothing moves off screen or for reduced motion.
   const lotto = document.querySelector('[data-toy="lotto"]');
   if (lotto) {
     const canvas = lotto.querySelector("canvas");
@@ -111,8 +112,8 @@ if (typeof document !== "undefined") {
     const TAU = Math.PI * 2;
     // Machine geometry in canvas pixels, set by fit(); the path is the tube's centre line, sampled
     let W = 0, H = 0, R = 0, r = 0, cx = 0, cy = 0, half = 0, path = [], railFrom = 0, slot = () => 0;
-    let balls = [], movers = [], rail = [], mixing = false, running = false, seen = false, visible = false;
-    let left = 0, clock = 0, draw = null, bubbles = [];
+    let balls = [], movers = [], rail = [], running = false, seen = false, visible = false;
+    let clock = 0, draw = null, bubbles = [], power = 0.6, seek = null, seekFrom = 0;
 
     const fit = () => {
       const before = R;
@@ -141,20 +142,27 @@ if (typeof document !== "undefined") {
       bubbles = Array.from({ length: 14 }, () => ({ x: (random() - 0.5) * R, y: R * random(), v: 0.6 + random() }));
     };
     const fill = (numbers) => {
-      for (const n of numbers) balls.push({ n, x: (random() - 0.5) * R, y: -R * 0.3 + (random() - 0.5) * R * 0.5, vx: 0, vy: 0 });
+      for (const n of numbers) balls.push({ n, x: (random() - 0.5) * R, y: -R * 0.3 + (random() - 0.5) * R * 0.5, vx: 0, vy: 0, a: random() * TAU });
     };
     const physics = (dt) => {
       const g = W * 2.4;
       for (const b of balls) {
         b.vy += g * dt;
-        if (mixing) {
-          // Air from the bottom of the drum, swirling
-          const lift = b.y > R * 0.1 ? 1 : 0.25;
-          b.vy -= g * 2.3 * lift * dt * (0.6 + random());
-          b.vx += (random() - 0.5) * W * 10 * dt - b.y * 0.6 * dt;
+        // The machine's air: a swirl around the drum and a jet from the bottom, so the balls circle
+        // (a gentle swirl so they circle, strong gusts so they tumble rather than ride the wall)
+        const reach = Math.hypot(b.x, b.y) || 1, swirl = W * 2.2 * power;
+        b.vx -= b.y / reach * swirl * dt; b.vy += b.x / reach * swirl * dt;
+        if (b.y > -R * 0.1) b.vy -= g * 2.4 * power * dt * (0.4 + 1.2 * random());
+        b.vx += (random() - 0.5) * W * 14 * power * dt;
+        b.vy += (random() - 0.5) * W * 8 * power * dt;
+        // The ball whose turn it is is drawn up toward the top, harder the longer it takes
+        if (b === seek) {
+          const hx = -b.x, hy = -(R - r) - b.y, hd = Math.hypot(hx, hy) || 1, pull = W * (3 + 30 * Math.min(1, (clock - seekFrom) / 2));
+          b.vx += hx / hd * pull * dt; b.vy += hy / hd * pull * dt;
         }
         b.vx *= 0.995; b.vy *= 0.995;
         b.x += b.vx * dt; b.y += b.vy * dt;
+        b.a += b.vx * dt / r; // it rolls, so its number turns
         const d = Math.hypot(b.x, b.y), max = R - r;
         if (d > max) {
           const nx = b.x / d, ny = b.y / d, along = b.vx * nx + b.vy * ny;
@@ -183,22 +191,28 @@ if (typeof document !== "undefined") {
     // The draw, advanced by the clock: capture a ball every 1.15 s, move each along the tube, sort
     const advance = () => {
       if (!draw) return;
-      const t = clock - draw.start;
-      if (draw.next < 6 && t > 1.4 + draw.next * 1.15) {
-        const n = draw.order[draw.next];
-        const b = balls.find((ball) => ball.n === n);
-        balls = balls.filter((ball) => ball !== b);
-        movers.push({ n, from: [cx + b.x, cy + b.y], born: clock, k: draw.next });
-        if (++draw.next === 6) { mixing = false; left = 2.5; }
+      // The next ball rides the swirl until it reaches the hole, then leaves the drum
+      if (draw.next < 6) {
+        if (!seek && clock >= draw.seekAt) { seek = balls.find((ball) => ball.n === draw.order[draw.next]); seekFrom = clock; }
+        // It leaves when it swings past the hole at the top; if the crowd keeps it from getting
+        // there, the suction takes it straight out over the others
+        const passing = seek && Math.abs(seek.x) < r * 2 && seek.y < -(R - r * 3);
+        if (seek && (passing || clock - seekFrom > 0.9)) {
+          balls = balls.filter((ball) => ball !== seek);
+          movers.push({ n: seek.n, from: [cx + seek.x, cy + seek.y], born: clock, k: draw.next, a: seek.a, rise: passing ? 0.12 : 0.35 });
+          seek = null;
+          draw.seekAt = clock + 0.55;
+          if (++draw.next === 6) power = 0.6;
+        }
       }
       for (const m of movers) {
-        const to = slot(m.k), age = clock - m.born, rise = 0.35, travel = 0.9 + to / path.length * 0.6;
+        const to = slot(m.k), age = clock - m.born, rise = m.rise, travel = 0.9 + to / path.length * 0.6;
         if (age < rise) {
           const k = (age / rise) ** 2;
-          m.x = m.from[0] + (path[0][0] - m.from[0]) * k; m.y = m.from[1] + (path[0][1] - m.from[1]) * k; m.spin = 0;
+          m.x = m.from[0] + (path[0][0] - m.from[0]) * k; m.y = m.from[1] + (path[0][1] - m.from[1]) * k; m.spin = m.a;
         } else {
           const k = Math.min(1, (age - rise) / travel), i = to * ease(k);
-          [m.x, m.y] = at(i); m.spin = i * 1.5 / r;
+          [m.x, m.y] = at(i); m.spin = m.a + i * 1.5 / r;
           if (k === 1) { m.done = true; rail.push({ n: m.n, k: m.k, spin: m.spin }); }
         }
       }
@@ -254,13 +268,15 @@ if (typeof document !== "undefined") {
       // The drum: glass, air bubbles while mixing, the balls, then its rim and a glint
       context.save();
       context.beginPath(); context.arc(cx, cy, R, 0, TAU); context.fillStyle = "rgba(255,255,255,0.05)"; context.fill(); context.clip();
-      if (mixing) {
+      if (!still()) {
         context.fillStyle = "rgba(255,255,255,0.16)";
         for (const bubble of bubbles) { context.beginPath(); context.arc(cx + bubble.x, cy + bubble.y, r * 0.22, 0, TAU); context.fill(); }
       }
-      for (const b of balls) ballAt(cx + b.x, cy + b.y, b.n, 0);
+      for (const b of balls) ballAt(cx + b.x, cy + b.y, b.n, b.a);
       context.restore();
-      context.beginPath(); context.arc(cx, cy, R, 0, TAU); context.lineWidth = 3; context.strokeStyle = "rgba(245,195,68,0.8)"; context.stroke();
+      // The rim, open at the top where the tube takes the balls out
+      const gap = Math.asin(Math.min(1, half / R));
+      context.beginPath(); context.arc(cx, cy, R, -Math.PI / 2 + gap, Math.PI * 1.5 - gap); context.lineWidth = 3; context.strokeStyle = "rgba(245,195,68,0.8)"; context.stroke();
       context.beginPath(); context.arc(cx, cy, R * 0.88, Math.PI * 1.1, Math.PI * 1.45); context.lineWidth = 4; context.strokeStyle = "rgba(255,255,255,0.18)"; context.stroke();
       // Balls in the tube and on the rail, inside the glass
       for (const m of movers) ballAt(m.x, m.y, m.n, m.spin);
@@ -278,26 +294,25 @@ if (typeof document !== "undefined") {
         last = now;
         clock += dt;
         physics(dt / 2); physics(dt / 2);
-        if (mixing) for (const bubble of bubbles) { bubble.y -= bubble.v * R * 1.6 * dt; if (bubble.y < -R) { bubble.y = R; bubble.x = (random() - 0.5) * R; } }
+        for (const bubble of bubbles) { bubble.y -= bubble.v * R * 1.6 * power * dt; if (bubble.y < -R) { bubble.y = R; bubble.x = (random() - 0.5) * R; } }
         advance();
         paint();
-        if (!mixing && !draw) left -= dt;
-        if (visible && !still() && (mixing || draw || left > 0)) requestAnimationFrame(tick);
+        // The machine runs while it is on screen; off screen it waits, mid-draw included
+        if (visible && !still()) requestAnimationFrame(tick);
         else {
           running = false;
           // Reduced motion turned on while it ran: a draw shows its result at once, the heap rests
-          if (still()) { if (draw) skip(); left = 0; settle(); }
+          if (still()) { if (draw) skip(); settle(); }
         }
       };
       requestAnimationFrame(tick);
     };
     const resume = () => {
-      if (running || !visible || !(mixing || draw || left > 0)) return;
+      if (running || !visible) return;
       // Reduced motion turned on meanwhile: everything comes to rest, a draw shows its result
-      if (still()) { if (draw) skip(); left = 0; settle(); return; }
+      if (still()) { if (draw) skip(); settle(); return; }
       loop();
     };
-    const wake = () => { left = 2.5; resume(); };
     // Rest the balls in a packed heap at the bottom of the drum at once (no simulation to wait for)
     const settle = () => {
       const spots = [], step = 2 * r + 0.5, rise = step * 0.87;
@@ -313,7 +328,7 @@ if (typeof document !== "undefined") {
     const skip = () => {
       const numbers = draw ? draw.order.slice() : [];
       balls = balls.filter((b) => !numbers.includes(b.n));
-      movers = []; mixing = false;
+      movers = []; seek = null; power = 0.6;
       rail = numbers.sort((a, b) => a - b).map((n, k) => ({ n, k, spin: 0 }));
       finish();
     };
@@ -324,10 +339,10 @@ if (typeof document !== "undefined") {
       fill(rail.map((b) => b.n));
       rail = []; movers = [];
       tray.textContent = "";
-      draw = { order: drawNumbers(random).sort(() => random() - 0.5), start: clock, next: 0 };
+      draw = { order: drawNumbers(random).sort(() => random() - 0.5), next: 0, seekAt: clock + 1 };
       if (still()) { skip(); settle(); return; }
-      mixing = true;
-      wake();
+      power = 1; // blow harder for the draw
+      resume();
     });
     const start = () => {
       lotto.classList.add("is-live"); // shown first, so fit() can measure it
@@ -347,7 +362,7 @@ if (typeof document !== "undefined") {
       start();
       // With motion the balls tumble in and settle; without it they rest at once
       if (still()) settle();
-      else { balls.forEach((b) => { b.vy = -W * (0.5 + random()); b.vx = (random() - 0.5) * W; }); wake(); }
+      else { balls.forEach((b) => { b.vy = -W * (0.5 + random()); b.vx = (random() - 0.5) * W; }); resume(); }
     }, { rootMargin: "200px" }).observe(lotto);
     // fit() scales the drum's balls; rail spots and the tube are measured again
     addEventListener("resize", () => { if (seen && canvas.clientWidth !== W) { fit(); paint(); } });
