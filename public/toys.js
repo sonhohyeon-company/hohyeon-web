@@ -108,7 +108,7 @@ if (typeof document !== "undefined") {
     const TAU = Math.PI * 2;
     let W = 0, H = 0, R = 0, r = 0, cx = 0, cy = 0, half = 0, path = [], railFrom = 0, slot = () => 0;
     let balls = [], movers = [], rail = [], running = false, seen = false, visible = false;
-    let clock = 0, draw = null, bubbles = [], power = 0, seek = null, seekFrom = 0, calmAt = 0, stopBy = Infinity;
+    let clock = 0, draw = null, bubbles = [], power = 0, seek = null, seekFrom = 0, calmAt = 0, stopBy = Infinity, rested = false;
 
     const fit = () => {
       const before = R;
@@ -187,7 +187,7 @@ if (typeof document !== "undefined") {
       if (!draw) return;
       if (draw.next < 6) {
         if (!seek && clock >= draw.seekAt) { seek = balls.find((ball) => ball.n === draw.order[draw.next]); seekFrom = clock; }
-        // Out when it passes the hole; if the crowd blocks it, suction takes it straight out
+        // Out as it passes the hole; if blocked, suction pulls it out
         const passing = seek && Math.abs(seek.x) < r * 2 && seek.y < -(R - r * 3);
         if (seek && (passing || clock - seekFrom > 0.9)) {
           balls = balls.filter((ball) => ball !== seek);
@@ -229,7 +229,7 @@ if (typeof document !== "undefined") {
       const numbers = rail.map((b) => b.n).sort((a, b) => a - b);
       draw = null;
       tray.textContent = `뽑은 번호 ${numbers.join(", ")}`;
-      power = 0.6; calmAt = clock + 3; stopBy = Infinity; // keep turning a moment, then settle
+      power = 0.6; calmAt = performance.now() + 3000; stopBy = Infinity; // turn a moment, then settle
       button.disabled = false;
       button.textContent = "다시 뽑기";
     };
@@ -283,22 +283,22 @@ if (typeof document !== "undefined") {
       running = true;
       let last = performance.now();
       const tick = (now) => {
+        // Reduced motion on since the last frame: finish, rest once
+        if (still()) { running = false; if (draw) skip(); if (!rested) settle(); return; }
         const dt = Math.min(0.03, (now - last) / 1000);
         last = now;
         clock += dt;
         physics(dt / 2); physics(dt / 2);
+        rested = false;
         for (const bubble of bubbles) { bubble.y -= bubble.v * R * 1.6 * power * dt; if (bubble.y < -R) { bubble.y = R; bubble.x = (Math.random() - 0.5) * R; } }
-        if (!draw && clock > calmAt) power = 0; // the air stops; the balls fall and settle
+        if (!draw && now > calmAt) power = 0; // the air stops (real time); the balls fall and settle
         advance();
         paint();
         // Runs on screen while something moves; self-started motion ends by stopBy (real time)
         const timeUp = !draw && now > stopBy;
         if (timeUp) { stopBy = Infinity; settle(); }
-        if (visible && !still() && !timeUp && (draw || clock < calmAt + 1.8)) requestAnimationFrame(tick);
-        else {
-          running = false;
-          if (still()) { if (draw) skip(); settle(); }
-        }
+        if (visible && !timeUp && (draw || now < calmAt + 1800)) requestAnimationFrame(tick);
+        else running = false;
       };
       requestAnimationFrame(tick);
     };
@@ -308,10 +308,10 @@ if (typeof document !== "undefined") {
       if (still()) { if (draw) { skip(); settle(); } else paint(); return; }
       loop();
     };
-    // Blow a while: on coming into view (2.6 s, resting by 4.8 s) and after a draw
+    // Blow a while: on coming into view and after a draw
     const wake = (seconds, by) => {
       if (!draw) power = 0.6;
-      calmAt = clock + seconds;
+      calmAt = performance.now() + seconds * 1000;
       stopBy = by ? performance.now() + by * 1000 : Infinity;
       resume();
     };
@@ -324,9 +324,10 @@ if (typeof document !== "undefined") {
       }
       spots.sort((a, b) => b[1] - a[1] || Math.abs(a[0]) - Math.abs(b[0]));
       balls.slice().sort(() => random() - 0.5).forEach((b, i) => { [b.x, b.y] = spots[i]; b.vx = b.vy = 0; });
+      rested = true;
       paint();
     };
-    // A draw without motion: the six go straight to the rail in order
+    // No motion: the six go straight to the rail, in order
     const skip = () => {
       const numbers = draw ? draw.order.slice() : [];
       balls = balls.filter((b) => !numbers.includes(b.n));
@@ -343,7 +344,7 @@ if (typeof document !== "undefined") {
       draw = { order: drawNumbers(random).sort(() => random() - 0.5), next: 0, seekAt: clock + 1 };
       if (still()) { skip(); settle(); return; }
       power = 1; // blow harder for the draw
-      calmAt = clock; stopBy = Infinity;
+      calmAt = performance.now(); stopBy = Infinity;
       resume();
     });
     const start = () => {
@@ -368,7 +369,7 @@ if (typeof document !== "undefined") {
     const motion = matchMedia("(prefers-reduced-motion: reduce)");
     const changed = () => {
       if (!seen) return;
-      if (motion.matches) { if (draw) skip(); settle(); } else if (visible) wake(2.6, 4.8);
+      if (motion.matches) { if (draw) skip(); if (!rested) settle(); } else if (visible) wake(2.6, 4.8);
     };
     if (motion.addEventListener) motion.addEventListener("change", changed);
     else motion.addListener(changed); // Safari 13
