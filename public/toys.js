@@ -36,9 +36,8 @@ if (typeof document !== "undefined") {
   if (word) {
     const blocks = [...word.querySelectorAll(".block")];
     const hint = document.querySelector("[data-blocks-hint]");
-    if (hint) hint.hidden = false;
     let busy = false;
-    word.addEventListener("click", () => {
+    const tumble = () => {
       if (busy || still()) return;
       busy = true;
       const box = word.getBoundingClientRect();
@@ -79,7 +78,12 @@ if (typeof document !== "undefined") {
         }
       };
       requestAnimationFrame(step);
-    });
+    };
+    word.addEventListener("click", tumble);
+    if (hint && !still()) {
+      hint.hidden = false;
+      hint.addEventListener("click", tumble);
+    }
   }
 
   // ---------- 랜픽: 45 balls in a drum, six come out ----------
@@ -89,15 +93,18 @@ if (typeof document !== "undefined") {
     const context = canvas.getContext("2d");
     const button = lotto.querySelector("[data-draw]");
     const tray = lotto.querySelector("[data-tray]");
-    let size = 0, R = 0, r = 0, balls = [], mixing = false, running = false, seen = false;
+    let size = 0, R = 0, r = 0, balls = [], mixing = false, running = false, seen = false, visible = false, until = 0;
 
     const fit = () => {
+      const before = R;
       size = canvas.clientWidth;
       const dpr = Math.min(2, devicePixelRatio || 1);
       canvas.width = canvas.height = Math.round(size * dpr);
       context.setTransform(dpr, 0, 0, dpr, 0, 0);
       R = size / 2 - 6;
       r = R * 0.105;
+      // A resized drum keeps its balls where they were, in proportion
+      if (before) for (const b of balls) { const k = R / before; b.x *= k; b.y *= k; b.vx *= k; b.vy *= k; }
     };
     const fill = (numbers) => {
       for (const n of numbers) balls.push({ n, x: (random() - 0.5) * R, y: -R * 0.3 + (random() - 0.5) * R * 0.5, vx: 0, vy: 0 });
@@ -152,7 +159,8 @@ if (typeof document !== "undefined") {
         context.fillText(b.n, x, y + r * 0.06);
       }
     };
-    const calm = () => balls.every((b) => Math.abs(b.vx) + Math.abs(b.vy) < size * 0.03);
+    // Draw only while the drum is on screen, and stop 2.5 s after the mixing ends: by then the heap
+    // looks still even if the solver keeps nudging it
     const loop = () => {
       running = true;
       let last = performance.now();
@@ -161,12 +169,15 @@ if (typeof document !== "undefined") {
         last = now;
         physics(dt / 2); physics(dt / 2);
         paint();
-        if (mixing || !calm()) requestAnimationFrame(tick);
+        if (visible && (mixing || now < until)) requestAnimationFrame(tick);
         else running = false;
       };
       requestAnimationFrame(tick);
     };
-    const wake = () => { if (!running) loop(); };
+    const wake = () => {
+      until = Math.max(until, performance.now() + 2500);
+      if (!running && visible) loop();
+    };
     // Rest the balls in a packed heap at the bottom of the drum at once (no simulation to wait for)
     const settle = () => {
       const spots = [], step = 2 * r + 0.5, rise = step * 0.87;
@@ -211,6 +222,7 @@ if (typeof document !== "undefined") {
         show(out, false);
         if (k === 5) {
           mixing = false;
+          wake(); // settle for a moment after the last ball
           setTimeout(() => { show(numbers, true); button.disabled = false; button.textContent = "다시 뽑기"; }, 700);
         }
       }, 1100 + k * 520));
@@ -219,16 +231,18 @@ if (typeof document !== "undefined") {
       fit(); fill(Array.from({ length: 45 }, (_, i) => i + 1));
       button.hidden = false;
     };
-    // Set up the drum only when it is about to be seen
+    // Set up the drum only when it is about to be seen; pause it whenever it is off screen
     new IntersectionObserver(([entry]) => {
-      if (!entry.isIntersecting || seen) return;
+      visible = entry.isIntersecting;
+      if (!visible) return;
+      if (seen) { if (mixing || performance.now() < until) wake(); else paint(); return; }
       seen = true;
       start();
       // With motion the balls tumble in and settle; without it they rest at once
       if (still()) settle();
       else { balls.forEach((b) => { b.vy = -size * (0.5 + random()); b.vx = (random() - 0.5) * size; }); wake(); }
     }, { rootMargin: "200px" }).observe(canvas);
-    addEventListener("resize", () => { if (seen && canvas.clientWidth !== size) { fit(); paint(); } });
+    addEventListener("resize", () => { if (seen && canvas.clientWidth !== size) { fit(); if (still()) settle(); else paint(); } });
   }
 
   // ---------- 올인원 커뮤니티: scattered titles gather into one app ----------

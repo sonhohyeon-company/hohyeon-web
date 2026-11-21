@@ -87,9 +87,17 @@ test("the first screen spells I build things. in blocks that stay one readable h
   const blocks = within(h1).filter(hasClass("block"));
   assert.equal(blocks.map(textOf).join(""), "Ibuildthings.", "One block per letter");
   for (const block of blocks) assert.equal(attr(block, "aria-hidden"), "true");
+  // A keyboard reaches the same tumble through a real button, shown once the script can run it
+  const hint = nodes.find((node) => attr(node, "data-blocks-hint") !== undefined);
+  assert.equal(hint.tagName, "button");
+  assert.equal(attr(hint, "type"), "button");
+  assert.notEqual(attr(hint, "hidden"), undefined);
 });
 
-test("the toys work without their script and say what they do", () => {
+test("the toys work without their script and say what they do", async () => {
+  // A toy's control stays hidden until its script runs, whatever display its own class sets
+  const css = await readFile(new URL("../app/globals.css", import.meta.url), "utf8");
+  assert.match(css, /\[data-toy\] \[hidden\], \[data-blocks-hint\]\[hidden\] \{ display: none; \}/);
   // 랜픽: the drum is decoration; the drawn numbers are announced; the button appears with the script
   const lotto = nodes.find((node) => attr(node, "data-toy") === "lotto");
   assert.equal(attr(within(lotto).find((node) => node.tagName === "canvas"), "aria-hidden"), "true");

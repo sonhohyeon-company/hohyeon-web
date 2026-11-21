@@ -24,7 +24,8 @@ export function Hero() {
             </span>
           ))}
         </h1>
-        <p className="blocks-hint" data-blocks-hint hidden>{hero.hint}</p>
+        {/* The same tumble for a keyboard; public/toys.js shows it (not with reduced motion) */}
+        <button type="button" className="blocks-hint" data-blocks-hint hidden>{hero.hint}</button>
         <div className="hero-copy">
           <p className="hero-name">{hero.title}</p>
           <p className="hero-lead">{hero.lead}</p>
