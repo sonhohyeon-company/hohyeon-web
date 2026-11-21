@@ -59,6 +59,10 @@ test("each product opens as a showcase card with its screens, then proof, with t
     // How it was made: each note leads with a figure or key word taken from the note itself
     const notes = section.filter((node) => node.tagName === "li" && hasClass("making")(node.parentNode));
     assert.equal(notes.length, 3);
+    // On phones the notes scroll sideways: the list itself takes keyboard focus, named by its heading
+    const making = section.find(hasClass("making"));
+    assert.equal(attr(making, "tabindex"), "0", `${id}: the scrolling notes are reachable by keyboard`);
+    assert.equal(byId(attr(making, "aria-labelledby"))?.tagName, "h3", `${id}: named by its heading`);
     for (const note of notes) {
       const stat = within(note).find(hasClass("stat"));
       const text = within(stat).filter((node) => node.nodeName === "#text").map((node) => node.value).join("").trim();

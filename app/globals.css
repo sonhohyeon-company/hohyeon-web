@@ -216,6 +216,7 @@ main:focus { outline: none; }
   overscroll-behavior-x: contain; scrollbar-width: none;
 }
 .making::-webkit-scrollbar { display: none; }
+.making:focus-visible { outline-offset: -3px; border-radius: 26px; }
 .making li {
   scroll-snap-align: start; display: flex; flex-direction: column; padding: 24px; border-radius: 24px;
   background: linear-gradient(160deg, color-mix(in srgb, var(--card) 70%, transparent), rgb(255 255 255 / 0.02)); box-shadow: inset 0 0 0 1px var(--line);
@@ -265,10 +266,8 @@ main:focus { outline: none; }
   color: var(--ink); font-size: 16.5px; font-weight: 650; letter-spacing: -0.02em;
 }
 .more summary::-webkit-details-marker { display: none; }
-.more summary::after {
-  content: ""; flex: none; width: 14px; height: 14px; transition: rotate 0.3s cubic-bezier(0.2, 0.8, 0.2, 1);
-  background: linear-gradient(currentColor, currentColor) center / 100% 2px no-repeat, linear-gradient(currentColor, currentColor) center / 2px 100% no-repeat;
-}
+/* A plus as text (it survives forced colours), turning into a cross when open */
+.more summary::after { content: "+"; flex: none; font-size: 28px; font-weight: 400; line-height: 1; transition: rotate 0.3s cubic-bezier(0.2, 0.8, 0.2, 1); }
 .more[open] summary::after { rotate: 45deg; }
 .more summary:hover { color: var(--tone-mark); }
 .more-body { display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr); align-items: start; gap: 0 clamp(40px, 6vw, 96px); padding-bottom: 28px; }
@@ -444,7 +443,7 @@ main:focus { outline: none; }
 }
 @media (prefers-reduced-motion: reduce) {
   html { scroll-behavior: auto; }
-  .reel-item .shot, .btn, .stack, .scene-canvas { transition: none; }
+  .reel-item .shot, .btn, .stack, .scene-canvas, .more summary::after { transition: none; }
   .reel-row, .meokko-blank::before, .hub:hover .hub-mark::after, .rise { animation: none; }
 }
 @media (forced-colors: active) {

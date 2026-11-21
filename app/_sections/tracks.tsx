@@ -74,9 +74,10 @@ function Product({ product, headline, actions, reel, items, children }: {
       </div>
       <div className="proof">
         <div className="shell">
-          <h3 className="sub">어떻게 만들었나</h3>
+          <h3 className="sub" id={`${product.id}-making`}>어떻게 만들었나</h3>
         </div>
-        <ul className="making">
+        {/* Scrolls sideways on phones: focusable so a keyboard can reach every note */}
+        <ul className="making" tabIndex={0} aria-labelledby={`${product.id}-making`}>
           {product.making.map((note) => (
             <li key={note.title}>
               <p className="stat">{note.stat}</p>
