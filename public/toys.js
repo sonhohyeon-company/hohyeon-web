@@ -176,15 +176,16 @@ if (typeof document !== "undefined") {
         physics(dt / 2); physics(dt / 2);
         paint();
         if (!mixing) left -= dt;
-        if (visible && (mixing || left > 0)) requestAnimationFrame(tick);
+        if (visible && !still() && (mixing || left > 0)) requestAnimationFrame(tick);
         else running = false;
       };
       requestAnimationFrame(tick);
     };
     const resume = () => {
       if (running || !visible || !(mixing || left > 0)) return;
-      // Reduced motion switched on while a fall was paused: show the heap at rest instead
-      if (still() && !mixing) { left = 0; settle(); return; }
+      // Reduced motion switched on while paused: no more motion; a heap rests at once, a draw
+      // still finishes and shows its numbers
+      if (still()) { if (!mixing) { left = 0; settle(); } return; }
       loop();
     };
     const wake = () => { left = 2.5; resume(); };
@@ -201,7 +202,8 @@ if (typeof document !== "undefined") {
     };
 
     const show = (numbers, sorted) => {
-      tray.replaceChildren(...numbers.map((n) => {
+      tray.textContent = ""; // replaceChildren is missing in Safari 13
+      tray.append(...numbers.map((n) => {
         const ball = document.createElement("span");
         ball.className = `ball ball--${ballColor(n)}${sorted ? "" : " is-new"}`;
         ball.textContent = n;
@@ -222,17 +224,18 @@ if (typeof document !== "undefined") {
         button.textContent = "다시 뽑기";
         return;
       }
-      tray.replaceChildren();
+      tray.textContent = "";
       mixing = true;
       wake();
       const out = [];
       numbers.slice().sort(() => random() - 0.5).forEach((n, k) => setTimeout(() => {
         balls = balls.filter((b) => b.n !== n);
+        if (!running) paint();
         out.push(n);
         show(out, false);
         if (k === 5) {
           mixing = false;
-          wake(); // settle for a moment after the last ball
+          if (still()) { left = 0; settle(); } else wake(); // settle for a moment after the last ball
           setTimeout(() => { show(numbers, true); button.disabled = false; button.textContent = "다시 뽑기"; }, 700);
         }
       }, 1100 + k * 520));
