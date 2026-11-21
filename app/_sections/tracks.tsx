@@ -14,6 +14,10 @@ type Item = { title: string; text: string; link?: { href: string; label: string 
 // the first set is announced and focusable.
 function Reel({ title, screens, kind }: { title: string; screens: readonly Screen[]; kind: Kind }) {
   const rounds = 2;
+  // The slot each screen fills (globals.css .reel): 74vw / 42vw on phones, then its cap, then
+  // 100vw / count - 24px once the screen is wide enough for that to win
+  const n = screens.length, cap = kind === kinds.web ? 400 : 200;
+  const sizes = `(max-width:760px) ${kind === kinds.web ? 74 : 42}vw,(min-width:${(cap + 24) * n}px) calc(${+(100 / n).toFixed(2)}vw - 24px),${cap}px`;
   return (
     <div className={`reel${kind === kinds.web ? " reel--web" : ""}`} style={{ "--n": screens.length } as CSSProperties} data-gallery role="region" aria-label={`${title} 화면`}>
       <ul className="reel-row" style={{ "--shift": `${-100 / rounds}%` } as CSSProperties}>
@@ -22,7 +26,7 @@ function Reel({ title, screens, kind }: { title: string; screens: readonly Scree
           return (
             <li key={`${screen.name}-${round}`} className="reel-item" aria-hidden={copy || undefined}>
               <ScreenLink screen={screen} kind={kind} copy={copy}>
-                <Picture screen={screen} kind={kind} sizes={kind === kinds.web ? "(max-width: 760px) 74vw, (min-width: 1600px) 25vw, 400px" : "(max-width: 760px) 42vw, (min-width: 1500px) 14vw, 200px"} copy={copy} />
+                <Picture screen={screen} kind={kind} sizes={sizes} copy={copy} />
               </ScreenLink>
             </li>
           );

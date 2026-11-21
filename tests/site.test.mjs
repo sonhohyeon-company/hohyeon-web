@@ -328,8 +328,10 @@ test("gallery enhancement waits for dev hydration and appears once in the static
   assert.deepEqual(scripts.map((node) => attr(node, "type") || attr(node, "src")), ["application/ld+json", "/gallery.js", "/toys.js"]);
   for (const script of scripts.slice(1)) assert.notEqual(attr(script, "defer"), undefined);
   assert.ok(!html.includes("self.__next_f"), "No framework hydration in production");
-  // 2026-11-04 개편(제품 패널·화면 목록과 캡션·만드는 방식·이력·연락)으로 64 KB에서 80 KB로. 턴테이블 개편 뒤 약 67 KB, gzip 약 16 KB
-  assert.ok(Buffer.byteLength(html) < 80000, "Homepage HTML including CSS exceeds its 80 KB budget");
+  // 2026-11-04 개편(제품 패널·화면 목록과 캡션·만드는 방식·이력·연락)으로 64 KB에서 80 KB로. 턴테이블 개편 뒤 약 67 KB, gzip 약 16 KB.
+  // 2026-11-21 블록이 앱이 된다(홈 화면·앱 열림·위젯·알림·메일 창)와 화면 줄의 정확한 이미지 크기 힌트로 84 KB로(gzip 약 20 KB).
+  // 같은 날 three.js(gzip 146 KB)를 뺐으므로 페이지 전체는 훨씬 가벼움. 늘어난 바이트는 대부분 한글 대체 텍스트(글자당 3바이트)
+  assert.ok(Buffer.byteLength(html) < 84000, "Homepage HTML including CSS exceeds its 84 KB budget");
 });
 
 test("each product's screens drift past in one row and are also described in text", () => {
