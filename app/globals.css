@@ -267,7 +267,7 @@ main:focus { outline: none; }
 }
 .more summary::-webkit-details-marker { display: none; }
 /* A plus as text (it survives forced colours), turning into a cross when open */
-.more summary::after { content: "+"; flex: none; font-size: 28px; font-weight: 400; line-height: 1; transition: rotate 0.3s cubic-bezier(0.2, 0.8, 0.2, 1); }
+.more summary::after { content: "+"; content: "+" / ""; flex: none; font-size: 28px; font-weight: 400; line-height: 1; transition: rotate 0.3s cubic-bezier(0.2, 0.8, 0.2, 1); }
 .more[open] summary::after { rotate: 45deg; }
 .more summary:hover { color: var(--tone-mark); }
 .more-body { display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr); align-items: start; gap: 0 clamp(40px, 6vw, 96px); padding-bottom: 28px; }

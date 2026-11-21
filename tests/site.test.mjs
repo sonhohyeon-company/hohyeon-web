@@ -372,6 +372,25 @@ test("gallery script opens each screen once in the viewer, repeats included", as
   assert.equal(errorLink.href, "/images/a-1080.webp", "The error state links to the original image");
 });
 
+test("the notes are a tab stop only while they scroll sideways", async () => {
+  const source = await (await fetch(`${base}/gallery.js`)).text();
+  const list = (scrollWidth, clientWidth) => {
+    const attributes = new Map([["tabindex", "0"]]);
+    return { scrollWidth, clientWidth, setAttribute: (n, v) => attributes.set(n, v), removeAttribute: (n) => attributes.delete(n), attributes };
+  };
+  const phone = list(900, 390), desktop = list(1240, 1240);
+  let onResize;
+  runInNewContext(source, {
+    document: { querySelector: () => null, querySelectorAll: (selector) => (selector === ".making" ? [phone, desktop] : []) },
+    addEventListener: (name, callback) => { if (name === "resize") onResize = callback; },
+  });
+  assert.equal(phone.attributes.get("tabindex"), "0", "Scrolling notes stay reachable");
+  assert.equal(desktop.attributes.has("tabindex"), false, "Notes that all fit are no tab stop");
+  desktop.clientWidth = 390;
+  onResize();
+  assert.equal(desktop.attributes.get("tabindex"), "0", "Narrowing the window makes them a tab stop again");
+});
+
 test("contact offers to copy the address when there is no mail app", async () => {
   const source = await (await fetch(`${base}/gallery.js`)).text();
   const button = nodes.find((node) => attr(node, "data-copy") !== undefined);
