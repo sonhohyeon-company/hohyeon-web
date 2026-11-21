@@ -1,28 +1,5 @@
-import type { CSSProperties, ReactNode } from "react";
-import type { SceneScreen, Screen } from "../_data/products";
-
-/** The still picture the 3D scene replaces: the same real captures, leaning in a shallow stack.
- *  It is what visitors see without WebGL, with reduced motion, and while the scene loads. */
-export function Stack({ screens, className, eager }: { screens: readonly SceneScreen[]; className: string; eager?: boolean }) {
-  return (
-    <div className={`stack ${className}`} aria-hidden="true">
-      {screens.map((screen, index) => (
-        // eslint-disable-next-line @next/next/no-img-element -- prebuilt WebP, decoration beside the real gallery
-        <img
-          key={screen.src}
-          className={`stack-${screen.device}`}
-          style={{ "--i": index } as CSSProperties}
-          src={`${screen.src}-${screen.w[0]}.webp`}
-          alt=""
-          width={screen.w[0]}
-          height={screen.h}
-          loading={eager ? "eager" : "lazy"}
-          decoding="async"
-        />
-      ))}
-    </div>
-  );
-}
+import type { ReactNode } from "react";
+import type { Screen } from "../_data/products";
 
 // Real captures. Static markup works without JavaScript: every screen opens its
 // full image in a new tab; public/gallery.js turns that into the full-screen viewer.

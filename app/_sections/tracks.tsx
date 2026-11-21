@@ -1,7 +1,7 @@
 import Image from "next/image";
 import type { CSSProperties, ReactNode } from "react";
 import { MeokkoMark, Specs } from "../_components/brand";
-import { kinds, Picture, ScreenLink, Stack } from "../_components/media";
+import { kinds, Picture, ScreenLink } from "../_components/media";
 import { community, meokko, ranpick, type Product, type Screen } from "../_data/products";
 import { projects } from "../_data/site";
 
@@ -40,33 +40,27 @@ export function Projects() {
   );
 }
 
-// One product: a card in its own colour (name, headline, its real screens fanning out, what it
-// is, where to get it), then the proof: how it was made led by a figure from each note, every
-// screen drifting past, and the features and specs folded away. data-scene-screens: the 3D devices
-// in the first screen show these captures.
-function Product({ product, headline, actions, reel, items, children }: {
-  product: Product; headline: ReactNode; actions: ReactNode; reel: ReactNode; items: readonly Item[]; children?: ReactNode;
+// One product as a full-bleed field in its own colour: what it is beside a toy that does what the
+// product does (public/toys.js; without it the toy shows a still, useful state), then the proof:
+// how it was made led by a figure from each note, every screen drifting past, and the features and
+// specs folded away.
+function Product({ product, toy, actions, reel, items, children }: {
+  product: Product; toy: ReactNode; actions: ReactNode; reel: ReactNode; items: readonly Item[]; children?: ReactNode;
 }) {
   return (
-    <section
-      id={product.id}
-      className="product"
-      data-tone={product.tone}
-      data-scene-screens={JSON.stringify(product.scene)}
-      aria-labelledby={`${product.id}-title`}
-    >
-      <div className="showcase">
-        <div className="showcase-copy">
+    <section id={product.id} className="field" data-tone={product.tone} aria-labelledby={`${product.id}-title`}>
+      <div className="field-top shell">
+        <div className="field-copy">
           <h2 id={`${product.id}-title`} className="product-name">
             {/* eslint-disable-next-line @next/next/no-img-element -- the product's own icon */}
             <img src={product.icon} alt="" width={40} height={40} />
             {product.name}
             <span className="product-on">{product.platforms.split(" · ").map((platform) => <span key={platform}>{platform}</span>)}</span>
           </h2>
-          <p className="headline">{headline}</p>
+          <p className="headline">{product.headline[0]}<br />{product.headline[1]}</p>
         </div>
-        <Stack className="product-stack" screens={product.scene} />
-        <div className="showcase-foot">
+        <div className="field-toy">{toy}</div>
+        <div className="field-foot">
           <p className="lead">{product.lead}</p>
           <div className="actions">{actions}</div>
           {children}
@@ -112,11 +106,70 @@ function Product({ product, headline, actions, reel, items, children }: {
   );
 }
 
+// 랜픽's draw: 45 balls in a drum (canvas, drawn by the script), six come out into the tray.
+// A random draw like the app's number maker; the odds stand right under it.
+function Lotto() {
+  return (
+    <div className="toy lotto" data-toy="lotto">
+      <canvas className="drum" width={440} height={440} aria-hidden="true" />
+      <div className="lotto-row">
+        <button type="button" className="btn btn--tone" data-draw hidden>번호 뽑기</button>
+        <p className="tray" aria-live="polite" data-tray>
+          {Array.from({ length: 6 }, (_, i) => <span key={i} className="ball ball--empty" aria-hidden="true" />)}
+        </p>
+      </div>
+      <p className="toy-note">어떤 조합이 나와도 1등 확률은 8,145,060분의 1이에요.</p>
+    </div>
+  );
+}
+
+// 올인원 커뮤니티: titles in every site's own look, gathered into one clean list in one app.
+// Readable as a list without the script; with it they start scattered and gather when seen.
+function Merge() {
+  return (
+    <div className="toy merge" data-toy="merge">
+      <div className="merge-app">
+        <p className="merge-bar" aria-hidden="true">{community.name}</p>
+        <ol className="posts">
+          {community.posts.map((title, i) => <li key={title} style={{ "--i": i } as CSSProperties}>{title}</li>)}
+        </ol>
+      </div>
+      <button type="button" className="btn btn--light" aria-pressed="false" data-gather hidden>한 앱으로 모으기</button>
+    </div>
+  );
+}
+
+// 머꼬: the "이거 머꼬?" blank of meokko.com, for real. 꽥꼬 picks the 머꼬 for what is typed;
+// without the script all three are offered.
+function Ask() {
+  const routes = Object.fromEntries(meokko.series.map((space) => [space.id, space.words]));
+  return (
+    <div className="toy ask" data-toy="ask" data-routes={JSON.stringify(routes)}>
+      <p className="ask-line">
+        <input className="ask-blank" type="text" placeholder="이거" aria-label="궁금한 것을 적어 보세요" maxLength={24} autoComplete="off" enterKeyHint="done" />
+        <span className="ask-mark">머꼬<MeokkoMark className="ask-q" /></span>
+      </p>
+      <p className="ask-try" data-try hidden>
+        {["파이썬 에러", "주말 여행", "영화관 명당"].map((word) => <button key={word} type="button">{word}</button>)}
+      </p>
+      <div className="ask-answer" aria-live="polite">
+        <Image className="ask-duck" src="/images/meokko-duck.webp" alt="" width={120} height={130} unoptimized />
+        <div>
+          <p className="ask-say" data-say>꽥꼬가 갈 곳을 골라 줘요.</p>
+          <p className="ask-go">
+            {meokko.series.map((space) => <a key={space.id} href={`https://${space.host}`} data-route={space.id}>{space.name}</a>)}
+          </p>
+        </div>
+      </div>
+    </div>
+  );
+}
+
 export function Ranpick() {
   return (
     <Product
       product={ranpick}
-      headline={<>{ranpick.headline[0]}<br />{ranpick.headline[1]}</>}
+      toy={<Lotto />}
       actions={<>
         <a className="btn btn--tone" href={ranpick.url}>ranpick.com 열기</a>
         <a className="btn btn--line" href={ranpick.playUrl}>Google Play에서 받기</a>
@@ -133,7 +186,7 @@ export function Community() {
   return (
     <Product
       product={community}
-      headline={<>{community.headline[0]}<br />{community.headline[1]}</>}
+      toy={<Merge />}
       actions={<>
         <a className="btn btn--tone" href={community.url}>Google Play에서 받기</a>
         <a className="btn btn--line" href={community.appStoreUrl}>App Store에서 받기</a>
@@ -148,15 +201,7 @@ export function Meokko() {
   return (
     <Product
       product={meokko}
-      headline={<>
-        {meokko.headline}<br />
-        {/* meokko.com 첫 화면의 빈칸을 그림으로만: 힌트 "이거" 앞에서 커서가 깜빡임 (누를 수 없음) */}
-        <span className="meokko-ask">
-          <span className="meokko-blank">이거</span>
-          <span>머꼬<MeokkoMark className="meokko-ask-mark" /></span>
-          <Image className="meokko-duck" src="/images/meokko-duck.webp" alt="" width={120} height={130} unoptimized />
-        </span>
-      </>}
+      toy={<Ask />}
       actions={<a className="btn btn--tone" href={meokko.url}>meokko.com 열기</a>}
       reel={<Reel title={meokko.name} screens={[meokko.home, ...meokko.series.map((space) => space.screen)]} kind={kinds.web} />}
       items={meokko.series.map((space) => ({

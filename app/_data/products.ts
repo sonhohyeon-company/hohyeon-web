@@ -21,12 +21,6 @@ export type Spec = readonly [label: string, value: string];
 /** stat: the figure or key word the card leads with, taken from the note itself (never a new number) */
 export type Making = { stat: string; title: string; text: string };
 
-/** A screen put on a device in the 3D scene: public/images/<src>-<w>.webp (small for phones, large for desktops) */
-export type SceneScreen = { src: string; w: readonly [number, number]; h: number; device: "phone" | "browser" };
-/** h: the height of the small capture, so the box is reserved before it loads */
-const phone = (name: string, w: readonly [number, number], h: number): SceneScreen => ({ src: `/images/${name}`, w, h, device: "phone" });
-const browser = (name: string): SceneScreen => ({ src: `/images/${name}`, w: [800, 1600], h: 500, device: "browser" });
-
 export const ranpick = {
   id: "ranpick",
   /** CSS colour family: [data-tone="<tone>"] (marks, main button, the light behind its devices) */
@@ -40,8 +34,6 @@ export const ranpick = {
   platforms: "Web · Android",
   headline: ["지난 회차는 한눈에,", "내 번호는 저절로."],
   lead: "로또 6/45와 연금복권 720+의 당첨 번호, 역대 통계, 1등 판매점을 웹과 안드로이드에서 봐요. 2016년에 처음 올린 앱을 지금도 고치고 있어요.",
-  /** The devices in the 3D scene, front one first */
-  scene: [phone("ranpick-home", [300, 600], 615), phone("ranpick-stats", [300, 600], 615), phone("ranpick-stores", [300, 600], 615)],
   making: [
     { stat: "32종", title: "세 플랫폼, 계산은 한 곳에서", text: "통계 지표 32종과 번호 만들기, 세금 계산은 웹 코드가 원본이에요. 안드로이드와 iOS는 같은 테스트 데이터를 돌려 결과가 웹과 같은지 확인해요." },
     { stat: "150→22ms", title: "느리면 재 보고 고쳐요", text: "많은 번호 목록에서 화면이 느렸어요. Galaxy S22 실기기에서 재 보니 한 프레임에 150ms. 프레임마다 15줄만 그리게 고쳐 22ms까지 내렸어요." },
@@ -82,7 +74,15 @@ export const community = {
   summary: "여러 커뮤니티의 글과 댓글을 한 앱에서 읽는 커뮤니티 뷰어",
   platforms: "Android · iOS",
   headline: ["흩어진 커뮤니티들을", "앱 하나로."],
-  scene: [phone("aioc-05", [360, 720], 620), phone("aioc-02", [360, 720], 620), phone("aioc-03", [360, 720], 620)],
+  /** The gathering toy: titles as the app shows them in its own screenshot (aioc-02: hohyeon.dev dev notes read in the app) */
+  posts: [
+    "JSON에 저장한 한글이 Windows에서 깨진 이유",
+    "30일 뒤 메일을 setTimeout으로 걸었더니 바로 보내진 이유",
+    "테스트가 깨지자 정리 step까지 건너뛰던 이유",
+    "nginx 뒤 Spring 앱의 redirect_uri가 http로 만들어진 이유",
+    "한글로 올린 파일을 받았더니 파일명이 깨진 이유",
+    "매출을 BETWEEN으로 뽑았더니 마지막 날 주문이 없던 이유",
+  ],
   lead: "자주 가는 커뮤니티들의 글과 댓글을 읽기 편한 화면 하나로 모았어요. 가입 없이 바로 쓰고, 다른 곳도 주소만 넣으면 탭으로 붙어요. 앱으로 읽기 어려운 곳은 웹 화면 그대로 열어요.",
   making: [
     { stat: "서버 없이", title: "사이트마다 다른 HTML을 화면 하나로", text: "커뮤니티마다 HTML 구조가 같지 않아요. 서버 없이 기기에서 바로 읽어 같은 화면으로 보여 주고, 주소만 넣은 사이트에서도 게시판을 찾아내요." },
@@ -127,9 +127,7 @@ export const meokko = {
   icon: "/images/meokko-home-icon.svg",
   summary: "개발 노트와 브라우저에서 바로 실행하는 강좌(개발 머꼬), 국내 여행지 지도(여행 머꼬), 박스오피스·역대 흥행작과 CGV·메가박스 좌석 명당(영화 머꼬)",
   platforms: "Web",
-  /** The first line of the headline; the "이거 머꼬?" blank completes it */
-  headline: "궁금하면 일단,",
-  scene: [browser("web-meokko"), browser("web-movie"), browser("web-travel"), phone("phone-meokko", [360, 720], 730)],
+  headline: ["궁금하면 일단,", "꽥꼬한테 물어봐요."],
   lead: "막히면 묻고, 떠나기 전엔 찾아보고, 보고 나선 후기를 남기는 곳이에요. 개발·여행·영화가 서비스마다 따로 있고, 계정 하나로 다 써요.",
   making: [
     { stat: "서버 없이", title: "브라우저 안에서 실행하는 강좌", text: "강좌 예제는 서버 없이 브라우저에서 실행해요. 웹 예제는 격리된 iframe, Python·Java·SQL은 Worker에서 시간과 출력 제한을 두고요." },
@@ -140,16 +138,22 @@ export const meokko = {
   home: web.meokko,
   series: [
     {
+      /** Words 꽥꼬 sends here in the asking toy (lower case) */
+      words: ["코드", "에러", "오류", "버그", "개발", "강좌", "파이썬", "python", "자바", "java", "js", "javascript", "react", "next", "sql", "html", "css", "api", "서버", "배포", "git"],
       id: "dev", name: "개발 머꼬", host: "dev.meokko.com", screen: web.dev,
       lead: "코드가 막히면 묻고, 풀리면 노트로 남겨요.",
       detail: "브라우저에서 바로 실행하는 강좌, 원인과 해결을 정리한 개발 노트, 묻고 답하는 커뮤니티.",
     },
     {
+      /** Words 꽥꼬 sends here in the asking toy (lower case) */
+      words: ["여행", "제주", "부산", "경주", "여수", "숙소", "축제", "바다", "등산", "주말", "가볼", "일정", "지도"],
       id: "travel", name: "여행 머꼬", host: "travel.meokko.com", screen: web.travel,
       lead: "갈 곳을 못 정한 날엔 지도에서 고르거나 꽥꼬한테 맡겨요.",
       detail: "국내 여행지 지도, 가볼 만한 곳과 식당·숙소, 이번 주말 축제와 꽥꼬가 짜 주는 일정.",
     },
     {
+      /** Words 꽥꼬 sends here in the asking toy (lower case) */
+      words: ["영화", "극장", "개봉", "박스오피스", "흥행", "좌석", "명당", "자리", "cgv", "메가박스", "상영", "예매", "후기", "굿즈", "감독", "배우"],
       id: "movie", name: "영화 머꼬", host: "movie.meokko.com", screen: web.movie,
       lead: "어제 극장에서 많이 본 영화부터 내 자리가 명당인지까지.",
       detail: "박스오피스와 2003년부터의 흥행작, 결말을 가린 후기, CGV·메가박스 상영관의 좌석 명당과 굿즈 교환.",

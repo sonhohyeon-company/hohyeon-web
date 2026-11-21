@@ -47,15 +47,12 @@ test("the first screen says who he is and offers both mails before anything else
   assert.ok(hrefs.some((href) => href.includes(`subject=${encodeURIComponent("[채용 제안] ")}`)), "Hiring mail on the first screen");
 });
 
-test("each product opens as a showcase card with its screens, then proof, with the details folded", () => {
+test("each product is a field in its own colour: its toy, then proof, with the details folded", () => {
+  const toys = { ranpick: "lotto", "all-in-one-community": "merge", meokko: "ask" };
   for (const id of products) {
     const section = within(byId(id));
-    const card = section.find(hasClass("showcase"));
-    assert.ok(card, `${id}: a showcase card`);
-    const inCard = within(card);
-    assert.ok(inCard.some(hasClass("headline")), `${id}: the headline is on the card`);
-    const stack = inCard.find(hasClass("product-stack"));
-    assert.ok(within(stack).filter((node) => node.tagName === "img").length >= 3, `${id}: real screens on the card`);
+    assert.ok(section.some(hasClass("headline")), `${id}: a headline`);
+    assert.ok(section.some((node) => attr(node, "data-toy") === toys[id]), `${id}: its own toy`);
     // How it was made: each note leads with a figure or key word taken from the note itself
     const notes = section.filter((node) => node.tagName === "li" && hasClass("making")(node.parentNode));
     assert.equal(notes.length, 3);
@@ -79,6 +76,72 @@ test("each product opens as a showcase card with its screens, then proof, with t
   const fine = nodes.find(hasClass("fineprint"));
   let parent = fine.parentNode;
   while (parent) { assert.notEqual(parent.tagName, "details", "The lottery odds stay visible"); parent = parent.parentNode; }
+});
+
+const textOf = (node) => within(node).filter((n) => n.nodeName === "#text").map((n) => n.value).join("");
+
+test("the first screen spells I build things. in blocks that stay one readable heading", () => {
+  const h1 = nodes.find((node) => node.tagName === "h1");
+  assert.equal(attr(h1, "aria-label"), "I build things.");
+  assert.equal(attr(nodes.find((node) => attr(node, "data-toy") === "blocks"), "aria-hidden"), undefined);
+  const blocks = within(h1).filter(hasClass("block"));
+  assert.equal(blocks.map(textOf).join(""), "Ibuildthings.", "One block per letter");
+  for (const block of blocks) assert.equal(attr(block, "aria-hidden"), "true");
+});
+
+test("the toys work without their script and say what they do", () => {
+  // 랜픽: the drum is decoration; the drawn numbers are announced; the button appears with the script
+  const lotto = nodes.find((node) => attr(node, "data-toy") === "lotto");
+  assert.equal(attr(within(lotto).find((node) => node.tagName === "canvas"), "aria-hidden"), "true");
+  const draw = within(lotto).find((node) => node.tagName === "button");
+  assert.notEqual(attr(draw, "hidden"), undefined, "No dead button without the script");
+  assert.equal(attr(within(lotto).find(hasClass("tray")), "aria-live"), "polite");
+  assert.ok(textOf(lotto).includes("8,145,060분의 1"), "The odds stand beside the draw");
+  // 올인원 커뮤니티: real post titles from the app's own screenshot, never a community's name
+  const merge = nodes.find((node) => attr(node, "data-toy") === "merge");
+  const posts = within(merge).filter((node) => node.tagName === "li");
+  assert.equal(posts.length, 6);
+  assert.ok(textOf(merge).includes("setTimeout"));
+  const gather = within(merge).find((node) => node.tagName === "button");
+  assert.equal(attr(gather, "aria-pressed"), "false");
+  assert.notEqual(attr(gather, "hidden"), undefined);
+  // 머꼬: the blank is a real field; without the script the answer lists all three
+  const ask = nodes.find((node) => attr(node, "data-toy") === "ask");
+  const field = within(ask).find((node) => node.tagName === "input");
+  assert.ok(attr(field, "aria-label"), "The blank has a name");
+  const answer = within(ask).find((node) => attr(node, "aria-live") === "polite");
+  assert.deepEqual(within(answer).filter((node) => node.tagName === "a").map((node) => attr(node, "href")), ["https://dev.meokko.com", "https://travel.meokko.com", "https://movie.meokko.com"]);
+});
+
+test("the toys script draws fair numbers in lottery colours and routes questions", async () => {
+  const served = await fetch(`${base}/toys.js`);
+  assert.equal(served.status, 200);
+  const source = await served.text();
+  assert.ok(Buffer.byteLength(source) < 14000, "Toys script budget");
+  const run = (expression, extra = {}) => runInNewContext(`${source}\n${expression}`, extra);
+  // Six different numbers from 1 to 45, sorted, whatever the random source returns
+  for (const random of [() => 0, () => 0.999999, Math.random]) {
+    const numbers = run("drawNumbers(random)", { random });
+    assert.equal(numbers.length, 6);
+    assert.equal(new Set(numbers).size, 6);
+    assert.ok(numbers.every((n) => Number.isInteger(n) && n >= 1 && n <= 45));
+    assert.deepEqual([...numbers], [...numbers].sort((a, b) => a - b));
+  }
+  // The colours of real lottery balls
+  assert.deepEqual([1, 10, 11, 20, 21, 30, 31, 40, 41, 45].map((n) => run(`ballColor(${n})`)), ["yellow", "yellow", "blue", "blue", "red", "red", "grey", "grey", "green", "green"]);
+  // 꽥꼬 picks the 머꼬 for a question, or none; the words come from the page (app/_data/products.ts)
+  const routes = JSON.parse(attr(nodes.find((node) => attr(node, "data-toy") === "ask"), "data-routes"));
+  assert.deepEqual(Object.keys(routes), ["dev", "travel", "movie"]);
+  const route = (text) => run("routeQuestion(text, routes)", { text, routes });
+  assert.equal(route("파이썬 에러가 나요"), "dev");
+  assert.equal(route("React useEffect"), "dev");
+  assert.equal(route("이번 주말 제주 여행"), "travel");
+  assert.equal(route("부산 맛집"), "travel");
+  assert.equal(route("CGV 명당 좌석"), "movie");
+  assert.equal(route("요즘 볼 만한 영화"), "movie");
+  assert.equal(route(""), null);
+  assert.equal(route("ㅁㄴㅇㄹ"), null);
+  assert.equal(route("계산이 틀려요 코드 좀"), "dev", "A word inside another word does not send it astray");
 });
 
 test("the first screen states three short facts", () => {
@@ -107,62 +170,9 @@ test("clients see what they can commission, each with proof on this page", () =>
   assert.deepEqual(within(nav).filter((node) => node.tagName === "a").map((node) => attr(node, "href")), ["#projects", "#how", "#work", "#about"]);
 });
 
-test("the 3D scene is an enhancement over real captures, never the only picture", async () => {
-  const scene = nodes.find((node) => attr(node, "data-scene") !== undefined);
-  assert.equal(attr(scene, "aria-hidden"), "true");
-  assert.ok(!within(byId("main")).includes(scene), "The canvas host sits outside main");
-  // The devices live in the first screen's picture; the product cards carry their own still screens
-  assert.ok(within(nodes.find((node) => attr(node, "data-scene-small") !== undefined)).some(hasClass("hero-stack")));
-  // Every screen the scene puts on a device is a real capture that exists at both widths
-  for (const id of products) {
-    const screens = JSON.parse(attr(byId(id), "data-scene-screens"));
-    assert.ok(screens.length >= 3, id);
-    for (const { src, w } of screens) {
-      for (const width of w) assert.equal((await fetch(new URL(`${src}-${width}.webp`, base))).status, 200, `${src}-${width}`);
-    }
-  }
-  // Without WebGL, with reduced motion, or before the scene loads: real captures in the hero
-  const stack = nodes.find(hasClass("hero-stack"));
-  assert.equal(attr(stack, "aria-hidden"), "true");
-  const stills = within(stack).filter((node) => node.tagName === "img");
-  assert.equal(stills.length, 3);
-  for (const still of stills) assert.equal((await fetch(new URL(attr(still, "src"), base))).status, 200);
-});
-
-test("the scene loader only fetches 3D when the device can and the visitor wants motion", async () => {
-  const served = await fetch(`${base}/scene.js`);
-  assert.equal(served.status, 200);
-  const source = await served.text();
-  assert.ok(Buffer.byteLength(source) < 3000, "The loader stays tiny; three.js is in the lazy bundle");
-  const bundle = await fetch(`${base}/scene-3d.js`);
-  assert.equal(bundle.status, 200);
-  assert.match(bundle.headers.get("content-type"), /javascript/);
-  assert.ok((await bundle.arrayBuffer()).byteLength < 700000, "3D bundle budget");
-  const run = ({ reduced = false, saveData = false, webgl = ["webgl2", "webgl"] } = {}) => {
-    const appended = [];
-    const host = { dataset: {} };
-    runInNewContext(source, {
-      document: {
-        querySelector: (selector) => (selector === "[data-scene]" ? host : null),
-        createElement: (tag) => (tag === "canvas" ? { getContext: (type) => (webgl.includes(type) ? {} : null) } : { tag }),
-        head: { append: (node) => appended.push(node) },
-      },
-      matchMedia: (query) => ({ matches: query.includes("reduce") && reduced }),
-      navigator: { connection: { saveData } },
-      requestIdleCallback: (callback) => callback(),
-      addEventListener: (name, callback) => name === "load" && callback(),
-      setTimeout: (callback) => callback(),
-    });
-    return appended;
-  };
-  const [module] = run();
-  assert.equal(module.type, "module");
-  assert.equal(module.src, "/scene-3d.js");
-  assert.equal(run({ reduced: true }).length, 0, "Reduced motion keeps the still captures");
-  assert.equal(run({ saveData: true }).length, 0, "Data saver keeps the still captures");
-  assert.equal(run({ webgl: [] }).length, 0, "No WebGL keeps the still captures");
-  // three.js 0.187 draws with WebGL 2 only: a WebGL-1-only browser would download the bundle for nothing
-  assert.equal(run({ webgl: ["webgl"] }).length, 0, "WebGL 1 only keeps the still captures");
+test("the page carries no 3D engine", async () => {
+  for (const gone of ["data-scene", "scene.js", "scene-3d.js", "Three.js"]) assert.ok(!html.includes(gone), `Still mentions ${gone}`);
+  assert.equal((await fetch(`${base}/scene-3d.js`)).status, 404);
 });
 
 test("each product is a section with its own heading and real destinations", () => {
@@ -180,11 +190,9 @@ test("each product is a section with its own heading and real destinations", () 
   }
   assert.ok(!html.includes("응답하라 로또"), "The lottery app is now 랜픽");
   assert.ok(!html.includes("/legal/"), "Legal pages are for the apps, not linked from the home page");
-  // 머꼬의 빈칸은 그림일 뿐 누를 수 없음: 힌트 "이거"만
-  const meokkoNodes = within(byId("meokko"));
-  assert.ok(!meokkoNodes.some((node) => ["form", "input"].includes(node.tagName)), "The blank is not a field");
-  const blank = meokkoNodes.find((node) => attr(node, "class") === "meokko-blank");
-  assert.equal(blank.childNodes[0].value, "이거");
+  // 2026-11-21: 머꼬의 빈칸은 진짜 입력칸(만져 보는 제품). 안내 글자는 meokko.com처럼 "이거"
+  const blank = within(byId("meokko")).find((node) => node.tagName === "input");
+  assert.equal(attr(blank, "placeholder"), "이거");
 });
 
 test("Instagram identity is linked and the career timeline is visible", () => {
@@ -213,7 +221,7 @@ test("contact offers a commission mail and a hiring mail", () => {
 test("the initial HTML contains the identity, every product and navigation", () => {
   assert.equal(response.status, 200);
   assert.equal((html.match(/<h1\b/g) || []).length, 1);
-  for (const text of ["I build", "things.", "랜픽", "올인원 커뮤니티", "머꼬", "개발 머꼬", "여행 머꼬", "영화 머꼬", "거쳐 온 곳"]) {
+  for (const text of ["I build things.", "랜픽", "올인원 커뮤니티", "머꼬", "개발 머꼬", "여행 머꼬", "영화 머꼬", "거쳐 온 곳"]) {
     assert.ok(html.includes(text), `Missing server-rendered content: ${text}`);
   }
   for (const id of ["main", "projects", "about", "experience", "how", "work", "contact"]) assert.ok(html.includes(`id="${id}"`), id);
@@ -279,9 +287,9 @@ test("store screens and site screens are real local images that open full size",
 test("gallery enhancement waits for dev hydration and appears once in the static export", async () => {
   const layout = await readFile(new URL("../app/layout.tsx", import.meta.url), "utf8");
   assert.match(layout, /<Script\s+src="\/gallery\.js"\s+strategy="afterInteractive"/);
-  assert.match(layout, /<Script\s+src="\/scene\.js"\s+strategy="afterInteractive"/);
+  assert.match(layout, /<Script\s+src="\/toys\.js"\s+strategy="afterInteractive"/);
   const scripts = nodes.filter((node) => node.tagName === "script");
-  assert.deepEqual(scripts.map((node) => attr(node, "type") || attr(node, "src")), ["application/ld+json", "/gallery.js", "/scene.js"]);
+  assert.deepEqual(scripts.map((node) => attr(node, "type") || attr(node, "src")), ["application/ld+json", "/gallery.js", "/toys.js"]);
   for (const script of scripts.slice(1)) assert.notEqual(attr(script, "defer"), undefined);
   assert.ok(!html.includes("self.__next_f"), "No framework hydration in production");
   // 2026-11-04 개편(제품 패널·화면 목록과 캡션·만드는 방식·이력·연락)으로 64 KB에서 80 KB로. 턴테이블 개편 뒤 약 67 KB, gzip 약 16 KB

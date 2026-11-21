@@ -33,6 +33,8 @@ export const person = {
 
 /** The first screen: who he is, what he makes, and both mails (the h1 "I build things." is fixed) */
 export const hero = {
+  /** Under the letter blocks once the toys script runs */
+  hint: "블록을 눌러 보세요",
   title: `${person.name}, 웹과 앱을 끝까지 만드는 개발자`,
   lead: "웹, 안드로이드, iOS 서비스를 기획부터 운영까지 혼자 만들어요. 아래 세 서비스 모두 제가 만들어서 지금도 직접 돌리고 있어요.",
   facts: [
@@ -52,12 +54,12 @@ export const principles = [
   { title: "끝까지 혼자 만들어요", text: "기획, 디자인, 개발, 배포, 운영을 한 사람이 해요. 그래서 시안이 아니라 실제로 돌아가는 서비스가 나와요." },
   { title: "느리면 재고 나서 고쳐요", text: "감으로 고치지 않아요. 실기기의 프레임 시간과 서버의 SQL 시간을 재고, 고친 뒤에 다시 재요." },
   { title: "올리고 나서가 시작이에요", text: "제보가 오면 그 주에 고쳐서 다시 올려요. 2016년에 처음 올린 앱을 지금도 고치고 있어요." },
-  { title: "가볍게 만들어요", text: "이 페이지도 React로 만들지만 React는 보내지 않아요. 글은 HTML로 바로 뜨고, 3D는 그 뒤에 따로 불러와요." },
+  { title: "가볍게 만들어요", text: "이 페이지도 React로 만들지만 React는 보내지 않아요. 위의 장난감들도 프레임워크 없이 작은 스크립트 하나로 움직여요." },
 ] as const;
 
 /** What he builds with, by where it runs */
 export const toolbox = [
-  ["웹", "TypeScript, Next.js, React, Tailwind CSS, Three.js"],
+  ["웹", "TypeScript, Next.js, React, Tailwind CSS"],
   ["안드로이드", "Kotlin, Jetpack Compose"],
   ["iOS", "Swift, SwiftUI"],
   ["서버와 배포", "Node.js, MariaDB, Docker, nginx, GitHub Actions"],
@@ -70,7 +72,7 @@ export const services = {
   items: [
     { title: "웹 서비스", text: "기획부터 화면, 서버, 배포까지 한 번에. Next.js와 TypeScript로 만들고, 직접 운영해 본 방식 그대로 넘겨요.", proof: { href: "#meokko", label: "머꼬를 이렇게 만들었어요" } },
     { title: "안드로이드와 iOS 앱", text: "Kotlin과 Swift로 만드는 네이티브 앱이에요. 스토어 등록과 출시 뒤 업데이트까지 해요.", proof: { href: "#all-in-one-community", label: "올인원 커뮤니티 보기" } },
-    { title: "느린 화면과 쿼리 개선", text: "어디가 느린지 먼저 재고 고쳐요. 한 프레임에 150ms 걸리던 화면을 22ms로 줄인 적이 있어요.", proof: { href: "#ranpick", label: "랜픽에서 고친 이야기" } },
+    { title: "느린 화면과 쿼리 개선", text: "어디가 느린지 재고 나서 고쳐요. 한 프레임에 150ms 걸리던 화면을 22ms로 줄인 적이 있어요.", proof: { href: "#ranpick", label: "랜픽에서 고친 이야기" } },
     { title: "배포와 운영 자동화", text: "Docker, nginx, GitHub Actions로 main에 올리면 테스트부터 배포까지 저절로 되게 만들어요.", proof: { href: "#how", label: "이 페이지도 그렇게 올라가요" } },
   ],
 } as const;
@@ -91,7 +93,7 @@ export const contact = {
 } as const;
 
 export const footer = {
-  colophon: "이 페이지는 정적 HTML이에요. 3D는 Three.js로 그렸고, 기기 속 화면은 모두 실제 캡처예요.",
+  colophon: "이 페이지는 정적 HTML이에요. 장난감은 작은 스크립트 하나로 움직이고, 화면은 모두 실제 캡처예요.",
 } as const;
 
 export const career = [

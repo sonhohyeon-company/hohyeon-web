@@ -4,11 +4,11 @@ import path from "node:path";
 import subsetFont from "subset-font";
 
 const root = fileURLToPath(new URL("../", import.meta.url));
-async function sourceText(directory) {
+async function sourceText(directory, skip = "") {
   const parts = [];
   for (const entry of await readdir(directory, { withFileTypes: true })) {
     const filename = path.join(directory, entry.name);
-    if (entry.isDirectory()) parts.push(await sourceText(filename));
+    if (entry.isDirectory()) { if (filename !== skip) parts.push(await sourceText(filename, skip)); }
     else if (/\.(tsx?|css|txt)$/.test(entry.name)) {
       parts.push(await readFile(filename, "utf8"));
     }
@@ -20,7 +20,10 @@ async function sourceText(directory) {
 // Code comments are never rendered, so their characters stay out of the font.
 const withoutComments = (text) =>
   text.replace(/\{?\/\*[\s\S]*?\*\/\}?/g, "").replace(/(^|[^:"'])\/\/.*$/gm, "$1");
-const characters = [...new Set(withoutComments(await sourceText(path.join(root, "app"))))]
+// The toys' own messages (public/toys.js) are shown on the home page too. The legal pages set
+// their own font (below), so their text stays out of this one.
+const homeText = (await sourceText(path.join(root, "app"), path.join(root, "app/legal"))) + (await readFile(path.join(root, "public/toys.js"), "utf8"));
+const characters = [...new Set(withoutComments(homeText))]
   .sort()
   .join("");
 const font = await subsetFont(

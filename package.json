@@ -3,9 +3,9 @@
   "version": "1.0.0",
   "private": true,
   "scripts": {
-    "predev": "node scripts/prepare-font.mjs && node scripts/build-scene.mjs",
+    "predev": "node scripts/prepare-font.mjs",
     "dev": "next dev",
-    "prebuild": "node scripts/prepare-font.mjs && node scripts/build-scene.mjs",
+    "prebuild": "node scripts/prepare-font.mjs",
     "build": "next build && node scripts/finalize-static.mjs",
     "start": "node scripts/serve-static.mjs",
     "typecheck": "tsc --noEmit",
@@ -15,14 +15,12 @@
   "dependencies": {
     "next": "^16.3.6",
     "react": "^19.0.0",
-    "react-dom": "^19.0.0",
-    "three": "0.187.0"
+    "react-dom": "^19.0.0"
   },
   "devDependencies": {
     "@types/node": "^22.0.0",
     "@types/react": "^19.0.0",
     "@types/react-dom": "^19.0.0",
-    "esbuild": "0.25.12",
     "eslint": "^9.39.5",
     "eslint-config-next": "^16.3.6",
     "parse5": "^8.0.1",

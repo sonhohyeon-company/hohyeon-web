@@ -59,10 +59,10 @@ export default function RootLayout({
       <body>
         {children}
         {/* In development, wait for hydration before enhancing the galleries (public/gallery.js) and
-            starting the 3D scene (public/scene.js). The static exporter replaces these with the
-            same two deferred native scripts. */}
+            waking the toys (public/toys.js). The static exporter replaces these with the same two
+            deferred native scripts. */}
         <Script src="/gallery.js" strategy="afterInteractive" />
-        <Script src="/scene.js" strategy="afterInteractive" />
+        <Script src="/toys.js" strategy="afterInteractive" />
       </body>
     </html>
   );

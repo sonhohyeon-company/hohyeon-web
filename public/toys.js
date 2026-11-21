@@ -1,0 +1,278 @@
+// The toys on the home page: the letter blocks, 랜픽's draw, gathering posts into one app, and
+// asking 꽥꼬. Without this script each one shows a still, useful state. Only transforms and
+// opacity move; nothing animates off screen or after it settles; reduced motion skips the motion.
+
+/** Six different numbers from 1 to 45, sorted, from a random source in [0, 1) */
+function drawNumbers(random) {
+  const pool = Array.from({ length: 45 }, (_, i) => i + 1);
+  const picked = [];
+  while (picked.length < 6) picked.push(pool.splice(Math.min(pool.length - 1, Math.floor(random() * pool.length)), 1)[0]);
+  return picked.sort((a, b) => a - b);
+}
+
+/** The colour of a real lottery ball */
+function ballColor(n) {
+  return n <= 10 ? "yellow" : n <= 20 ? "blue" : n <= 30 ? "red" : n <= 40 ? "grey" : "green";
+}
+
+/** Which 머꼬 a question belongs to: the one whose words it uses most, or null */
+function routeQuestion(text, routes) {
+  const question = String(text).toLowerCase();
+  let best = null, most = 0;
+  for (const [id, words] of Object.entries(routes)) {
+    const hits = words.filter((word) => question.includes(word)).length;
+    if (hits > most) { most = hits; best = id; }
+  }
+  return best;
+}
+
+if (typeof document !== "undefined") {
+  const still = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const random = () => crypto.getRandomValues(new Uint32Array(1))[0] / 2 ** 32;
+  const BALL = { yellow: "#fbc400", blue: "#69c8f2", red: "#ff7272", grey: "#aaaaaa", green: "#b0d840" };
+
+  // ---------- The letter blocks: a tap knocks them down, then they stack again ----------
+  const word = document.querySelector('[data-toy="blocks"]');
+  if (word) {
+    const blocks = [...word.querySelectorAll(".block")];
+    const hint = document.querySelector("[data-blocks-hint]");
+    if (hint) hint.hidden = false;
+    let busy = false;
+    word.addEventListener("click", () => {
+      if (busy || still()) return;
+      busy = true;
+      const box = word.getBoundingClientRect();
+      const parts = blocks.map((block) => {
+        const r = block.getBoundingClientRect();
+        return {
+          block, x: 0, y: 0, a: 0,
+          vx: (random() - 0.5) * 900, vy: -300 - random() * 600, va: (random() - 0.5) * 900,
+          floor: box.bottom - r.bottom, left: box.left - r.left, right: box.right - r.right,
+        };
+      });
+      word.classList.add("is-tumbling");
+      let last = performance.now(), age = 0;
+      const step = (now) => {
+        const dt = Math.min(0.033, (now - last) / 1000);
+        last = now;
+        age += dt;
+        for (const [i, p] of parts.entries()) {
+          if (age < 1.5) {
+            p.vy += 2600 * dt;
+            p.x += p.vx * dt; p.y += p.vy * dt; p.a += p.va * dt;
+            if (p.y > p.floor) { p.y = p.floor; p.vy *= -0.38; p.vx *= 0.75; p.va *= 0.6; }
+            if (p.x < p.left || p.x > p.right) { p.x = Math.max(p.left, Math.min(p.right, p.x)); p.vx *= -0.6; }
+            p.from = [p.x, p.y, p.a];
+          } else {
+            // Back home one after another, with a little overshoot
+            const t = Math.min(1, Math.max(0, (age - 1.5 - i * 0.045) / 0.6));
+            const k = -(2.2 * (t - 1) ** 3 + 1.2 * (t - 1) ** 2); // 1 - easeOutBack(t)
+            [p.x, p.y, p.a] = p.from.map((v) => v * k);
+          }
+          p.block.style.transform = `translate(${p.x}px, ${p.y}px) rotate(${p.a}deg)`;
+        }
+        if (age < 1.5 + parts.length * 0.045 + 0.6) requestAnimationFrame(step);
+        else {
+          for (const p of parts) p.block.style.transform = "";
+          word.classList.remove("is-tumbling");
+          busy = false;
+        }
+      };
+      requestAnimationFrame(step);
+    });
+  }
+
+  // ---------- 랜픽: 45 balls in a drum, six come out ----------
+  const lotto = document.querySelector('[data-toy="lotto"]');
+  if (lotto) {
+    const canvas = lotto.querySelector("canvas");
+    const context = canvas.getContext("2d");
+    const button = lotto.querySelector("[data-draw]");
+    const tray = lotto.querySelector("[data-tray]");
+    let size = 0, R = 0, r = 0, balls = [], mixing = false, running = false, seen = false;
+
+    const fit = () => {
+      size = canvas.clientWidth;
+      const dpr = Math.min(2, devicePixelRatio || 1);
+      canvas.width = canvas.height = Math.round(size * dpr);
+      context.setTransform(dpr, 0, 0, dpr, 0, 0);
+      R = size / 2 - 6;
+      r = R * 0.105;
+    };
+    const fill = (numbers) => {
+      for (const n of numbers) balls.push({ n, x: (random() - 0.5) * R, y: -R * 0.3 + (random() - 0.5) * R * 0.5, vx: 0, vy: 0 });
+    };
+    const physics = (dt) => {
+      const g = size * 2.4;
+      for (const b of balls) {
+        b.vy += g * dt;
+        if (mixing) {
+          // Air from the bottom of the drum, swirling
+          const lift = b.y > R * 0.1 ? 1 : 0.25;
+          b.vy -= g * 2.2 * lift * dt * (0.6 + random());
+          b.vx += (random() - 0.5) * size * 9 * dt - b.y * 0.6 * dt;
+        }
+        b.vx *= 0.995; b.vy *= 0.995;
+        b.x += b.vx * dt; b.y += b.vy * dt;
+        const d = Math.hypot(b.x, b.y), max = R - r;
+        if (d > max) {
+          const nx = b.x / d, ny = b.y / d, along = b.vx * nx + b.vy * ny;
+          b.x = nx * max; b.y = ny * max;
+          if (along > 0) { b.vx -= 1.55 * along * nx; b.vy -= 1.55 * along * ny; }
+          b.vx *= 0.97; b.vy *= 0.97;
+        }
+      }
+      for (let i = 0; i < balls.length; i++) {
+        for (let j = i + 1; j < balls.length; j++) {
+          const a = balls[i], b = balls[j], dx = b.x - a.x, dy = b.y - a.y, d = Math.hypot(dx, dy) || 0.01;
+          if (d >= 2 * r) continue;
+          const nx = dx / d, ny = dy / d, push = (2 * r - d) / 2;
+          a.x -= nx * push; a.y -= ny * push; b.x += nx * push; b.y += ny * push;
+          const closing = (b.vx - a.vx) * nx + (b.vy - a.vy) * ny;
+          if (closing < 0) {
+            const j2 = -0.75 * closing;
+            a.vx -= j2 * nx; a.vy -= j2 * ny; b.vx += j2 * nx; b.vy += j2 * ny;
+          }
+        }
+      }
+    };
+    const paint = () => {
+      const c = size / 2;
+      context.clearRect(0, 0, size, size);
+      context.font = `800 ${Math.round(r * 1.05)}px ${getComputedStyle(canvas).fontFamily}`;
+      context.textAlign = "center";
+      context.textBaseline = "middle";
+      for (const b of balls) {
+        const x = c + b.x, y = c + b.y;
+        context.fillStyle = BALL[ballColor(b.n)];
+        context.beginPath(); context.arc(x, y, r, 0, Math.PI * 2); context.fill();
+        context.fillStyle = "rgba(255,255,255,0.45)";
+        context.beginPath(); context.arc(x - r * 0.35, y - r * 0.38, r * 0.32, 0, Math.PI * 2); context.fill();
+        context.fillStyle = "#1b1a17";
+        context.fillText(b.n, x, y + r * 0.06);
+      }
+    };
+    const calm = () => balls.every((b) => Math.abs(b.vx) + Math.abs(b.vy) < size * 0.03);
+    const loop = () => {
+      running = true;
+      let last = performance.now();
+      const tick = (now) => {
+        const dt = Math.min(0.03, (now - last) / 1000);
+        last = now;
+        physics(dt / 2); physics(dt / 2);
+        paint();
+        if (mixing || !calm()) requestAnimationFrame(tick);
+        else running = false;
+      };
+      requestAnimationFrame(tick);
+    };
+    const wake = () => { if (!running) loop(); };
+    // Rest the balls in a packed heap at the bottom of the drum at once (no simulation to wait for)
+    const settle = () => {
+      const spots = [], step = 2 * r + 0.5, rise = step * 0.87;
+      for (let row = 0; spots.length < balls.length && row < 20; row++) {
+        const y = R - r - row * rise;
+        for (let x = -R + r + (row % 2) * step / 2; x <= R - r; x += step) if (Math.hypot(x, y) <= R - r) spots.push([x, y]);
+      }
+      spots.sort((a, b) => b[1] - a[1] || Math.abs(a[0]) - Math.abs(b[0]));
+      balls.slice().sort(() => random() - 0.5).forEach((b, i) => { [b.x, b.y] = spots[i]; b.vx = b.vy = 0; });
+      paint();
+    };
+
+    const show = (numbers, sorted) => {
+      tray.replaceChildren(...numbers.map((n) => {
+        const ball = document.createElement("span");
+        ball.className = `ball ball--${ballColor(n)}${sorted ? "" : " is-new"}`;
+        ball.textContent = n;
+        ball.setAttribute("aria-hidden", "true");
+        return ball;
+      }), Object.assign(document.createElement("span"), { className: "sr-only", textContent: sorted ? `뽑은 번호 ${numbers.join(", ")}` : "" }));
+    };
+    button.addEventListener("click", () => {
+      const numbers = drawNumbers(random);
+      button.disabled = true;
+      // Balls drawn last time go back in
+      fill(Array.from({ length: 45 }, (_, i) => i + 1).filter((n) => !balls.some((b) => b.n === n)));
+      if (still()) {
+        balls = balls.filter((b) => !numbers.includes(b.n));
+        settle();
+        show(numbers, true);
+        button.disabled = false;
+        button.textContent = "다시 뽑기";
+        return;
+      }
+      tray.replaceChildren();
+      mixing = true;
+      wake();
+      const out = [];
+      numbers.slice().sort(() => random() - 0.5).forEach((n, k) => setTimeout(() => {
+        balls = balls.filter((b) => b.n !== n);
+        out.push(n);
+        show(out, false);
+        if (k === 5) {
+          mixing = false;
+          setTimeout(() => { show(numbers, true); button.disabled = false; button.textContent = "다시 뽑기"; }, 700);
+        }
+      }, 1100 + k * 520));
+    });
+    const start = () => {
+      fit(); fill(Array.from({ length: 45 }, (_, i) => i + 1));
+      button.hidden = false;
+    };
+    // Set up the drum only when it is about to be seen
+    new IntersectionObserver(([entry]) => {
+      if (!entry.isIntersecting || seen) return;
+      seen = true;
+      start();
+      // With motion the balls tumble in and settle; without it they rest at once
+      if (still()) settle();
+      else { balls.forEach((b) => { b.vy = -size * (0.5 + random()); b.vx = (random() - 0.5) * size; }); wake(); }
+    }, { rootMargin: "200px" }).observe(canvas);
+    addEventListener("resize", () => { if (seen && canvas.clientWidth !== size) { fit(); paint(); } });
+  }
+
+  // ---------- 올인원 커뮤니티: scattered titles gather into one app ----------
+  const merge = document.querySelector('[data-toy="merge"]');
+  if (merge) {
+    const button = merge.querySelector("[data-gather]");
+    let touched = false;
+    const gather = (on) => {
+      merge.classList.toggle("is-scattered", !on);
+      button.setAttribute("aria-pressed", String(on));
+    };
+    button.hidden = false;
+    button.addEventListener("click", () => { touched = true; gather(merge.classList.contains("is-scattered")); });
+    if (!still()) {
+      gather(false);
+      new IntersectionObserver(([entry], observer) => {
+        if (!entry.isIntersecting) return;
+        observer.disconnect();
+        setTimeout(() => { if (!touched) gather(true); }, 700);
+      }, { threshold: 0.6 }).observe(merge);
+    } else gather(true);
+  }
+
+  // ---------- 머꼬: 꽥꼬 picks where to go ----------
+  const ask = document.querySelector('[data-toy="ask"]');
+  if (ask) {
+    const routes = JSON.parse(ask.dataset.routes);
+    const field = ask.querySelector("input");
+    const say = ask.querySelector("[data-say]");
+    const links = [...ask.querySelectorAll("[data-route]")];
+    const tries = ask.querySelector("[data-try]");
+    let timer;
+    const answer = () => {
+      const text = field.value.trim();
+      const id = text ? routeQuestion(text, routes) : null;
+      for (const link of links) link.hidden = Boolean(id) && link.dataset.route !== id;
+      say.textContent = !text ? "꽥꼬가 갈 곳을 골라 줘요." : id ? `그건 ${links.find((link) => link.dataset.route === id).textContent}에 있어요!` : "음… 셋 중에 골라 봐요.";
+      ask.classList.remove("is-answering");
+      if (text && !still()) { void ask.offsetWidth; ask.classList.add("is-answering"); }
+    };
+    field.addEventListener("input", () => { clearTimeout(timer); timer = setTimeout(answer, 350); });
+    tries.hidden = false;
+    for (const button of tries.querySelectorAll("button")) {
+      button.addEventListener("click", () => { field.value = button.textContent; answer(); });
+    }
+  }
+}

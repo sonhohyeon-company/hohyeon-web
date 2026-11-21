@@ -82,9 +82,9 @@ for (const filename of files) {
     script.parentNode = body;
     body.childNodes.push(script);
   }
-  // The 3D loader is a tiny classic script; it fetches the three.js bundle only when it will be drawn.
-  if (collect(body, (node) => node.attrs?.some((attr) => attr.name === "data-scene")).length) {
-    const script = parseFragment('<script src="/scene.js" defer data-static-script="scene"></script>').childNodes[0];
+  // The toys (letter blocks, the draw, gathering posts, asking 꽥꼬) wake only where a page has one.
+  if (collect(body, (node) => node.attrs?.some((attr) => attr.name === "data-toy")).length) {
+    const script = parseFragment('<script src="/toys.js" defer data-static-script="toys"></script>').childNodes[0];
     script.parentNode = body;
     body.childNodes.push(script);
   }
