@@ -7,10 +7,10 @@ import { about, career, principles, toolbox } from "../_data/site";
 export function How() {
   return (
     <section id="how" className="how" aria-labelledby="how-title">
+      {/* Stops the moving words without any script: the tapes are its later siblings (~) */}
+      <input type="checkbox" id="tapes-pause" className="tapes-pause" />
       <div className="how-head shell">
         <h2 id="how-title" className="section-title">이렇게 만들어요</h2>
-        {/* Stops the moving words without any script (the tapes read this checkbox through :has) */}
-        <input type="checkbox" id="tapes-pause" className="tapes-pause" />
         <label htmlFor="tapes-pause">흐름 멈추기</label>
       </div>
       <ul className="tapes">

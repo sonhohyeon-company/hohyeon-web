@@ -1,5 +1,5 @@
 import { Blocks } from "../_components/blocks";
-import { commissionMail, contact, footer, hiringMail, mailto, person, site } from "../_data/site";
+import { commissionMail, contact, footer, hero, hiringMail, mailto, person, site } from "../_data/site";
 
 // The end answers the first screen: "Let's build." in the same blocks (they drop in as the section
 // scrolls into view and tumble when tapped), then the address as the call to action.
@@ -7,7 +7,7 @@ export function Contact() {
   return (
     <section id="contact" className="contact" aria-labelledby="contact-title">
       <div className="shell">
-        <Blocks as="h2" id="contact-title" label="Let's build." lines={["Let's", "build."]} tones="kwnyrkynwr" />
+        <Blocks as="h2" id="contact-title" label="Let's build." lines={["Let's", "build."]} tones="kwnyrkynwr" hint={hero.hint} />
         <p className="contact-lead">{contact.lead}</p>
         <p className="contact-mail-row">
           <a className="contact-mail" href={mailto()}>{site.email}</a>

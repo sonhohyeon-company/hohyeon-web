@@ -338,9 +338,9 @@ main:focus { outline: none; }
 .tapes-pause { position: absolute; opacity: 0; width: 1px; height: 1px; }
 .how-head label { display: inline-flex; align-items: center; gap: 8px; min-height: 40px; padding: 0 16px; border: 2px solid var(--ink); border-radius: 999px; color: var(--ink); font-size: 14px; font-weight: 700; cursor: pointer; }
 .how-head label::before { content: ""; width: 10px; height: 12px; border-inline: 3px solid currentColor; }
-.tapes-pause:checked + label::before { width: 0; height: 0; border: solid transparent; border-width: 6px 0 6px 10px; border-left-color: currentColor; }
-.tapes-pause:focus-visible + label { outline: 3px solid var(--focus); outline-offset: 3px; }
-.how:has(.tapes-pause:checked) .tape-run span { animation-play-state: paused; }
+.tapes-pause:checked ~ .how-head label::before { width: 0; height: 0; border: solid transparent; border-width: 6px 0 6px 10px; border-left-color: currentColor; }
+.tapes-pause:focus-visible ~ .how-head label { outline: 3px solid var(--focus); outline-offset: 3px; }
+.tapes-pause:checked ~ .tapes .tape-run span { animation-play-state: paused; }
 @media (hover: hover) { .tape-run:hover span { animation-play-state: paused; } }
 
 /* What a client can hand over: no boxes, a big letter block for each, like the first screen */
@@ -389,6 +389,7 @@ main:focus { outline: none; }
 /* Contact: a coral field answering the first screen in blocks, then the address */
 .contact { padding-block: clamp(110px, 12vw, 180px); background: var(--coral); color: #2b1512; --dot: var(--ink); }
 .contact .blocks { --b: min(15vw, 132px); }
+.contact .blocks-hint { color: #141414; }
 .contact-lead { max-width: 30em; margin-top: clamp(32px, 4vw, 52px); color: #141414; font-size: clamp(19px, 1.8vw, 23px); font-weight: 650; letter-spacing: -0.03em; }
 .contact-mail {
   color: #141414; font-size: clamp(24px, 3.6vw, 52px); font-weight: 800; letter-spacing: -0.045em; line-height: 1.25; overflow-wrap: anywhere;
@@ -492,7 +493,7 @@ main:focus { outline: none; }
   html { scroll-behavior: auto; }
   .reel-item .shot, .btn, .posts li, .merge-app, .merge-bar { transition: none; }
   .reel-row, .hub:hover .hub-mark::after, .is-answering .ask-duck, .tape-run span { animation: none; }
-  .how-head label { display: none; }
+  .how-head label, .tapes-pause { display: none; }
 }
 @media (forced-colors: active) {
   .btn { border: 1px solid; }
