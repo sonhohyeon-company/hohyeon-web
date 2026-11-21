@@ -1,6 +1,6 @@
-// The toys on the home page: the letter blocks, 랜픽's draw, gathering posts into one app, and
-// asking 꽥꼬. Without this script each one shows a still, useful state. Only transforms and
-// opacity move; nothing animates off screen or after it settles; reduced motion skips the motion.
+// The home page toys: letter blocks, the draw, gathering posts, asking 꽥꼬. Without this script
+// each shows a still state. Transforms and opacity only; nothing animates off screen or once
+// settled; reduced motion skips the motion.
 
 /** Six different numbers from 1 to 45, sorted, from a random source in [0, 1) */
 function drawNumbers(random) {
@@ -164,9 +164,8 @@ if (typeof document !== "undefined") {
         context.fillText(b.n, x, y + r * 0.06);
       }
     };
-    // Draw only while the drum is on screen, and stop after 2.5 s of simulated settling once the
-    // mixing ends (by then the heap looks still even if the solver keeps nudging it). The time left
-    // counts only frames actually simulated, so a heap left mid-fall off screen finishes on return.
+    // Draw only on screen; stop after 2.5 s of simulated settling once mixing ends. Only simulated
+    // frames count, so a heap left mid-fall off screen finishes on return.
     const loop = () => {
       running = true;
       let last = performance.now();
@@ -186,8 +185,7 @@ if (typeof document !== "undefined") {
     };
     const resume = () => {
       if (running || !visible || !(mixing || left > 0)) return;
-      // Reduced motion switched on while paused: no more motion; a heap rests at once, a draw
-      // still finishes and shows its numbers
+      // Reduced motion turned on meanwhile: a heap rests at once, a draw still finishes
       if (still()) { if (!mixing) { left = 0; settle(); } return; }
       loop();
     };
@@ -247,10 +245,10 @@ if (typeof document !== "undefined") {
       fit(); fill(Array.from({ length: 45 }, (_, i) => i + 1));
       button.hidden = false;
     };
-    // Animate only while the drum is really on screen (resuming where it left off)
+    // Animate only while really on screen; on return, resume or show what changed meanwhile
     new IntersectionObserver(([entry]) => {
       visible = entry.isIntersecting;
-      if (visible) resume();
+      if (visible && seen) { resume(); if (!running) paint(); }
     }).observe(canvas);
     // Set it up a little before it is seen
     new IntersectionObserver(([entry], observer) => {

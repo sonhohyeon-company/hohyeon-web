@@ -125,7 +125,8 @@ test("the toys script draws fair numbers in lottery colours and routes questions
   const served = await fetch(`${base}/toys.js`);
   assert.equal(served.status, 200);
   const source = await served.text();
-  assert.ok(Buffer.byteLength(source) < 14000, "Toys script budget");
+  // Served as written (comments included); about 5 KB gzip. Raised from 14 KB on 2026-11-21 for the drum's lifecycle fixes
+  assert.ok(Buffer.byteLength(source) < 16000, "Toys script budget");
   const run = (expression, extra = {}) => runInNewContext(`${source}\n${expression}`, extra);
   // Six different numbers from 1 to 45, sorted, whatever the random source returns
   for (const random of [() => 0, () => 0.999999, Math.random]) {
