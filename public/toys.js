@@ -85,7 +85,8 @@ if (typeof document !== "undefined") {
       const motion = matchMedia("(prefers-reduced-motion: reduce)");
       const sync = () => { hint.hidden = motion.matches; };
       hint.addEventListener("click", tumble);
-      motion.addEventListener("change", sync);
+      if (motion.addEventListener) motion.addEventListener("change", sync);
+      else motion.addListener(sync); // Safari 13
       sync();
     }
   }
@@ -180,7 +181,12 @@ if (typeof document !== "undefined") {
       };
       requestAnimationFrame(tick);
     };
-    const resume = () => { if (!running && visible && (mixing || left > 0)) loop(); };
+    const resume = () => {
+      if (running || !visible || !(mixing || left > 0)) return;
+      // Reduced motion switched on while a fall was paused: show the heap at rest instead
+      if (still() && !mixing) { left = 0; settle(); return; }
+      loop();
+    };
     const wake = () => { left = 2.5; resume(); };
     // Rest the balls in a packed heap at the bottom of the drum at once (no simulation to wait for)
     const settle = () => {
