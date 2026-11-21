@@ -13,7 +13,8 @@ export const kinds = {
 type Kind = (typeof kinds)[keyof typeof kinds];
 
 export function Picture({ screen, kind, sizes, eager, copy }: { screen: Screen; kind: Kind; sizes: string; eager?: boolean; copy?: boolean }) {
-  // A repeat in a looping row: one small decorative <img>, nothing to choose between
+  // A repeat in a looping row: one small decorative <img>, nothing to choose between (a full
+  // srcset on every repeat would cost about 2.5 KB of HTML; repeats may look softer on very wide screens)
   if (copy) {
     // eslint-disable-next-line @next/next/no-img-element -- a lighter repeat of an image already on the page
     return <img src={`/images/${screen.name}-${kind.widths[0]}.webp`} alt="" width={kind.width} height={kind.height} loading="lazy" decoding="async" />;

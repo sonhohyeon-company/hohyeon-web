@@ -22,7 +22,7 @@ function Reel({ title, screens, kind }: { title: string; screens: readonly Scree
           return (
             <li key={`${screen.name}-${round}`} className="reel-item" aria-hidden={copy || undefined}>
               <ScreenLink screen={screen} kind={kind} copy={copy}>
-                <Picture screen={screen} kind={kind} sizes={kind === kinds.web ? "(max-width: 760px) 72vw, 380px" : "(max-width: 760px) 40vw, 200px"} copy={copy} />
+                <Picture screen={screen} kind={kind} sizes={kind === kinds.web ? "(max-width: 760px) 74vw, (min-width: 1600px) 25vw, 400px" : "(max-width: 760px) 42vw, (min-width: 1500px) 14vw, 200px"} copy={copy} />
               </ScreenLink>
             </li>
           );
