@@ -97,10 +97,8 @@ if (typeof document !== "undefined") {
   }
 
   // ---------- 랜픽: an air-mixed lottery machine ----------
-  // Drum, suction tube and rail on one canvas. In view, the air swirls the balls for 4.5 s (motion
-  // that starts by itself stays under 5 s); a draw blows harder, each ball leaves by the top hole,
-  // rolls down the tube onto the rail, and the six sort themselves. Still off screen and for
-  // reduced motion.
+  // Drum, tube and rail on one canvas. In view the balls swirl, resting within 4.8 s (self-started
+  // motion < 5 s); a draw sends each out the top hole, down the tube onto the rail, then sorts them.
   const lotto = document.querySelector('[data-toy="lotto"]');
   if (lotto) {
     const canvas = lotto.querySelector("canvas");
@@ -110,7 +108,7 @@ if (typeof document !== "undefined") {
     const TAU = Math.PI * 2;
     let W = 0, H = 0, R = 0, r = 0, cx = 0, cy = 0, half = 0, path = [], railFrom = 0, slot = () => 0;
     let balls = [], movers = [], rail = [], running = false, seen = false, visible = false;
-    let clock = 0, draw = null, bubbles = [], power = 0, seek = null, seekFrom = 0, calmAt = 0;
+    let clock = 0, draw = null, bubbles = [], power = 0, seek = null, seekFrom = 0, calmAt = 0, stopBy = Infinity;
 
     const fit = () => {
       const before = R;
@@ -231,7 +229,7 @@ if (typeof document !== "undefined") {
       const numbers = rail.map((b) => b.n).sort((a, b) => a - b);
       draw = null;
       tray.textContent = `뽑은 번호 ${numbers.join(", ")}`;
-      power = 0.6; calmAt = clock + 3; // keep turning a moment, then settle
+      power = 0.6; calmAt = clock + 3; stopBy = Infinity; // keep turning a moment, then settle
       button.disabled = false;
       button.textContent = "다시 뽑기";
     };
@@ -293,11 +291,12 @@ if (typeof document !== "undefined") {
         if (!draw && clock > calmAt) power = 0; // the air stops; the balls fall and settle
         advance();
         paint();
-        // Runs while on screen and something moves; off screen it waits, mid-draw included
-        if (visible && !still() && (draw || clock < calmAt + 2.5)) requestAnimationFrame(tick);
+        // Runs on screen while something moves; self-started motion ends by stopBy (real time)
+        const timeUp = !draw && now > stopBy;
+        if (timeUp) { stopBy = Infinity; settle(); }
+        if (visible && !still() && !timeUp && (draw || clock < calmAt + 1.8)) requestAnimationFrame(tick);
         else {
           running = false;
-          // Reduced motion turned on: a draw shows its result at once, the heap rests
           if (still()) { if (draw) skip(); settle(); }
         }
       };
@@ -309,10 +308,11 @@ if (typeof document !== "undefined") {
       if (still()) { if (draw) { skip(); settle(); } else paint(); return; }
       loop();
     };
-    // Blow for a while: on coming into view, and after a draw
-    const wake = (seconds) => {
+    // Blow a while: on coming into view (2.6 s, resting by 4.8 s) and after a draw
+    const wake = (seconds, by) => {
       if (!draw) power = 0.6;
       calmAt = clock + seconds;
+      stopBy = by ? performance.now() + by * 1000 : Infinity;
       resume();
     };
     // A packed heap at the bottom, at once (no simulation to wait for)
@@ -337,14 +337,13 @@ if (typeof document !== "undefined") {
 
     button.addEventListener("click", () => {
       button.disabled = true;
-      // Balls drawn last time go back in
       fill(rail.map((b) => b.n));
       rail = []; movers = [];
       tray.textContent = "";
       draw = { order: drawNumbers(random).sort(() => random() - 0.5), next: 0, seekAt: clock + 1 };
       if (still()) { skip(); settle(); return; }
       power = 1; // blow harder for the draw
-      calmAt = clock;
+      calmAt = clock; stopBy = Infinity;
       resume();
     });
     const start = () => {
@@ -355,20 +354,22 @@ if (typeof document !== "undefined") {
     // Animate only on screen; coming back blows again
     new IntersectionObserver(([entry]) => {
       visible = entry.isIntersecting;
-      if (visible && seen) { wake(4.5); if (!running) paint(); }
+      if (visible && seen) { wake(2.6, 4.8); if (!running) paint(); }
     }).observe(lotto); // the canvas itself stays display: none until the machine is live
-    // Set it up a little before it is seen
     new IntersectionObserver(([entry], observer) => {
       if (!entry.isIntersecting) return;
       observer.disconnect();
       seen = true;
       start();
       if (still()) settle();
-      else { balls.forEach((b) => { b.vy = -W * (0.5 + random()); b.vx = (random() - 0.5) * W; }); wake(4.5); }
+      else { balls.forEach((b) => { b.vy = -W * (0.5 + random()); b.vx = (random() - 0.5) * W; }); wake(2.6, 4.8); }
     }, { rootMargin: "200px" }).observe(lotto);
-    // Reduced motion switched off while it is in view: start moving again
+    // Reduced motion on (even off screen): finish, rest the heap once. Off, in view: blow again
     const motion = matchMedia("(prefers-reduced-motion: reduce)");
-    const changed = () => { if (seen && visible && !motion.matches) wake(4.5); };
+    const changed = () => {
+      if (!seen) return;
+      if (motion.matches) { if (draw) skip(); settle(); } else if (visible) wake(2.6, 4.8);
+    };
     if (motion.addEventListener) motion.addEventListener("change", changed);
     else motion.addListener(changed); // Safari 13
     addEventListener("resize", () => { if (seen && canvas.clientWidth !== W) { fit(); paint(); } });
