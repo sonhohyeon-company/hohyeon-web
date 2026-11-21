@@ -80,9 +80,13 @@ if (typeof document !== "undefined") {
       requestAnimationFrame(step);
     };
     word.addEventListener("click", tumble);
-    if (hint && !still()) {
-      hint.hidden = false;
+    if (hint) {
+      // Shown only while tumbling is on, following the motion setting as it changes
+      const motion = matchMedia("(prefers-reduced-motion: reduce)");
+      const sync = () => { hint.hidden = motion.matches; };
       hint.addEventListener("click", tumble);
+      motion.addEventListener("change", sync);
+      sync();
     }
   }
 
@@ -93,7 +97,7 @@ if (typeof document !== "undefined") {
     const context = canvas.getContext("2d");
     const button = lotto.querySelector("[data-draw]");
     const tray = lotto.querySelector("[data-tray]");
-    let size = 0, R = 0, r = 0, balls = [], mixing = false, running = false, seen = false, visible = false, until = 0;
+    let size = 0, R = 0, r = 0, balls = [], mixing = false, running = false, seen = false, visible = false, left = 0;
 
     const fit = () => {
       const before = R;
@@ -159,8 +163,9 @@ if (typeof document !== "undefined") {
         context.fillText(b.n, x, y + r * 0.06);
       }
     };
-    // Draw only while the drum is on screen, and stop 2.5 s after the mixing ends: by then the heap
-    // looks still even if the solver keeps nudging it
+    // Draw only while the drum is on screen, and stop after 2.5 s of simulated settling once the
+    // mixing ends (by then the heap looks still even if the solver keeps nudging it). The time left
+    // counts only frames actually simulated, so a heap left mid-fall off screen finishes on return.
     const loop = () => {
       running = true;
       let last = performance.now();
@@ -169,15 +174,14 @@ if (typeof document !== "undefined") {
         last = now;
         physics(dt / 2); physics(dt / 2);
         paint();
-        if (visible && (mixing || now < until)) requestAnimationFrame(tick);
+        if (!mixing) left -= dt;
+        if (visible && (mixing || left > 0)) requestAnimationFrame(tick);
         else running = false;
       };
       requestAnimationFrame(tick);
     };
-    const wake = () => {
-      until = Math.max(until, performance.now() + 2500);
-      if (!running && visible) loop();
-    };
+    const resume = () => { if (!running && visible && (mixing || left > 0)) loop(); };
+    const wake = () => { left = 2.5; resume(); };
     // Rest the balls in a packed heap at the bottom of the drum at once (no simulation to wait for)
     const settle = () => {
       const spots = [], step = 2 * r + 0.5, rise = step * 0.87;
@@ -231,18 +235,23 @@ if (typeof document !== "undefined") {
       fit(); fill(Array.from({ length: 45 }, (_, i) => i + 1));
       button.hidden = false;
     };
-    // Set up the drum only when it is about to be seen; pause it whenever it is off screen
+    // Animate only while the drum is really on screen (resuming where it left off)
     new IntersectionObserver(([entry]) => {
       visible = entry.isIntersecting;
-      if (!visible) return;
-      if (seen) { if (mixing || performance.now() < until) wake(); else paint(); return; }
+      if (visible) resume();
+    }).observe(canvas);
+    // Set it up a little before it is seen
+    new IntersectionObserver(([entry], observer) => {
+      if (!entry.isIntersecting) return;
+      observer.disconnect();
       seen = true;
       start();
       // With motion the balls tumble in and settle; without it they rest at once
       if (still()) settle();
       else { balls.forEach((b) => { b.vy = -size * (0.5 + random()); b.vx = (random() - 0.5) * size; }); wake(); }
     }, { rootMargin: "200px" }).observe(canvas);
-    addEventListener("resize", () => { if (seen && canvas.clientWidth !== size) { fit(); if (still()) settle(); else paint(); } });
+    // fit() scales the balls with the drum, so the layout only needs repainting
+    addEventListener("resize", () => { if (seen && canvas.clientWidth !== size) { fit(); paint(); } });
   }
 
   // ---------- 올인원 커뮤니티: scattered titles gather into one app ----------
