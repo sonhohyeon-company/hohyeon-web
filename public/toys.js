@@ -297,6 +297,7 @@ if (typeof document !== "undefined") {
     // The blank grows with what is in it (never past the line), so nothing typed is cut off
     const measure = document.createElement("canvas").getContext("2d");
     const grow = () => {
+      if (!measure) return; // no canvas: keep the CSS width, answers still work
       const style = getComputedStyle(field);
       measure.font = `${style.fontWeight} ${style.fontSize} ${style.fontFamily}`;
       field.style.width = `calc(${Math.ceil(measure.measureText(field.value || field.placeholder).width)}px + 0.45em)`;
