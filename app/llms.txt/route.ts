@@ -23,7 +23,6 @@ export function GET() {
       ...("appStoreUrl" in product ? [`App Store: ${product.appStoreUrl}`] : []),
       ...("series" in product ? product.series.map((space) => `- [${space.name}](https://${space.host}): ${space.detail}`) : []),
       ...product.specs.map(([label, value]) => `- ${label}: ${value}`),
-      ...product.making.map((note) => `- 만든 이야기 · ${note.title}: ${note.text}`),
       "",
     ]),
     "## 일하는 방식",

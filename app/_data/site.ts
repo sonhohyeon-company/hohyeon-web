@@ -70,9 +70,9 @@ export const services = {
   title: "이런 일을 맡길 수 있어요.",
   lead: "외주도 협업도 받아요. 위에서 본 서비스들이 각각의 증거예요.",
   items: [
-    { title: "웹 서비스", text: "기획부터 화면, 서버, 배포까지 한 번에. Next.js와 TypeScript로 만들고, 직접 운영해 본 방식 그대로 넘겨요.", proof: { href: "#meokko", label: "머꼬를 이렇게 만들었어요" } },
+    { title: "웹 서비스", text: "기획부터 화면, 서버, 배포까지 한 번에. Next.js와 TypeScript로 만들고, 직접 운영해 본 방식 그대로 넘겨요.", proof: { href: "#meokko", label: "머꼬 보기" } },
     { title: "안드로이드와 iOS 앱", text: "Kotlin과 Swift로 만드는 네이티브 앱이에요. 스토어 등록과 출시 뒤 업데이트까지 해요.", proof: { href: "#all-in-one-community", label: "올인원 커뮤니티 보기" } },
-    { title: "느린 화면과 쿼리 개선", text: "어디가 느린지 재고 나서 고쳐요. 한 프레임에 150ms 걸리던 화면을 22ms로 줄인 적이 있어요.", proof: { href: "#ranpick", label: "랜픽에서 고친 이야기" } },
+    { title: "느린 화면과 쿼리 개선", text: "어디가 느린지 재고 나서 고쳐요. 한 프레임에 150ms 걸리던 화면을 22ms로 줄인 적이 있어요.", proof: { href: "#ranpick", label: "랜픽 보기" } },
     { title: "배포와 운영 자동화", text: "Docker, nginx, GitHub Actions로 main에 올리면 테스트부터 배포까지 저절로 되게 만들어요.", proof: { href: "#how", label: "이 페이지도 그렇게 올라가요" } },
   ],
 } as const;

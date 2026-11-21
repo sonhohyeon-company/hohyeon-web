@@ -47,24 +47,12 @@ test("the first screen says who he is and offers both mails before anything else
   assert.ok(hrefs.some((href) => href.includes(`subject=${encodeURIComponent("[채용 제안] ")}`)), "Hiring mail on the first screen");
 });
 
-test("each product is a field in its own colour: its toy, then proof, with the details folded", () => {
+test("each product is a field in its own colour: its toy, its screens, with the details folded", () => {
   const toys = { ranpick: "lotto", "all-in-one-community": "merge", meokko: "ask" };
   for (const id of products) {
     const section = within(byId(id));
     assert.ok(section.some(hasClass("headline")), `${id}: a headline`);
     assert.ok(section.some((node) => attr(node, "data-toy") === toys[id]), `${id}: its own toy`);
-    // How it was made: each note leads with a figure or key word taken from the note itself
-    const notes = section.filter((node) => node.tagName === "li" && hasClass("making")(node.parentNode));
-    assert.equal(notes.length, 3);
-    // On phones the notes scroll sideways: the list itself takes keyboard focus, named by its heading
-    const making = section.find(hasClass("making"));
-    assert.equal(attr(making, "tabindex"), "0", `${id}: the scrolling notes are reachable by keyboard`);
-    assert.equal(byId(attr(making, "aria-labelledby"))?.tagName, "h3", `${id}: named by its heading`);
-    for (const note of notes) {
-      const stat = within(note).find(hasClass("stat"));
-      const text = within(stat).filter((node) => node.nodeName === "#text").map((node) => node.value).join("").trim();
-      assert.ok(text, `${id}: every note has a stat`);
-    }
     // Features and specs fold away; they are still in the HTML for search and screen readers
     const more = section.find((node) => node.tagName === "details" && hasClass("more")(node));
     assert.ok(more, `${id}: a details disclosure`);
@@ -244,12 +232,10 @@ test("the initial HTML contains the identity, every product and navigation", () 
   assert.match(html, /<footer/);
 });
 
-test("each product says how it was made, and the page says how he works", async () => {
+test("the page says how he works, without per-product making notes", async () => {
   const has = (name) => (node) => (attr(node, "class") || "").split(" ").includes(name);
-  for (const id of products) {
-    const notes = within(byId(id)).filter((node) => node.tagName === "li" && has("making")(node.parentNode));
-    assert.equal(notes.length, 3, `${id}: three engineering notes`);
-  }
+  // 2026-11-21: "어떻게 만들었나 내용은 필요없어 빼" (page, data and /llms.txt alike)
+  assert.ok(!nodes.some(has("making")) && !html.includes("어떻게 만들었나"), "No making notes");
   const how = byId("how");
   assert.equal(how?.tagName, "section");
   assert.ok(byId(attr(how, "aria-labelledby")), "How he works has its own heading");
@@ -259,7 +245,7 @@ test("each product says how it was made, and the page says how he works", async 
   // 2026-11-16: 버전 개수와 변경 기록(Studio log)은 뺐다. 숫자는 문제를 푼 이야기 안에만
   assert.ok(!html.includes("개 버전") && !byId("studio"), "No version counters");
   const llms = await (await fetch(`${base}/llms.txt`)).text();
-  assert.ok(llms.includes("## 일하는 방식") && llms.includes("만든 이야기"), "AI answers read the same notes");
+  assert.ok(llms.includes("## 일하는 방식") && !llms.includes("만든 이야기"), "AI answers read the same page");
 });
 
 test("lottery copy states the odds instead of promising wins", () => {
@@ -387,25 +373,6 @@ test("gallery script opens each screen once in the viewer, repeats included", as
   buttons["[data-viewer-next]"].dispatch("click");
   assert.equal(caption.textContent, "1 / 2  화면 1");
   assert.equal(errorLink.href, "/images/a-1080.webp", "The error state links to the original image");
-});
-
-test("the notes are a tab stop only while they scroll sideways", async () => {
-  const source = await (await fetch(`${base}/gallery.js`)).text();
-  const list = (scrollWidth, clientWidth) => {
-    const attributes = new Map([["tabindex", "0"]]);
-    return { scrollWidth, clientWidth, setAttribute: (n, v) => attributes.set(n, v), removeAttribute: (n) => attributes.delete(n), attributes };
-  };
-  const phone = list(900, 390), desktop = list(1240, 1240);
-  let onResize;
-  runInNewContext(source, {
-    document: { querySelector: () => null, querySelectorAll: (selector) => (selector === ".making" ? [phone, desktop] : []) },
-    addEventListener: (name, callback) => { if (name === "resize") onResize = callback; },
-  });
-  assert.equal(phone.attributes.get("tabindex"), "0", "Scrolling notes stay reachable");
-  assert.equal(desktop.attributes.has("tabindex"), false, "Notes that all fit are no tab stop");
-  desktop.clientWidth = 390;
-  onResize();
-  assert.equal(desktop.attributes.get("tabindex"), "0", "Narrowing the window makes them a tab stop again");
 });
 
 test("contact offers to copy the address when there is no mail app", async () => {

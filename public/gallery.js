@@ -83,18 +83,6 @@
     }
   });
 
-  // "How it was made" scrolls sideways on phones: a tab stop only while it actually scrolls
-  // (the HTML keeps it reachable without this script)
-  const notes = [...document.querySelectorAll(".making")];
-  const reach = () => notes.forEach((list) => {
-    if (list.scrollWidth > list.clientWidth + 1) list.setAttribute("tabindex", "0");
-    else list.removeAttribute("tabindex");
-  });
-  if (notes.length) {
-    reach();
-    addEventListener("resize", reach);
-  }
-
   // No mail app? Offer to copy the address.
   if (typeof navigator !== "undefined" && navigator.clipboard) {
     document.querySelectorAll("[data-copy]").forEach((button) => {

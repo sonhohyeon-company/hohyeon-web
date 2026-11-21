@@ -41,9 +41,8 @@ export function Projects() {
 }
 
 // One product as a full-bleed field in its own colour: what it is beside a toy that does what the
-// product does (public/toys.js; without it the toy shows a still, useful state), then the proof:
-// how it was made led by a figure from each note, every screen drifting past, and the features and
-// specs folded away.
+// product does (public/toys.js; without it the toy shows a still, useful state), then every screen
+// drifting past and the features and specs folded away.
 function Product({ product, toy, actions, reel, items, children }: {
   product: Product; toy: ReactNode; actions: ReactNode; reel: ReactNode; items: readonly Item[]; children?: ReactNode;
 }) {
@@ -67,19 +66,6 @@ function Product({ product, toy, actions, reel, items, children }: {
         </div>
       </div>
       <div className="proof">
-        <div className="shell">
-          <h3 className="sub" id={`${product.id}-making`}>어떻게 만들었나</h3>
-        </div>
-        {/* Scrolls sideways on phones: focusable so a keyboard can reach every note */}
-        <ul className="making" tabIndex={0} aria-labelledby={`${product.id}-making`}>
-          {product.making.map((note) => (
-            <li key={note.title}>
-              <p className="stat">{note.stat}</p>
-              <h4>{note.title}</h4>
-              <p>{note.text}</p>
-            </li>
-          ))}
-        </ul>
         {reel}
         <details className="more shell">
           <summary>기능과 기술 자세히 보기</summary>

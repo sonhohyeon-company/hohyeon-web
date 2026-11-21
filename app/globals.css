@@ -216,9 +216,9 @@ main:focus { outline: none; }
 
 /* 머꼬: the blank, for real */
 .ask { color: var(--on); }
-.ask-line { display: flex; flex-wrap: wrap; align-items: center; gap: 0.18em; font-size: clamp(44px, 6.4vw, 84px); font-weight: 800; letter-spacing: -0.05em; line-height: 1.1; }
+.ask-line { display: flex; flex-wrap: wrap; align-items: center; gap: 0.1em 0.18em; font-size: clamp(40px, 4.2vw, 60px); font-weight: 800; letter-spacing: -0.05em; line-height: 1.1; }
 .ask-blank {
-  width: 4.2em; padding: 0.06em 0.16em 0.02em; border: 0; border-radius: 0.14em; outline: none;
+  width: 4.2em; min-width: 3.2em; max-width: 100%; padding: 0.06em 0.16em 0.02em; border: 0; border-radius: 0.14em; outline: none;
   background: #fff3c2; color: #1b1a17; font: inherit; letter-spacing: -0.03em; caret-color: #1b1a17;
   box-shadow: inset 0 -0.06em 0 rgb(0 0 0 / 0.12);
 }
@@ -239,23 +239,8 @@ main:focus { outline: none; }
 .ask-go a { padding: 4px 14px; border-radius: 999px; background: #1b1a17; color: var(--sun); font-size: 15px; font-weight: 700; }
 .ask-go a[hidden] { display: none; }
 
-/* The proof: how it was made, led by a figure from each note. Phones swipe; wide screens see all three */
-.proof { margin-top: clamp(56px, 6vw, 88px); }
-.proof > .shell > .sub { margin-top: 0; }
-.making {
-  display: grid; grid-auto-flow: column; grid-auto-columns: min(80%, 340px); gap: 28px; margin-top: 12px;
-  padding: 4px var(--gutter) 10px; overflow-x: auto; scroll-snap-type: x mandatory; scroll-padding-inline: var(--gutter);
-  overscroll-behavior-x: contain; scrollbar-width: none;
-}
-.making::-webkit-scrollbar { display: none; }
-.making:focus-visible { outline-color: var(--on); outline-offset: -3px; }
-.making li { scroll-snap-align: start; padding-top: 16px; border-top: 3px solid var(--on); }
-.stat { color: var(--on); font-size: clamp(40px, 4vw, 58px); font-weight: 800; letter-spacing: -0.055em; line-height: 1.05; font-variant-numeric: tabular-nums; white-space: nowrap; }
-.making h4 { margin-top: 12px; font-size: 17px; font-weight: 750; letter-spacing: -0.025em; line-height: 1.45; }
-.making p:not(.stat) { margin-top: 6px; font-size: 15.5px; line-height: 1.7; }
-@media (min-width: 901px) {
-  .making { width: min(var(--max), calc(100% - var(--gutter) * 2)); margin-inline: auto; grid-auto-flow: row; grid-template-columns: repeat(3, minmax(0, 1fr)); padding: 0; overflow: visible; }
-}
+/* The proof: every screen drifting past, then the folded details */
+.proof { margin-top: clamp(40px, 5vw, 72px); }
 
 /* Screens drifting past in one flat row. Kept cheap so it never stutters: the row is one layer
    that only translates, the fades are two still pieces of the field's colour over its ends (a
@@ -266,7 +251,7 @@ main:focus { outline: none; }
 .shot img { width: 100%; height: auto; }
 .reel {
   --item: clamp(150px, 14vw, 200px);
-  position: relative; margin-top: clamp(48px, 5vw, 72px); padding-block: 12px 32px; overflow: hidden; contain: layout paint;
+  position: relative; padding-block: 12px 32px; overflow: hidden; contain: layout paint;
 }
 .reel::before, .reel::after {
   content: ""; position: absolute; z-index: 1; top: 0; bottom: 0; left: 0; width: 10%; pointer-events: none;
@@ -439,7 +424,7 @@ main:focus { outline: none; }
   .specs > div { grid-template-columns: minmax(0, 1fr); gap: 2px; }
   .merge-app { --row: 70px; }
   .posts li { font-size: 14.5px; padding: 0 18px; }
-  .ask-line { font-size: 46px; }
+  .ask-line { font-size: 40px; }
   .ball { width: 40px; height: 40px; font-size: 16px; }
   .contact-actions .btn { flex: 1 1 100%; }
   .timeline li { grid-template-columns: minmax(0, 1fr); }

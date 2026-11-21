@@ -16,11 +16,6 @@ export type Shot = Screen & { title: string; text: string };
 
 export type Spec = readonly [label: string, value: string];
 
-/** How it was made: one engineering problem and how it was solved. Only what the product
- *  repositories' commits, READMEs and DESIGN notes state (read 2026-11-16); nothing estimated. */
-/** stat: the figure or key word the card leads with, taken from the note itself (never a new number) */
-export type Making = { stat: string; title: string; text: string };
-
 export const ranpick = {
   id: "ranpick",
   /** CSS colour family: [data-tone="<tone>"] (marks, main button, the light behind its devices) */
@@ -34,11 +29,6 @@ export const ranpick = {
   platforms: "Web · Android",
   headline: ["지난 회차는 한눈에,", "내 번호는 저절로."],
   lead: "로또 6/45와 연금복권 720+의 당첨 번호, 역대 통계, 1등 판매점을 웹과 안드로이드에서 봐요. 2016년에 처음 올린 앱을 지금도 고치고 있어요.",
-  making: [
-    { stat: "32종", title: "세 플랫폼, 계산은 한 곳에서", text: "통계 지표 32종과 번호 만들기, 세금 계산은 웹 코드가 원본이에요. 안드로이드와 iOS는 같은 테스트 데이터를 돌려 결과가 웹과 같은지 확인해요." },
-    { stat: "150→22ms", title: "느리면 재 보고 고쳐요", text: "많은 번호 목록에서 화면이 느렸어요. Galaxy S22 실기기에서 재 보니 한 프레임에 150ms. 프레임마다 15줄만 그리게 고쳐 22ms까지 내렸어요." },
-    { stat: "자동", title: "추첨이 끝나면 저절로", text: "서버가 새 회차를 받아 반영하고 앱에 알려요. 코드를 main에 올리면 테스트부터 배포까지 자동이에요." },
-  ] satisfies Making[],
   note: "어떤 번호를 골라도 1등 확률은 8,145,060분의 1로 같아요. 랜픽은 지난 기록을 보여 줄 뿐, 당첨을 예측하지 않아요.",
   schema: { type: "SoftwareApplication", category: "UtilitiesApplication", os: "Android, Web" },
   /** Width of the capture used in search results and link previews */
@@ -84,11 +74,6 @@ export const community = {
     "매출을 BETWEEN으로 뽑았더니 마지막 날 주문이 없던 이유",
   ],
   lead: "자주 가는 커뮤니티들의 글과 댓글을 읽기 편한 화면 하나로 모았어요. 가입 없이 바로 쓰고, 다른 곳도 주소만 넣으면 탭으로 붙어요. 앱으로 읽기 어려운 곳은 웹 화면 그대로 열어요.",
-  making: [
-    { stat: "서버 없이", title: "사이트마다 다른 HTML을 화면 하나로", text: "커뮤니티마다 HTML 구조가 같지 않아요. 서버 없이 기기에서 바로 읽어 같은 화면으로 보여 주고, 주소만 넣은 사이트에서도 게시판을 찾아내요." },
-    { stat: "6차", title: "맞게 읽었는지 원본과 대조", text: "앱이 읽은 목록·글·댓글을 원본 페이지와 대조해요. 지금까지 6차, 3차에는 24곳에서 게시판 30개, 게시판마다 글 20개를 대조했어요." },
-    { stat: "3,326쪽", title: "안드로이드와 iOS가 같은 결과를", text: "저장한 페이지 3,326개를 두 앱(jsoup, SwiftSoup)이 같게 읽는지 확인하고, 다른 곳을 찾아 고쳐요." },
-  ] satisfies Making[],
   still: 720,
   schema: { type: "SoftwareApplication", category: "SocialNetworkingApplication", os: "Android, iOS" },
   // Google Play 등록 화면 중 6장과 저장한 글(aioc-08, aioc-aos store/ko), 위쪽 안드로이드 상태 줄은 잘라 냄
@@ -129,11 +114,6 @@ export const meokko = {
   platforms: "Web",
   headline: ["궁금하면 일단,", "꽥꼬한테 물어봐요."],
   lead: "막히면 묻고, 떠나기 전엔 찾아보고, 보고 나선 후기를 남기는 곳이에요. 개발·여행·영화가 서비스마다 따로 있고, 계정 하나로 다 써요.",
-  making: [
-    { stat: "서버 없이", title: "브라우저 안에서 실행하는 강좌", text: "강좌 예제는 서버 없이 브라우저에서 실행해요. 웹 예제는 격리된 iframe, Python·Java·SQL은 Worker에서 시간과 출력 제한을 두고요." },
-    { stat: "1,853관", title: "영화관 1,853관을 실제 좌석 배치로", text: "CGV 1,151관과 메가박스 702관의 좌석을 자리마다 위치까지 저장해서, 관마다 다른 좌석 수와 통로가 그대로 보여요." },
-    { stat: "132→91ms", title: "느린 SQL은 재 보고 고쳐요", text: "서울 장소 목록이 132ms 걸렸어요. 별점과 이야기 수를 장소마다 미리 세고 글 본문까지 GROUP BY 하지 않게 고쳐 91ms 이하로 내렸어요." },
-  ] satisfies Making[],
   schema: { type: "WebSite" },
   home: web.meokko,
   series: [

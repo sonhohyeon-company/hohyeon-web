@@ -294,6 +294,13 @@ if (typeof document !== "undefined") {
     const links = [...ask.querySelectorAll("[data-route]")];
     const tries = ask.querySelector("[data-try]");
     let timer;
+    // The blank grows with what is in it (never past the line), so nothing typed is cut off
+    const measure = document.createElement("canvas").getContext("2d");
+    const grow = () => {
+      const style = getComputedStyle(field);
+      measure.font = `${style.fontWeight} ${style.fontSize} ${style.fontFamily}`;
+      field.style.width = `calc(${Math.ceil(measure.measureText(field.value || field.placeholder).width)}px + 0.45em)`;
+    };
     const answer = () => {
       const text = field.value.trim();
       const id = text ? routeQuestion(text, routes) : null;
@@ -302,10 +309,11 @@ if (typeof document !== "undefined") {
       ask.classList.remove("is-answering");
       if (text && !still()) { void ask.offsetWidth; ask.classList.add("is-answering"); }
     };
-    field.addEventListener("input", () => { clearTimeout(timer); timer = setTimeout(answer, 350); });
+    field.addEventListener("input", () => { grow(); clearTimeout(timer); timer = setTimeout(answer, 350); });
+    addEventListener("resize", grow);
     tries.hidden = false;
     for (const button of tries.querySelectorAll("button")) {
-      button.addEventListener("click", () => { field.value = button.textContent; answer(); });
+      button.addEventListener("click", () => { field.value = button.textContent; grow(); answer(); });
     }
   }
 }
