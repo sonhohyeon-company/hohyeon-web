@@ -17,6 +17,7 @@ function ballColor(n) {
 
 /** The asking toy's words as the page writes them: "dev=코드,에러;travel=여행,…" */
 function parseRoutes(text) {
+  if (text.startsWith("{")) return JSON.parse(text); // a page cached from before this format
   return Object.fromEntries(text.split(";").map((part) => { const [id, words] = part.split("="); return [id, words.split(",")]; }));
 }
 

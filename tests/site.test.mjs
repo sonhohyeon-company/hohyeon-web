@@ -131,6 +131,8 @@ test("the toys script draws fair numbers in lottery colours and routes questions
   const written = attr(nodes.find((node) => attr(node, "data-toy") === "ask"), "data-routes");
   assert.ok(!written.includes('"'));
   const routes = run("parseRoutes(written)", { written });
+  // A page cached from before the plain format still works with this script
+  assert.equal(JSON.stringify(run("parseRoutes(old)", { old: '{"dev":["코드"]}' })), '{"dev":["코드"]}');
   assert.deepEqual(Object.keys(routes), ["dev", "travel", "movie"]);
   const route = (text) => run("routeQuestion(text, routes)", { text, routes });
   assert.equal(route("파이썬 에러가 나요"), "dev");
@@ -337,6 +339,8 @@ test("each product's screens drift past in one row and are also described in tex
     const items = within(reel).filter((node) => attr(node, "class") === "reel-item");
     const shown = items.filter((node) => attr(node, "aria-hidden") === undefined);
     assert.ok(items.length >= shown.length * 2, `${id}: the row repeats its screens to loop`);
+    // One set of screens always spans the screen (each grows to 100vw / count), so the loop never shows a gap
+    assert.match(attr(reel, "style"), new RegExp(`--n:\\s*${shown.length}`), `${id}: the row knows how many screens a set holds`);
     const features = section.filter((node) => node.tagName === "li" && node.parentNode && attr(node.parentNode, "class") === "features");
     if (id !== "meokko") assert.equal(features.length, shown.length, `${id}: every screen is also described in text`);
   }
@@ -350,6 +354,9 @@ test("the drifting rows never stutter", async () => {
   assert.doesNotMatch(css, /content-visibility\s*:/, "A skipped section is rebuilt each time it comes back");
   assert.doesNotMatch(css, /\.reel \{[^}]*mask-image/, "No mask over the moving row");
   assert.match(css, /@media \(hover: hover\) \{\s*\.reel:hover \.reel-row \{ animation-play-state: paused; \}/, "Hover pauses the row for a mouse only");
+  assert.match(css, /--item: max\([^;]*calc\(100vw \/ var\(--n\)/, "Items grow so one set spans the widest screen");
+  // Decorative blinking stops by itself within five seconds
+  assert.match(css, /\.compose-body li:last-child::after \{[^}]*animation: blink 1s steps\(1\) 5;/);
 });
 
 test("gallery script opens each screen once in the viewer, repeats included", async () => {

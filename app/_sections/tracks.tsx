@@ -9,13 +9,13 @@ type Kind = (typeof kinds)[keyof typeof kinds];
 type Item = { title: string; text: string; link?: { href: string; label: string } };
 
 // Every screen of a product in one flat row drifting past (paused on hover, still for reduced
-// motion). The row holds its screens twice and moves by one set, so the loop is seamless; one set
-// is wider than the widest screen for every product (the fewest: 머꼬's four web captures, about
-// 1,700px at 1,440px). Only the first set is announced and focusable.
+// motion). The row holds its screens twice and moves by one set, so the loop is seamless; each
+// screen grows to at least 100vw / count (--n), so one set always spans the widest screen. Only
+// the first set is announced and focusable.
 function Reel({ title, screens, kind }: { title: string; screens: readonly Screen[]; kind: Kind }) {
   const rounds = 2;
   return (
-    <div className={`reel${kind === kinds.web ? " reel--web" : ""}`} data-gallery role="region" aria-label={`${title} 화면`}>
+    <div className={`reel${kind === kinds.web ? " reel--web" : ""}`} style={{ "--n": screens.length } as CSSProperties} data-gallery role="region" aria-label={`${title} 화면`}>
       <ul className="reel-row" style={{ "--shift": `${-100 / rounds}%` } as CSSProperties}>
         {Array.from({ length: rounds }, (_, round) => round).flatMap((round) => screens.map((screen) => {
           const copy = round > 0;
