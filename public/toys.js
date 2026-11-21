@@ -38,10 +38,10 @@ if (typeof document !== "undefined") {
   const BALL = { yellow: "#fbc400", blue: "#69c8f2", red: "#ff7272", grey: "#aaaaaa", green: "#b0d840" };
 
   // ---------- The letter blocks: a tap knocks them down, then they stack again ----------
-  const word = document.querySelector('[data-toy="blocks"]');
-  if (word) {
+  // Every blocks heading (the first screen's and the contact's), each with its own state
+  for (const word of document.querySelectorAll('[data-toy="blocks"]')) {
     const blocks = [...word.querySelectorAll(".block")];
-    const hint = document.querySelector("[data-blocks-hint]");
+    const hint = word.nextElementSibling && word.nextElementSibling.matches("[data-blocks-hint]") ? word.nextElementSibling : null;
     let busy = false;
     const tumble = () => {
       if (busy || still()) return;
@@ -134,7 +134,8 @@ if (typeof document !== "undefined") {
       arc(right - bend, railY - bend, 0, Math.PI / 2);
       railFrom = path.length;
       line(right - bend, railY, end, railY);
-      // Queue spots on the rail, from its closed left end
+      // Queue spots on the rail, from its closed left end (as path indices; balls keep slot numbers,
+      // so a resize puts them back on the new rail)
       slot = (k) => { const x = end + r + 2 + k * (2 * r + W * 0.012); return railFrom + Math.round((right - bend - x) / ((right - bend - end) / (path.length - 1 - railFrom))); };
       if (before) for (const b of balls) { const k = R / before; b.x *= k; b.y *= k; b.vx *= k; b.vy *= k; }
       bubbles = Array.from({ length: 14 }, () => ({ x: (random() - 0.5) * R, y: R * random(), v: 0.6 + random() }));
@@ -187,18 +188,18 @@ if (typeof document !== "undefined") {
         const n = draw.order[draw.next];
         const b = balls.find((ball) => ball.n === n);
         balls = balls.filter((ball) => ball !== b);
-        movers.push({ n, from: [cx + b.x, cy + b.y], born: clock, to: slot(draw.next) });
+        movers.push({ n, from: [cx + b.x, cy + b.y], born: clock, k: draw.next });
         if (++draw.next === 6) { mixing = false; left = 2.5; }
       }
       for (const m of movers) {
-        const age = clock - m.born, rise = 0.35, travel = 0.9 + m.to / path.length * 0.6;
+        const to = slot(m.k), age = clock - m.born, rise = 0.35, travel = 0.9 + to / path.length * 0.6;
         if (age < rise) {
           const k = (age / rise) ** 2;
           m.x = m.from[0] + (path[0][0] - m.from[0]) * k; m.y = m.from[1] + (path[0][1] - m.from[1]) * k; m.spin = 0;
         } else {
-          const k = Math.min(1, (age - rise) / travel), i = m.to * ease(k);
+          const k = Math.min(1, (age - rise) / travel), i = to * ease(k);
           [m.x, m.y] = at(i); m.spin = i * 1.5 / r;
-          if (k === 1) { m.done = true; rail.push({ n: m.n, i: m.to, spin: m.spin }); }
+          if (k === 1) { m.done = true; rail.push({ n: m.n, k: m.k, spin: m.spin }); }
         }
       }
       movers = movers.filter((m) => !m.done);
@@ -208,15 +209,14 @@ if (typeof document !== "undefined") {
         if (k > 0) {
           const sorted = rail.slice().sort((a, b) => a.n - b.n);
           for (const b of rail) {
-            if (b.from == null) { b.from = b.i; b.turn = b.spin; }
-            const target = slot(sorted.indexOf(b));
-            b.i = b.from + (target - b.from) * ease(k);
+            if (b.to == null) { b.to = sorted.indexOf(b); b.turn = b.spin; }
+            b.t = ease(k);
             // and rolls upright, so every number reads at the end
             b.spin = b.turn + (Math.round(b.turn / TAU) * TAU - b.turn) * ease(k);
-            b.hop = Math.sin(Math.PI * k) * (b.from === target ? 0 : r * 1.6);
+            b.hop = Math.sin(Math.PI * k) * (b.k === b.to ? 0 : r * 1.6);
           }
         }
-        if (k === 1) finish();
+        if (k === 1) { for (const b of rail) { b.k = b.to; b.to = null; b.t = 0; b.hop = 0; } finish(); }
       }
     };
     const finish = () => {
@@ -264,7 +264,11 @@ if (typeof document !== "undefined") {
       context.beginPath(); context.arc(cx, cy, R * 0.88, Math.PI * 1.1, Math.PI * 1.45); context.lineWidth = 4; context.strokeStyle = "rgba(255,255,255,0.18)"; context.stroke();
       // Balls in the tube and on the rail, inside the glass
       for (const m of movers) ballAt(m.x, m.y, m.n, m.spin);
-      for (const b of rail) { const [x, y] = at(b.i); ballAt(x, y - (b.hop || 0), b.n, b.spin); }
+      for (const b of rail) {
+        const i = b.to == null ? slot(b.k) : slot(b.k) + (slot(b.to) - slot(b.k)) * b.t;
+        const [x, y] = at(i);
+        ballAt(x, y - (b.hop || 0), b.n, b.spin);
+      }
     };
     const loop = () => {
       running = true;
@@ -281,7 +285,8 @@ if (typeof document !== "undefined") {
         if (visible && !still() && (mixing || draw || left > 0)) requestAnimationFrame(tick);
         else {
           running = false;
-          if (still() && !mixing && !draw) { left = 0; settle(); } // reduced motion turned on mid-fall: rest now
+          // Reduced motion turned on while it ran: a draw shows its result at once, the heap rests
+          if (still()) { if (draw) skip(); left = 0; settle(); }
         }
       };
       requestAnimationFrame(tick);
@@ -309,7 +314,7 @@ if (typeof document !== "undefined") {
       const numbers = draw ? draw.order.slice() : [];
       balls = balls.filter((b) => !numbers.includes(b.n));
       movers = []; mixing = false;
-      rail = numbers.sort((a, b) => a - b).map((n, k) => ({ n, i: slot(k), spin: 0 }));
+      rail = numbers.sort((a, b) => a - b).map((n, k) => ({ n, k, spin: 0 }));
       finish();
     };
 

@@ -183,6 +183,9 @@ test("how he works runs on four tapes, then the toolbox", () => {
     assert.ok(within(tape).some((node) => node.tagName === "h3") && within(tape).some((node) => node.tagName === "p"));
   }
   assert.ok(how.some(hasClass("specs")), "The toolbox");
+  // Moving words can be stopped without a script: a native checkbox the tapes listen to
+  const pause = how.find((node) => node.tagName === "input" && attr(node, "type") === "checkbox");
+  assert.ok(pause && how.some((node) => node.tagName === "label" && attr(node, "for") === attr(pause, "id")), "A labelled pause switch");
   assert.ok(!nodes.some(hasClass("widgets")) && !nodes.some(hasClass("compose")) && !nodes.some(hasClass("notices")), "No mock UI cards left");
 });
 
@@ -195,6 +198,13 @@ test("where he has worked is a block chart on a shared year axis", () => {
     assert.match(attr(bar, "style"), /--from:\s*[\d.]+;\s*--to:\s*[\d.]+/);
   }
   assert.ok(hasClass("is-now")(rows[0]), "The current job is marked");
+  // The axis is as long as the latest brick, so the current job never runs past it
+  const chart = within(byId("experience")).find(hasClass("chart"));
+  const months = Number(attr(chart, "style").match(/--months:\s*(\d+)/)[1]);
+  const ends = rows.map((row) => Number(attr(within(row).find(hasClass("bar")), "style").match(/--to:\s*([\d.]+)/)[1]));
+  assert.ok(Math.max(...ends) <= months, "Every brick ends on the axis");
+  const years = within(byId("experience")).find(hasClass("chart-axis"));
+  assert.equal(within(years).filter((node) => node.tagName === "span").length * 12, months, "One label per year of the axis");
 });
 
 test("clients see what they can commission, each with proof on this page", () => {

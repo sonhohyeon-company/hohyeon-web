@@ -332,7 +332,16 @@ main:focus { outline: none; }
 .tapes li:nth-child(3) { --tape: var(--red); --tape-ink: #fff; --tilt: -0.8deg; --speed: 34s; --way: normal; }
 .tapes li:nth-child(4) { --tape: var(--navy); --tape-ink: var(--gold); --tilt: 1.8deg; --speed: 48s; --way: reverse; }
 .tape-note p { max-width: 34em; margin-top: 20px; font-size: 17px; }
-.how > .shell { margin-top: clamp(56px, 6vw, 88px); }
+.how > .shell:last-child { margin-top: clamp(56px, 6vw, 88px); }
+.how-head { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 12px 24px; }
+/* The pause switch: a real checkbox drawn as a small pill; checked, every tape stops */
+.tapes-pause { position: absolute; opacity: 0; width: 1px; height: 1px; }
+.how-head label { display: inline-flex; align-items: center; gap: 8px; min-height: 40px; padding: 0 16px; border: 2px solid var(--ink); border-radius: 999px; color: var(--ink); font-size: 14px; font-weight: 700; cursor: pointer; }
+.how-head label::before { content: ""; width: 10px; height: 12px; border-inline: 3px solid currentColor; }
+.tapes-pause:checked + label::before { width: 0; height: 0; border: solid transparent; border-width: 6px 0 6px 10px; border-left-color: currentColor; }
+.tapes-pause:focus-visible + label { outline: 3px solid var(--focus); outline-offset: 3px; }
+.how:has(.tapes-pause:checked) .tape-run span { animation-play-state: paused; }
+@media (hover: hover) { .tape-run:hover span { animation-play-state: paused; } }
 
 /* What a client can hand over: no boxes, a big letter block for each, like the first screen */
 .work { padding-top: clamp(110px, 12vw, 180px); }
@@ -357,7 +366,7 @@ main:focus { outline: none; }
 .career .sub { margin-top: 10px; }
 .chart {
   position: relative; display: grid; gap: 22px; margin-top: 18px;
-  background: repeating-linear-gradient(90deg, var(--line) 0 1px, transparent 1px calc(100% / 6)) 0 0 / 100% 100%;
+  background: repeating-linear-gradient(90deg, var(--line) 0 1px, transparent 1px calc(100% / var(--years))) 0 0 / 100% 100%;
 }
 .chart li { display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: 12px; }
 .chart h4 { display: flex; align-items: center; gap: 8px; font-size: 17px; font-weight: 750; letter-spacing: -0.03em; }
@@ -375,7 +384,7 @@ main:focus { outline: none; }
 .chart li:nth-child(3) .bar { --brick: var(--sun); }
 .chart li:nth-child(4) .bar { --brick: var(--ink); }
 .chart li.is-now .bar { --brick: var(--coral); }
-.chart-axis { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); margin-top: 10px; color: var(--soft); font-size: 13px; font-weight: 600; font-variant-numeric: tabular-nums; }
+.chart-axis { display: grid; grid-template-columns: repeat(var(--years), minmax(0, 1fr)); margin-top: 10px; color: var(--soft); font-size: 13px; font-weight: 600; font-variant-numeric: tabular-nums; }
 
 /* Contact: a coral field answering the first screen in blocks, then the address */
 .contact { padding-block: clamp(110px, 12vw, 180px); background: var(--coral); color: #2b1512; --dot: var(--ink); }
@@ -483,6 +492,7 @@ main:focus { outline: none; }
   html { scroll-behavior: auto; }
   .reel-item .shot, .btn, .posts li, .merge-app, .merge-bar { transition: none; }
   .reel-row, .hub:hover .hub-mark::after, .is-answering .ask-duck, .tape-run span { animation: none; }
+  .how-head label { display: none; }
 }
 @media (forced-colors: active) {
   .btn { border: 1px solid; }
