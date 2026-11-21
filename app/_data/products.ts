@@ -24,13 +24,15 @@ export const ranpick = {
   nameEn: "ranpick",
   url: "https://ranpick.com",
   playUrl: "https://play.google.com/store/apps/details?id=com.ranpicklotto&hl=ko",
+  // iOS는 2026-11-21 출시. 한국 스토어 주소(앱 이름이 바뀌어도 id만으로 열림)
+  appStoreUrl: "https://apps.apple.com/kr/app/id6833778720",
   icon: "/images/ranpick-icon.svg",
-  summary: "로또 6/45와 연금복권 720+의 당첨 번호, 역대 통계, 내 번호 당첨 확인, 조건을 골라 만드는 번호, 1등 판매점을 보여 주는 웹과 안드로이드 앱",
-  platforms: "Web · Android",
+  summary: "로또 6/45와 연금복권 720+의 당첨 번호, 역대 통계, 내 번호 당첨 확인, 조건을 골라 만드는 번호, 1등 판매점을 보여 주는 웹, 안드로이드, iOS 앱",
+  platforms: "Web · Android · iOS",
   headline: ["지난 회차는 한눈에,", "내 번호는 저절로."],
-  lead: "로또 6/45와 연금복권 720+의 당첨 번호, 역대 통계, 1등 판매점을 웹과 안드로이드에서 봐요. 2016년에 처음 올린 앱을 지금도 고치고 있어요.",
+  lead: "로또 6/45와 연금복권 720+의 당첨 번호, 역대 통계, 1등 판매점을 웹, 안드로이드, iOS에서 봐요. 2016년에 처음 올린 앱을 지금도 고치고 있어요.",
   note: "어떤 번호를 골라도 1등 확률은 8,145,060분의 1로 같아요. 랜픽은 지난 기록을 보여 줄 뿐, 당첨을 예측하지 않아요.",
-  schema: { type: "SoftwareApplication", category: "UtilitiesApplication", os: "Android, Web" },
+  schema: { type: "SoftwareApplication", category: "UtilitiesApplication", os: "Android, iOS, Web" },
   /** Width of the capture used in search results and link previews */
   still: 600,
   // 안드로이드 8.0.38 화면 8장(ranpick-aos docs/screenshots, 2026-11-15). 웹 폰 화면과 같은 구성
@@ -45,7 +47,7 @@ export const ranpick = {
     { name: "ranpick-result", title: "추첨이 끝나면", text: "새 회차가 나오면 내 번호 결과가 바로 와요.", alt: "랜픽 추첨 결과: 1247회 당첨 번호와 내 번호 결과" },
   ] satisfies Shot[],
   specs: [
-    ["플랫폼", "웹 ranpick.com · Android · iOS 준비 중"],
+    ["플랫폼", "웹 ranpick.com · Android · iOS"],
     ["웹", "Next.js 16(Cache Components), React 19, MariaDB. 그 밖의 라이브러리는 QR 읽기 하나"],
     ["Android", "Kotlin, Jetpack Compose, Navigation 3, Hilt, Room, Ktor, Baseline Profile"],
     ["iOS", "Swift 6, SwiftUI, Firebase"],

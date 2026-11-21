@@ -174,7 +174,7 @@ test("the page carries no 3D engine", async () => {
 
 test("each product is a section with its own heading and real destinations", () => {
   const destinations = {
-    ranpick: ["https://ranpick.com", "https://play.google.com/store/apps/details?id=com.ranpicklotto&hl=ko"],
+    ranpick: ["https://ranpick.com", "https://play.google.com/store/apps/details?id=com.ranpicklotto&hl=ko", "https://apps.apple.com/kr/app/id6833778720"],
     "all-in-one-community": ["https://play.google.com/store/apps/details?id=com.ic.allinonecommuity&hl=ko", "https://apps.apple.com/kr/app/id6826845139"],
     meokko: ["https://meokko.com", "https://dev.meokko.com", "https://travel.meokko.com", "https://movie.meokko.com"],
   };
@@ -186,6 +186,10 @@ test("each product is a section with its own heading and real destinations", () 
     for (const url of destinations[id]) assert.ok(hrefs.includes(url), `${id} links to ${url}`);
   }
   assert.ok(!html.includes("응답하라 로또"), "The lottery app is now 랜픽");
+  // 2026-11-21: 랜픽 for iPhone is out; no "준비 중" left anywhere
+  assert.ok(!html.includes("준비 중"), "No platform is still in preparation");
+  const ranpickApp = JSON.parse(html.match(/<script type="application\/ld\+json">(.*?)<\/script>/s)[1])["@graph"].find((node) => node.name === "랜픽");
+  assert.ok(ranpickApp.sameAs.includes("https://apps.apple.com/kr/app/id6833778720") && /iOS/.test(ranpickApp.operatingSystem));
   assert.ok(!html.includes("/legal/"), "Legal pages are for the apps, not linked from the home page");
   // 2026-11-21: 머꼬의 빈칸은 진짜 입력칸(만져 보는 제품). 안내 글자는 meokko.com처럼 "이거"
   const blank = within(byId("meokko")).find((node) => node.tagName === "input");

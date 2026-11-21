@@ -28,7 +28,7 @@ function productNode(product: Product) {
   return {
     "@type": app.schema.type,
     ...common,
-    ...("playUrl" in app ? { sameAs: [app.playUrl], installUrl: app.playUrl } : { sameAs: [app.appStoreUrl], installUrl: app.url }),
+    ...("playUrl" in app ? { sameAs: [app.playUrl, app.appStoreUrl], installUrl: app.playUrl } : { sameAs: [app.appStoreUrl], installUrl: app.url }),
     operatingSystem: app.schema.os,
     applicationCategory: app.schema.category,
     featureList: app.shots.map((shot) => `${shot.title}: ${shot.text}`),
