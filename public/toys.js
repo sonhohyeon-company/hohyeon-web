@@ -177,7 +177,10 @@ if (typeof document !== "undefined") {
         paint();
         if (!mixing) left -= dt;
         if (visible && !still() && (mixing || left > 0)) requestAnimationFrame(tick);
-        else running = false;
+        else {
+          running = false;
+          if (still() && !mixing) { left = 0; settle(); } // reduced motion turned on mid-fall: rest now
+        }
       };
       requestAnimationFrame(tick);
     };
@@ -230,7 +233,7 @@ if (typeof document !== "undefined") {
       const out = [];
       numbers.slice().sort(() => random() - 0.5).forEach((n, k) => setTimeout(() => {
         balls = balls.filter((b) => b.n !== n);
-        if (!running) paint();
+        if (!running && visible) paint();
         out.push(n);
         show(out, false);
         if (k === 5) {
