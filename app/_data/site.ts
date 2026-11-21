@@ -34,11 +34,11 @@ export const person = {
 /** The first screen: who he is, what he makes, and both mails (the h1 "I build things." is fixed) */
 export const hero = {
   title: `${person.name}, 웹과 앱을 끝까지 만드는 개발자`,
-  lead: "기획하고, 화면을 그리고, 코드를 짜고, 배포하고, 운영까지 혼자 해요. 아래 세 서비스가 그렇게 만들어서 지금도 직접 돌리고 있는 것들이에요.",
+  lead: "웹, 안드로이드, iOS 서비스를 기획부터 운영까지 혼자 만들어요. 아래 세 서비스 모두 제가 만들어서 지금도 직접 돌리고 있어요.",
   facts: [
     ["처음 만든 해", `${person.since}년`],
-    ["직접 운영하는 서비스", "3개"],
-    ["만드는 곳", "웹, 안드로이드, iOS"],
+    ["운영 중인 서비스", "3개"],
+    ["기획부터 운영까지", "1인"],
   ],
 } as const;
 

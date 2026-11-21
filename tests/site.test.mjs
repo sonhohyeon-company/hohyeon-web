@@ -38,13 +38,49 @@ test("the compiled design contract is the first body child", async () => {
 const hasClass = (name) => (node) => (attr(node, "class") || "").split(" ").includes(name);
 
 test("the first screen says who he is and offers both mails before anything else", () => {
-  const hero = nodes.find((node) => attr(node, "data-scene-stop") === "hero");
+  const hero = nodes.find(hasClass("hero"));
   assert.equal(hero?.tagName, "section");
   const text = within(hero).filter((node) => node.nodeName === "#text").map((node) => node.value).join("");
   for (const words of ["손호현", "웹", "안드로이드", "iOS", "2015"]) assert.ok(text.includes(words), `Hero says ${words}`);
   const hrefs = within(hero).filter((node) => node.tagName === "a").map((node) => attr(node, "href"));
   assert.ok(hrefs.some((href) => href.includes(`subject=${encodeURIComponent("[의뢰] ")}`)), "Commission mail on the first screen");
   assert.ok(hrefs.some((href) => href.includes(`subject=${encodeURIComponent("[채용 제안] ")}`)), "Hiring mail on the first screen");
+});
+
+test("each product opens as a showcase card with its screens, then proof, with the details folded", () => {
+  for (const id of products) {
+    const section = within(byId(id));
+    const card = section.find(hasClass("showcase"));
+    assert.ok(card, `${id}: a showcase card`);
+    const inCard = within(card);
+    assert.ok(inCard.some(hasClass("headline")), `${id}: the headline is on the card`);
+    const stack = inCard.find(hasClass("product-stack"));
+    assert.ok(within(stack).filter((node) => node.tagName === "img").length >= 3, `${id}: real screens on the card`);
+    // How it was made: each note leads with a figure or key word taken from the note itself
+    const notes = section.filter((node) => node.tagName === "li" && hasClass("making")(node.parentNode));
+    assert.equal(notes.length, 3);
+    for (const note of notes) {
+      const stat = within(note).find(hasClass("stat"));
+      const text = within(stat).filter((node) => node.nodeName === "#text").map((node) => node.value).join("").trim();
+      assert.ok(text, `${id}: every note has a stat`);
+    }
+    // Features and specs fold away; they are still in the HTML for search and screen readers
+    const more = section.find((node) => node.tagName === "details" && hasClass("more")(node));
+    assert.ok(more, `${id}: a details disclosure`);
+    assert.equal(attr(more, "open"), undefined);
+    assert.ok(within(more).some((node) => node.tagName === "summary"));
+    assert.ok(within(more).some(hasClass("features")) && within(more).some(hasClass("specs")), `${id}: features and specs inside`);
+  }
+  // The odds are never folded away
+  const fine = nodes.find(hasClass("fineprint"));
+  let parent = fine.parentNode;
+  while (parent) { assert.notEqual(parent.tagName, "details", "The lottery odds stay visible"); parent = parent.parentNode; }
+});
+
+test("the first screen states three short facts", () => {
+  const facts = nodes.find(hasClass("hero-facts"));
+  const values = within(facts).filter((node) => node.tagName === "dd").map((node) => within(node).filter((n) => n.nodeName === "#text").map((n) => n.value).join(""));
+  assert.deepEqual(values, ["2015년", "3개", "1인"]);
 });
 
 test("no record metaphors are left on the page", () => {
@@ -71,9 +107,8 @@ test("the 3D scene is an enhancement over real captures, never the only picture"
   const scene = nodes.find((node) => attr(node, "data-scene") !== undefined);
   assert.equal(attr(scene, "aria-hidden"), "true");
   assert.ok(!within(byId("main")).includes(scene), "The canvas host sits outside main");
-  for (const stop of ["hero", ...products, "contact"]) {
-    assert.ok(nodes.some((node) => attr(node, "data-scene-stop") === stop), `Scene stop ${stop}`);
-  }
+  // The devices live in the first screen's picture; the product cards carry their own still screens
+  assert.ok(within(nodes.find((node) => attr(node, "data-scene-small") !== undefined)).some(hasClass("hero-stack")));
   // Every screen the scene puts on a device is a real capture that exists at both widths
   for (const id of products) {
     const screens = JSON.parse(attr(byId(id), "data-scene-screens"));

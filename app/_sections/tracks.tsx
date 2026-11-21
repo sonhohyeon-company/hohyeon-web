@@ -40,9 +40,10 @@ export function Projects() {
   );
 }
 
-// One product: what it is and how it was made beside its devices (the 3D scene flies to them;
-// without it a still stack of the same captures), then every screen drifting past, what it
-// does, and what it is built with.
+// One product: a card in its own colour (name, headline, its real screens fanning out, what it
+// is, where to get it), then the proof: how it was made led by a figure from each note, every
+// screen drifting past, and the features and specs folded away. data-scene-screens: the 3D devices
+// in the first screen show these captures.
 function Product({ product, headline, actions, reel, items, children }: {
   product: Product; headline: ReactNode; actions: ReactNode; reel: ReactNode; items: readonly Item[]; children?: ReactNode;
 }) {
@@ -54,48 +55,57 @@ function Product({ product, headline, actions, reel, items, children }: {
       data-scene-screens={JSON.stringify(product.scene)}
       aria-labelledby={`${product.id}-title`}
     >
-      {/* The 3D view faces this product while its top is read, and pulls back over its screens and specs */}
-      <div className="product-top shell" data-scene-stop={product.id}>
-        <div className="product-copy">
+      <div className="showcase">
+        <div className="showcase-copy">
           <h2 id={`${product.id}-title`} className="product-name">
             {/* eslint-disable-next-line @next/next/no-img-element -- the product's own icon */}
-            <img src={product.icon} alt="" width={36} height={36} />
+            <img src={product.icon} alt="" width={40} height={40} />
             {product.name}
             <span className="product-on">{product.platforms.split(" · ").map((platform) => <span key={platform}>{platform}</span>)}</span>
           </h2>
           <p className="headline">{headline}</p>
-          <p className="lead">{product.lead}</p>
-          <div className="actions">{actions}</div>
-          <h3 className="sub">어떻게 만들었나</h3>
-          <ul className="making">
-            {product.making.map((note) => (
-              <li key={note.title}>
-                <h4>{note.title}</h4>
-                <p>{note.text}</p>
-              </li>
-            ))}
-          </ul>
         </div>
         <Stack className="product-stack" screens={product.scene} />
-      </div>
-      {reel}
-      <div className="product-foot shell" data-scene-stop="rest">
-        <div>
-          <h3 className="sub">할 수 있는 것</h3>
-          <ul className="features">
-            {items.map((item) => (
-              <li key={item.title}>
-                <h4>{item.title}</h4>
-                <p>{item.text}{item.link && <> <a className="text-link" href={item.link.href}>{item.link.label}</a></>}</p>
-              </li>
-            ))}
-          </ul>
-        </div>
-        <div>
-          <h3 className="sub">만든 기술</h3>
-          <Specs rows={product.specs} />
+        <div className="showcase-foot">
+          <p className="lead">{product.lead}</p>
+          <div className="actions">{actions}</div>
           {children}
         </div>
+      </div>
+      <div className="proof">
+        <div className="shell">
+          <h3 className="sub">어떻게 만들었나</h3>
+        </div>
+        <ul className="making">
+          {product.making.map((note) => (
+            <li key={note.title}>
+              <p className="stat">{note.stat}</p>
+              <h4>{note.title}</h4>
+              <p>{note.text}</p>
+            </li>
+          ))}
+        </ul>
+        {reel}
+        <details className="more shell">
+          <summary>기능과 기술 자세히 보기</summary>
+          <div className="more-body">
+            <div>
+              <h3 className="sub">할 수 있는 것</h3>
+              <ul className="features">
+                {items.map((item) => (
+                  <li key={item.title}>
+                    <h4>{item.title}</h4>
+                    <p>{item.text}{item.link && <> <a className="text-link" href={item.link.href}>{item.link.label}</a></>}</p>
+                  </li>
+                ))}
+              </ul>
+            </div>
+            <div>
+              <h3 className="sub">만든 기술</h3>
+              <Specs rows={product.specs} />
+            </div>
+          </div>
+        </details>
       </div>
     </section>
   );

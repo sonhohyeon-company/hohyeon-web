@@ -17,8 +17,8 @@ export default function Home() {
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: structuredDataJson() }} />
       <a className="skip-link" href="#main">본문으로 건너뛰기</a>
       <Masthead />
-      {/* The 3D devices (public/scene.js): fixed behind the page on wide screens, inside the
-          hero's picture on phones. Outside <main>; decoration only. */}
+      {/* The 3D devices (public/scene.js): fixed behind the first screen on wide screens (fading as
+          it scrolls away), inside the first screen's picture on phones. Outside <main>; decoration only. */}
       <div className="scene" data-scene aria-hidden="true" />
       <main id="main" className="home" tabIndex={-1}>
         <Hero />

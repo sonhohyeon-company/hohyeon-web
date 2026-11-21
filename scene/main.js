@@ -1,6 +1,7 @@
-// The 3D devices behind hohyeon.dev: every product's real captures on phones and browser windows,
-// arranged in three groups on a slow ring. Scrolling turns the ring so the product being read
-// faces the camera; the page text never depends on it. Loaded by public/scene.js only where it
+// The 3D devices on hohyeon.dev's first screen: every product's real captures on phones and browser
+// windows, three groups on a slow ring. On wide screens it sits fixed behind the page and turns,
+// recedes and fades as the first screen scrolls away (the product cards below carry their own still
+// screens); on phones it stays inside the first screen's picture. The page text never depends on it. Loaded by public/scene.js only where it
 // will be drawn; bundled with three.js into public/scene-3d.js (scripts/build-scene.mjs).
 import {
   ACESFilmicToneMapping, AdditiveBlending, BufferGeometry, CanvasTexture, CircleGeometry, Color,
@@ -112,7 +113,7 @@ function halo(color) {
   gradient.addColorStop(1, "rgba(255,255,255,0)");
   context.fillStyle = gradient;
   context.fillRect(0, 0, 128, 128);
-  const sprite = new Sprite(new SpriteMaterial({ map: new CanvasTexture(canvas), color, blending: AdditiveBlending, transparent: true, opacity: 0.32, depthWrite: false }));
+  const sprite = new Sprite(new SpriteMaterial({ map: new CanvasTexture(canvas), color, blending: AdditiveBlending, transparent: true, opacity: 0.24, depthWrite: false }));
   sprite.scale.set(7.5, 7.5, 1);
   return sprite;
 }
@@ -145,13 +146,11 @@ key.position.set(-5, 7, 10);
 scene.add(key);
 
 const devices = [];
-// One group per product. Where each sits is worked out every frame (frame()): on a ring that
-// turns with the scroll, always facing the camera, sinking away while another product is read.
+// One group per product. Where each sits is worked out every frame (frame()): on a ring, facing the camera.
 const groups = products.map((product, index) => {
   const group = new Group();
   const wide = !small.matches;
-  const browsers = product.screens[0].device === "browser";
-  const places = browsers ? WEB : PHONES;
+  const places = product.screens[0].device === "browser" ? WEB : PHONES;
   product.screens.forEach((screen, order) => {
     const [x, y, z, turn, size] = places[order] || places[places.length - 1];
     const device = screen.device === "browser" ? browser(screen, wide) : phone(screen, wide);
@@ -169,7 +168,7 @@ const groups = products.map((product, index) => {
   rim.position.set(0, 1.4, -1.6);
   group.add(rim);
   scene.add(group);
-  return { group, glow, rim, browsers, angle: (index / products.length) * TAU };
+  return { group, angle: (index / products.length) * TAU };
 });
 
 // A faint field of dust for depth
@@ -186,67 +185,30 @@ const groups = products.map((product, index) => {
   scene.add(dust);
 }
 
-// ---------- Where the camera is for each part of the page ----------
-// angle: how far the ring has turned (product i faces the camera at -i/3 of a turn); look: the
-// point the camera looks at; dist: how far back it stands; lift: how high; dim: how strongly the
-// canvas shows behind the text; idle: how much the ring sways on its own.
-
-// spread: the ring's size; present: how far each product's group has risen into view (0 sinks it).
-const turn = (index) => -(index / products.length) * TAU;
-const all = products.map(() => 1);
-const only = (index) => products.map((_, i) => (i === index ? 1 : 0));
-// The group being read sits right of centre beside the text; browser windows need more room
-const facing = (index) => groups[index].browsers
-  ? { angle: turn(index), look: [-2.7, 0.2, RING], dist: 12.8, lift: 0.6, dim: 1, idle: 0.15, spread: 1, present: only(index) }
-  : { angle: turn(index), look: [-1.85, 0.1, RING], dist: 9.6, lift: 0.5, dim: 1, idle: 0.15, spread: 1, present: only(index) };
-const lastTurn = turn(products.length - 1);
-// Long reading below the products: the devices fade out entirely so nothing sits behind the text
-const resting = (angle) => ({ angle, look: [0, 2.6, 0], dist: 19, lift: 3.4, dim: 0, idle: 0.6, spread: 1, present: all });
-const STATES = {
-  hero: { angle: 0.5, look: [-4.4, 0.1, 0], dist: 20.5, lift: 1.4, dim: 1, idle: 1, spread: 0.42, present: all },
-  how: resting(lastTurn - 0.9),
-  work: resting(lastTurn - 1.5),
-  about: resting(lastTurn - 2.1),
-  contact: { angle: lastTurn - 2.8, look: [0, 0.6, 0], dist: 19, lift: 1.6, dim: 0, idle: 1, spread: 0.6, present: all },
-};
-products.forEach((product, index) => { STATES[product.id] = facing(index); });
-// Phones draw only inside the hero picture: the groups circle on their own, close together
-const SMALL = { angle: 0, look: [0, 0.1, 0], dist: 13.5, lift: 1, dim: 1, idle: 0, spread: 0.46, present: all };
+// ---------- Where the camera is ----------
+// angle: how far the ring has turned; look: the point the camera looks at; dist: how far back it
+// stands; lift: how high; dim: how strongly the canvas shows; idle: how much the ring sways; spread: the ring's size.
+const HERO = { angle: 0.5, look: [-4.4, 0.1, 0], dist: 20.5, lift: 1.4, dim: 1, idle: 1, spread: 0.42 };
+// Leaving the first screen the ring turns on, rises and recedes into the dark
+const AWAY = { angle: -0.9, look: [-3.4, -1.6, 0], dist: 27, lift: 0.4, dim: 0, idle: 1, spread: 0.5 };
+// Phones draw only inside the first screen's picture: the groups circle on their own, close together
+const SMALL = { angle: 0, look: [0, -0.3, 0], dist: 10.5, lift: 0.8, dim: 1, idle: 0, spread: 0.5 };
 
 const mix = (a, b, t) => ({
   angle: lerp(a.angle, b.angle, t), look: a.look.map((value, i) => lerp(value, b.look[i], t)),
   dist: lerp(a.dist, b.dist, t), lift: lerp(a.lift, b.lift, t), dim: lerp(a.dim, b.dim, t), idle: lerp(a.idle, b.idle, t),
-  spread: lerp(a.spread, b.spread, t), present: a.present.map((value, i) => lerp(value, b.present[i], t)),
+  spread: lerp(a.spread, b.spread, t),
 });
 
-let stops = [];
+// The fade starts once a quarter of the first screen has scrolled away and ends 0.6 screens later
+let fadeFrom = 0;
 function measure() {
-  stops = [...document.querySelectorAll("[data-scene-stop]")]
-    .filter((element) => element.dataset.sceneStop === "rest" || STATES[element.dataset.sceneStop])
-    .map((element) => {
-      const box = element.getBoundingClientRect();
-      return { top: box.top + scrollY, bottom: box.bottom + scrollY, name: element.dataset.sceneStop, state: STATES[element.dataset.sceneStop] };
-    });
-  // "rest": while a product's screens and specs are read, the groups pull back halfway to the next view and fade out
-  stops.forEach((stop, i) => {
-    if (stop.name !== "rest") return;
-    const before = stops[i - 1]?.state, after = stops.slice(i + 1).find((next) => next.state)?.state;
-    const between = before && after ? mix(before, after, 0.5) : before || after;
-    stop.state = { ...between, dim: 0, present: all, dist: between.dist + 6, lift: between.lift + 2 };
-  });
+  fadeFrom = heroVisual.closest("section").getBoundingClientRect().bottom + scrollY - innerHeight * 0.75;
 }
 
-/** Hold a part's view while it is read; move to the next as it comes up */
 function target() {
   if (small.matches) return SMALL;
-  const p = scrollY + innerHeight * 0.5;
-  let i = 0;
-  while (i < stops.length - 1 && stops[i + 1].top - innerHeight * 0.2 <= p) i++;
-  const here = stops[i], next = stops[i + 1];
-  if (!next) return here.state;
-  const start = Math.min(here.bottom - innerHeight * 0.6, next.top - innerHeight * 0.2 - 1);
-  const t = clamp((p - start) / (next.top - innerHeight * 0.2 - start));
-  return mix(here.state, next.state, ease(t));
+  return mix(HERO, AWAY, ease(clamp((scrollY - fadeFrom) / (innerHeight * 0.6))));
 }
 
 // ---------- Placement and loop ----------
@@ -289,16 +251,11 @@ function frame(now) {
   pointer.y += (pointer.ty - pointer.y) * k;
 
   const sway = Math.sin(age * 0.23) * 0.16 * view.idle + (small.matches ? -age * 0.16 : 0);
-  groups.forEach(({ group, glow, rim, angle }, index) => {
+  for (const { group, angle } of groups) {
     const around = angle + view.angle + sway;
-    const present = view.present[index];
-    const radius = RING * view.spread;
-    group.position.set(Math.sin(around) * radius, -(1 - present) * 13, Math.cos(around) * radius - (1 - present) * 5);
+    group.position.set(Math.sin(around) * RING * view.spread, 0, Math.cos(around) * RING * view.spread);
     group.rotation.y = -Math.sin(around) * 0.4; // face the camera, turned a little toward the middle
-    group.scale.setScalar(0.72 + 0.28 * present);
-    glow.material.opacity = 0.24 * present;
-    rim.intensity = 30 * present;
-  });
+  }
   const [lx, ly, lz] = view.look;
   camera.position.set(lx + pointer.x * 0.9, ly + view.lift - pointer.y * 0.5, lz + view.dist);
   camera.lookAt(lx, ly, lz);

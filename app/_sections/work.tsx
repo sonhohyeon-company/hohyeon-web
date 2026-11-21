@@ -4,7 +4,7 @@ import { commissionMail, contact, services } from "../_data/site";
 // and the three things that make a first mail easy to answer (the commission mail starts with them).
 export function Work() {
   return (
-    <section id="work" className="work shell" data-scene-stop="work" aria-labelledby="work-title">
+    <section id="work" className="work shell" aria-labelledby="work-title">
       <h2 id="work-title" className="section-title">{services.title}</h2>
       <p className="section-lead">{services.lead}</p>
       <ul className="services">

@@ -3,7 +3,7 @@ import { commissionMail, contact, footer, hiringMail, mailto, person, site } fro
 // The address itself is the call to action.
 export function Contact() {
   return (
-    <section id="contact" className="contact shell" data-scene-stop="contact" aria-labelledby="contact-title">
+    <section id="contact" className="contact shell" aria-labelledby="contact-title">
       <h2 id="contact-title" className="contact-title">{contact.title[0]}<br />{contact.title[1]}</h2>
       <p className="contact-lead">{contact.lead}</p>
       <p className="contact-mail-row">

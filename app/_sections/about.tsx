@@ -5,7 +5,7 @@ import { about, career, principles, toolbox } from "../_data/site";
 // what he builds with.
 export function How() {
   return (
-    <section id="how" className="how shell" data-scene-stop="how" aria-labelledby="how-title">
+    <section id="how" className="how shell" aria-labelledby="how-title">
       <h2 id="how-title" className="section-title">이렇게 만들어요.</h2>
       <ul className="principles">
         {principles.map((item) => (
@@ -24,7 +24,7 @@ export function How() {
 // Who he is and where he has worked, newest first (the dates as they are, overlaps included).
 export function About() {
   return (
-    <section id="about" className="about shell" data-scene-stop="about" aria-labelledby="about-title">
+    <section id="about" className="about shell" aria-labelledby="about-title">
       <div className="about-copy">
         <h2 id="about-title" className="section-title">{about.title}</h2>
         {about.paragraphs.map((paragraph) => <p key={paragraph}>{paragraph}</p>)}

@@ -6,9 +6,9 @@ import { commissionMail, hero, hiringMail } from "../_data/site";
 // (public/scene.js); until then, and wherever 3D is off, the same captures lean in a still stack.
 export function Hero() {
   return (
-    <section className="hero shell" data-scene-stop="hero" aria-labelledby="hero-title">
+    <section className="hero shell" aria-labelledby="hero-title">
       <div className="hero-copy">
-        <h1 id="hero-title" className="hero-title" lang="en">I build<br />things<span className="hero-dot">.</span></h1>
+        <h1 id="hero-title" className="hero-title" lang="en"><span className="rise">I build</span><br /><span className="rise">things<span className="hero-dot">.</span></span></h1>
         <p className="hero-name">{hero.title}</p>
         <p className="hero-lead">{hero.lead}</p>
         <div className="actions">
