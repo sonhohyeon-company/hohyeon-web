@@ -97,38 +97,60 @@ if (typeof document !== "undefined") {
     }
   }
 
-  // ---------- 랜픽: 45 balls in a drum, six come out ----------
+  // ---------- 랜픽: an air-mixed lottery machine ----------
+  // One canvas holds the drum, the suction tube from its top over to the side, and the rail below.
+  // A drawn ball is pulled up into the tube, rolls through it (its number turning) onto the rail and
+  // queues; once all six are out they swap into ascending order. Time only runs while the drum is on
+  // screen, so a draw started and scrolled away from waits for the visitor.
   const lotto = document.querySelector('[data-toy="lotto"]');
   if (lotto) {
     const canvas = lotto.querySelector("canvas");
     const context = canvas.getContext("2d");
     const button = lotto.querySelector("[data-draw]");
     const tray = lotto.querySelector("[data-tray]");
-    let size = 0, R = 0, r = 0, balls = [], mixing = false, running = false, seen = false, visible = false, left = 0;
+    const TAU = Math.PI * 2;
+    // Machine geometry in canvas pixels, set by fit(); the path is the tube's centre line, sampled
+    let W = 0, H = 0, R = 0, r = 0, cx = 0, cy = 0, half = 0, path = [], railFrom = 0, slot = () => 0;
+    let balls = [], movers = [], rail = [], mixing = false, running = false, seen = false, visible = false;
+    let left = 0, clock = 0, draw = null, bubbles = [];
 
     const fit = () => {
       const before = R;
-      size = canvas.clientWidth;
+      W = canvas.clientWidth; H = Math.round(W * 1.03);
       const dpr = Math.min(2, devicePixelRatio || 1);
-      canvas.width = canvas.height = Math.round(size * dpr);
+      canvas.width = Math.round(W * dpr); canvas.height = Math.round(H * dpr);
       context.setTransform(dpr, 0, 0, dpr, 0, 0);
-      R = size / 2 - 6;
-      r = R * 0.105;
-      // A resized drum keeps its balls where they were, in proportion
+      R = W * 0.36; r = R * 0.105; cx = W * 0.43; cy = W * 0.47; half = r + W * 0.008;
+      const top = W * 0.05, right = W * 0.92, railY = cy + R + W * 0.12, end = W * 0.06, bend = W * 0.05;
+      // Sample the tube: up from the drum's top, over to the right, down, then left along the rail
+      path = [];
+      const line = (x1, y1, x2, y2) => { const n = Math.ceil(Math.hypot(x2 - x1, y2 - y1) / 1.5); for (let k = 0; k <= n; k++) path.push([x1 + (x2 - x1) * k / n, y1 + (y2 - y1) * k / n]); };
+      const arc = (ax, ay, a1, a2) => { const n = Math.ceil(bend * Math.abs(a2 - a1) / 1.5); for (let k = 0; k <= n; k++) { const a = a1 + (a2 - a1) * k / n; path.push([ax + bend * Math.cos(a), ay + bend * Math.sin(a)]); } };
+      line(cx, cy - R, cx, top + bend);
+      arc(cx + bend, top + bend, Math.PI, Math.PI * 1.5);
+      line(cx + bend, top, right - bend, top);
+      arc(right - bend, top + bend, -Math.PI / 2, 0);
+      line(right, top + bend, right, railY - bend);
+      arc(right - bend, railY - bend, 0, Math.PI / 2);
+      railFrom = path.length;
+      line(right - bend, railY, end, railY);
+      // Queue spots on the rail, from its closed left end
+      slot = (k) => { const x = end + r + 2 + k * (2 * r + W * 0.012); return railFrom + Math.round((right - bend - x) / ((right - bend - end) / (path.length - 1 - railFrom))); };
       if (before) for (const b of balls) { const k = R / before; b.x *= k; b.y *= k; b.vx *= k; b.vy *= k; }
+      bubbles = Array.from({ length: 14 }, () => ({ x: (random() - 0.5) * R, y: R * random(), v: 0.6 + random() }));
     };
     const fill = (numbers) => {
       for (const n of numbers) balls.push({ n, x: (random() - 0.5) * R, y: -R * 0.3 + (random() - 0.5) * R * 0.5, vx: 0, vy: 0 });
     };
     const physics = (dt) => {
-      const g = size * 2.4;
+      const g = W * 2.4;
       for (const b of balls) {
         b.vy += g * dt;
         if (mixing) {
           // Air from the bottom of the drum, swirling
           const lift = b.y > R * 0.1 ? 1 : 0.25;
-          b.vy -= g * 2.2 * lift * dt * (0.6 + random());
-          b.vx += (random() - 0.5) * size * 9 * dt - b.y * 0.6 * dt;
+          b.vy -= g * 2.3 * lift * dt * (0.6 + random());
+          b.vx += (random() - 0.5) * W * 10 * dt - b.y * 0.6 * dt;
         }
         b.vx *= 0.995; b.vy *= 0.995;
         b.x += b.vx * dt; b.y += b.vy * dt;
@@ -154,45 +176,120 @@ if (typeof document !== "undefined") {
         }
       }
     };
+
+    const ease = (t) => (t < 0.5 ? 2 * t * t : 1 - (-2 * t + 2) ** 2 / 2);
+    const at = (index) => path[Math.max(0, Math.min(path.length - 1, Math.round(index)))];
+    // The draw, advanced by the clock: capture a ball every 1.15 s, move each along the tube, sort
+    const advance = () => {
+      if (!draw) return;
+      const t = clock - draw.start;
+      if (draw.next < 6 && t > 1.4 + draw.next * 1.15) {
+        const n = draw.order[draw.next];
+        const b = balls.find((ball) => ball.n === n);
+        balls = balls.filter((ball) => ball !== b);
+        movers.push({ n, from: [cx + b.x, cy + b.y], born: clock, to: slot(draw.next) });
+        if (++draw.next === 6) { mixing = false; left = 2.5; }
+      }
+      for (const m of movers) {
+        const age = clock - m.born, rise = 0.35, travel = 0.9 + m.to / path.length * 0.6;
+        if (age < rise) {
+          const k = (age / rise) ** 2;
+          m.x = m.from[0] + (path[0][0] - m.from[0]) * k; m.y = m.from[1] + (path[0][1] - m.from[1]) * k; m.spin = 0;
+        } else {
+          const k = Math.min(1, (age - rise) / travel), i = m.to * ease(k);
+          [m.x, m.y] = at(i); m.spin = i * 1.5 / r;
+          if (k === 1) { m.done = true; rail.push({ n: m.n, i: m.to, spin: m.spin }); }
+        }
+      }
+      movers = movers.filter((m) => !m.done);
+      if (draw.next === 6 && !movers.length && rail.length === 6) {
+        if (draw.sortAt == null) draw.sortAt = clock + 0.4;
+        const k = Math.min(1, Math.max(0, (clock - draw.sortAt) / 0.6));
+        if (k > 0) {
+          const sorted = rail.slice().sort((a, b) => a.n - b.n);
+          for (const b of rail) {
+            if (b.from == null) { b.from = b.i; b.turn = b.spin; }
+            const target = slot(sorted.indexOf(b));
+            b.i = b.from + (target - b.from) * ease(k);
+            // and rolls upright, so every number reads at the end
+            b.spin = b.turn + (Math.round(b.turn / TAU) * TAU - b.turn) * ease(k);
+            b.hop = Math.sin(Math.PI * k) * (b.from === target ? 0 : r * 1.6);
+          }
+        }
+        if (k === 1) finish();
+      }
+    };
+    const finish = () => {
+      const numbers = rail.map((b) => b.n).sort((a, b) => a - b);
+      draw = null;
+      tray.textContent = `뽑은 번호 ${numbers.join(", ")}`;
+      button.disabled = false;
+      button.textContent = "다시 뽑기";
+    };
+
+    const ballAt = (x, y, n, spin) => {
+      context.fillStyle = BALL[ballColor(n)];
+      context.beginPath(); context.arc(x, y, r, 0, TAU); context.fill();
+      context.fillStyle = "rgba(255,255,255,0.45)";
+      context.beginPath(); context.arc(x - r * 0.35, y - r * 0.38, r * 0.32, 0, TAU); context.fill();
+      context.save(); context.translate(x, y); context.rotate(spin);
+      context.fillStyle = "#1b1a17"; context.fillText(n, 0, r * 0.06);
+      context.restore();
+    };
+    const tube = () => {
+      context.beginPath();
+      context.moveTo(...path[0]);
+      for (let k = 1; k < path.length; k += 2) context.lineTo(...path[k]);
+      context.lineTo(...path[path.length - 1]);
+    };
     const paint = () => {
-      const c = size / 2;
-      context.clearRect(0, 0, size, size);
+      context.clearRect(0, 0, W, H);
       context.font = `800 ${Math.round(r * 1.05)}px ${getComputedStyle(canvas).fontFamily}`;
       context.textAlign = "center";
       context.textBaseline = "middle";
-      for (const b of balls) {
-        const x = c + b.x, y = c + b.y;
-        context.fillStyle = BALL[ballColor(b.n)];
-        context.beginPath(); context.arc(x, y, r, 0, Math.PI * 2); context.fill();
-        context.fillStyle = "rgba(255,255,255,0.45)";
-        context.beginPath(); context.arc(x - r * 0.35, y - r * 0.38, r * 0.32, 0, Math.PI * 2); context.fill();
-        context.fillStyle = "#1b1a17";
-        context.fillText(b.n, x, y + r * 0.06);
+      // The tube and rail: a gold rim around tinted glass
+      context.lineCap = "round"; context.lineJoin = "round";
+      tube(); context.lineWidth = 2 * half + 5; context.strokeStyle = "rgba(245,195,68,0.7)"; context.stroke();
+      context.lineWidth = 2 * half; context.strokeStyle = "#0b2a55"; context.stroke();
+      // The drum: glass, air bubbles while mixing, the balls, then its rim and a glint
+      context.save();
+      context.beginPath(); context.arc(cx, cy, R, 0, TAU); context.fillStyle = "rgba(255,255,255,0.05)"; context.fill(); context.clip();
+      if (mixing) {
+        context.fillStyle = "rgba(255,255,255,0.16)";
+        for (const bubble of bubbles) { context.beginPath(); context.arc(cx + bubble.x, cy + bubble.y, r * 0.22, 0, TAU); context.fill(); }
       }
+      for (const b of balls) ballAt(cx + b.x, cy + b.y, b.n, 0);
+      context.restore();
+      context.beginPath(); context.arc(cx, cy, R, 0, TAU); context.lineWidth = 3; context.strokeStyle = "rgba(245,195,68,0.8)"; context.stroke();
+      context.beginPath(); context.arc(cx, cy, R * 0.88, Math.PI * 1.1, Math.PI * 1.45); context.lineWidth = 4; context.strokeStyle = "rgba(255,255,255,0.18)"; context.stroke();
+      // Balls in the tube and on the rail, inside the glass
+      for (const m of movers) ballAt(m.x, m.y, m.n, m.spin);
+      for (const b of rail) { const [x, y] = at(b.i); ballAt(x, y - (b.hop || 0), b.n, b.spin); }
     };
-    // Draw only on screen; stop after 2.5 s of simulated settling once mixing ends. Only simulated
-    // frames count, so a heap left mid-fall off screen finishes on return.
     const loop = () => {
       running = true;
       let last = performance.now();
       const tick = (now) => {
         const dt = Math.min(0.03, (now - last) / 1000);
         last = now;
+        clock += dt;
         physics(dt / 2); physics(dt / 2);
+        if (mixing) for (const bubble of bubbles) { bubble.y -= bubble.v * R * 1.6 * dt; if (bubble.y < -R) { bubble.y = R; bubble.x = (random() - 0.5) * R; } }
+        advance();
         paint();
-        if (!mixing) left -= dt;
-        if (visible && !still() && (mixing || left > 0)) requestAnimationFrame(tick);
+        if (!mixing && !draw) left -= dt;
+        if (visible && !still() && (mixing || draw || left > 0)) requestAnimationFrame(tick);
         else {
           running = false;
-          if (still() && !mixing) { left = 0; settle(); } // reduced motion turned on mid-fall: rest now
+          if (still() && !mixing && !draw) { left = 0; settle(); } // reduced motion turned on mid-fall: rest now
         }
       };
       requestAnimationFrame(tick);
     };
     const resume = () => {
-      if (running || !visible || !(mixing || left > 0)) return;
-      // Reduced motion turned on meanwhile: a heap rests at once, a draw still finishes
-      if (still()) { if (!mixing) { left = 0; settle(); } return; }
+      if (running || !visible || !(mixing || draw || left > 0)) return;
+      // Reduced motion turned on meanwhile: everything comes to rest, a draw shows its result
+      if (still()) { if (draw) skip(); left = 0; settle(); return; }
       loop();
     };
     const wake = () => { left = 2.5; resume(); };
@@ -207,47 +304,28 @@ if (typeof document !== "undefined") {
       balls.slice().sort(() => random() - 0.5).forEach((b, i) => { [b.x, b.y] = spots[i]; b.vx = b.vy = 0; });
       paint();
     };
-
-    const show = (numbers, sorted) => {
-      tray.textContent = ""; // replaceChildren is missing in Safari 13
-      tray.append(...numbers.map((n) => {
-        const ball = document.createElement("span");
-        ball.className = `ball ball--${ballColor(n)}${sorted ? "" : " is-new"}`;
-        ball.textContent = n;
-        ball.setAttribute("aria-hidden", "true");
-        return ball;
-      }), Object.assign(document.createElement("span"), { className: "sr-only", textContent: sorted ? `뽑은 번호 ${numbers.join(", ")}` : "" }));
+    // A draw without motion: the six go straight to the rail in order
+    const skip = () => {
+      const numbers = draw ? draw.order.slice() : [];
+      balls = balls.filter((b) => !numbers.includes(b.n));
+      movers = []; mixing = false;
+      rail = numbers.sort((a, b) => a - b).map((n, k) => ({ n, i: slot(k), spin: 0 }));
+      finish();
     };
+
     button.addEventListener("click", () => {
-      const numbers = drawNumbers(random);
       button.disabled = true;
       // Balls drawn last time go back in
-      fill(Array.from({ length: 45 }, (_, i) => i + 1).filter((n) => !balls.some((b) => b.n === n)));
-      if (still()) {
-        balls = balls.filter((b) => !numbers.includes(b.n));
-        settle();
-        show(numbers, true);
-        button.disabled = false;
-        button.textContent = "다시 뽑기";
-        return;
-      }
+      fill(rail.map((b) => b.n));
+      rail = []; movers = [];
       tray.textContent = "";
+      draw = { order: drawNumbers(random).sort(() => random() - 0.5), start: clock, next: 0 };
+      if (still()) { skip(); settle(); return; }
       mixing = true;
       wake();
-      const out = [];
-      numbers.slice().sort(() => random() - 0.5).forEach((n, k) => setTimeout(() => {
-        balls = balls.filter((b) => b.n !== n);
-        if (!running && visible) paint();
-        out.push(n);
-        show(out, false);
-        if (k === 5) {
-          mixing = false;
-          if (still()) { left = 0; settle(); } else wake(); // settle for a moment after the last ball
-          setTimeout(() => { show(numbers, true); button.disabled = false; button.textContent = "다시 뽑기"; }, 700);
-        }
-      }, 1100 + k * 520));
     });
     const start = () => {
+      lotto.classList.add("is-live"); // shown first, so fit() can measure it
       fit(); fill(Array.from({ length: 45 }, (_, i) => i + 1));
       button.hidden = false;
     };
@@ -255,7 +333,7 @@ if (typeof document !== "undefined") {
     new IntersectionObserver(([entry]) => {
       visible = entry.isIntersecting;
       if (visible && seen) { resume(); if (!running) paint(); }
-    }).observe(canvas);
+    }).observe(lotto); // the canvas itself stays display: none until the machine is live
     // Set it up a little before it is seen
     new IntersectionObserver(([entry], observer) => {
       if (!entry.isIntersecting) return;
@@ -264,10 +342,10 @@ if (typeof document !== "undefined") {
       start();
       // With motion the balls tumble in and settle; without it they rest at once
       if (still()) settle();
-      else { balls.forEach((b) => { b.vy = -size * (0.5 + random()); b.vx = (random() - 0.5) * size; }); wake(); }
-    }, { rootMargin: "200px" }).observe(canvas);
-    // fit() scales the balls with the drum, so the layout only needs repainting
-    addEventListener("resize", () => { if (seen && canvas.clientWidth !== size) { fit(); paint(); } });
+      else { balls.forEach((b) => { b.vy = -W * (0.5 + random()); b.vx = (random() - 0.5) * W; }); wake(); }
+    }, { rootMargin: "200px" }).observe(lotto);
+    // fit() scales the drum's balls; rail spots and the tube are measured again
+    addEventListener("resize", () => { if (seen && canvas.clientWidth !== W) { fit(); paint(); } });
   }
 
   // ---------- 올인원 커뮤니티: scattered titles gather into one app ----------

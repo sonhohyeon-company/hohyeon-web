@@ -47,18 +47,16 @@ test("the first screen says who he is and offers both mails before anything else
   assert.ok(hrefs.some((href) => href.includes(`subject=${encodeURIComponent("[채용 제안] ")}`)), "Hiring mail on the first screen");
 });
 
-test("each product is a field in its own colour: its toy, its screens, with the details folded", () => {
+test("each product is a field in its own colour: its toy, its screens, its features and specs", () => {
   const toys = { ranpick: "lotto", "all-in-one-community": "merge", meokko: "ask" };
   for (const id of products) {
     const section = within(byId(id));
     assert.ok(section.some(hasClass("headline")), `${id}: a headline`);
     assert.ok(section.some((node) => attr(node, "data-toy") === toys[id]), `${id}: its own toy`);
-    // Features and specs fold away; they are still in the HTML for search and screen readers
-    const more = section.find((node) => node.tagName === "details" && hasClass("more")(node));
-    assert.ok(more, `${id}: a details disclosure`);
-    assert.equal(attr(more, "open"), undefined);
-    assert.ok(within(more).some((node) => node.tagName === "summary"));
-    assert.ok(within(more).some(hasClass("features")) && within(more).some(hasClass("specs")), `${id}: features and specs inside`);
+    // 2026-11-21: features and specs are always open ("접는 기능 없어도 돼")
+    assert.ok(!section.some((node) => node.tagName === "details"), `${id}: nothing folded`);
+    const more = section.find(hasClass("more"));
+    assert.ok(within(more).some(hasClass("features")) && within(more).some(hasClass("specs")), `${id}: features and specs shown`);
   }
   // The odds are never folded away
   const fine = nodes.find(hasClass("fineprint"));
@@ -113,8 +111,9 @@ test("the toys script draws fair numbers in lottery colours and routes questions
   const served = await fetch(`${base}/toys.js`);
   assert.equal(served.status, 200);
   const source = await served.text();
-  // Served as written (comments included); about 5 KB gzip. Raised from 14 KB on 2026-11-21 for the drum's lifecycle fixes
-  assert.ok(Buffer.byteLength(source) < 16000, "Toys script budget");
+  // Served as written (comments included). 14 KB → 16 KB (2026-11-21, the drum's lifecycle fixes) → 22 KB
+  // (2026-11-22, the drum became a whole machine: suction tube, rail, sorting); about 7 KB gzip
+  assert.ok(Buffer.byteLength(source) < 22000, "Toys script budget");
   const run = (expression, extra = {}) => runInNewContext(`${source}\n${expression}`, extra);
   // Six different numbers from 1 to 45, sorted, whatever the random source returns
   for (const random of [() => 0, () => 0.999999, Math.random]) {
@@ -174,10 +173,28 @@ test("the blocks become apps: a home screen of real icons, each app opening into
   }
 });
 
-test("how he works reads as widgets", () => {
-  const widgets = within(byId("how")).filter((node) => node.tagName === "li" && hasClass("widgets")(node.parentNode));
-  assert.equal(widgets.length, 5, "Four habits and the toolbox");
-  assert.ok(within(widgets.at(-1)).some(hasClass("specs")), "The toolbox is the last widget");
+test("how he works runs on four tapes, then the toolbox", () => {
+  const how = within(byId("how"));
+  const tapes = how.filter((node) => node.tagName === "li" && hasClass("tapes")(node.parentNode));
+  assert.equal(tapes.length, 4);
+  for (const tape of tapes) {
+    // The running words are decoration; the habit is its heading and its text
+    assert.equal(attr(within(tape).find(hasClass("tape-run")), "aria-hidden"), "true");
+    assert.ok(within(tape).some((node) => node.tagName === "h3") && within(tape).some((node) => node.tagName === "p"));
+  }
+  assert.ok(how.some(hasClass("specs")), "The toolbox");
+  assert.ok(!nodes.some(hasClass("widgets")) && !nodes.some(hasClass("compose")) && !nodes.some(hasClass("notices")), "No mock UI cards left");
+});
+
+test("where he has worked is a block chart on a shared year axis", () => {
+  const rows = within(byId("experience")).filter((node) => node.tagName === "li" && hasClass("chart")(node.parentNode));
+  assert.equal(rows.length, 5);
+  for (const row of rows) {
+    const bar = within(row).find(hasClass("bar"));
+    assert.equal(attr(bar, "aria-hidden"), "true", "The bar repeats the period written beside it");
+    assert.match(attr(bar, "style"), /--from:\s*[\d.]+;\s*--to:\s*[\d.]+/);
+  }
+  assert.ok(hasClass("is-now")(rows[0]), "The current job is marked");
 });
 
 test("clients see what they can commission, each with proof on this page", () => {
@@ -234,12 +251,16 @@ test("Instagram identity is linked and the career timeline is visible", () => {
   assert.equal(career.filter((node) => node.tagName === "h4").length, 5);
 });
 
-test("contact is a mail being written: to, subject and the three questions", () => {
-  const compose = within(byId("contact")).find(hasClass("compose"));
-  const text = textOf(compose);
-  for (const words of ["받는 사람", "제목", "[의뢰]", "[채용 제안]", "만들고 싶은 것", "원하는 일정", "참고할 서비스나 자료"]) assert.ok(text.includes(words), words);
-  assert.ok(within(compose).some((node) => attr(node, "data-copy") !== undefined), "Copy the address right where it is written");
-  assert.ok(!within(byId("work")).some(hasClass("brief")), "The brief lives in the mail now");
+test("contact answers the first screen: Let's build. in blocks, then the mail", () => {
+  const contact = byId("contact");
+  const title = byId(attr(contact, "aria-labelledby"));
+  assert.equal(title.tagName, "h2");
+  assert.equal(attr(title, "aria-label"), "Let's build.");
+  assert.equal(within(title).filter(hasClass("block")).map(textOf).join(""), "Let'sbuild.");
+  const text = textOf(contact);
+  for (const words of ["만들고 싶은 것", "원하는 일정", "참고할 서비스나 자료"]) assert.ok(text.includes(words), words);
+  assert.ok(within(contact).some((node) => attr(node, "data-copy") !== undefined), "Copy the address");
+  assert.ok(!within(byId("work")).some(hasClass("brief")), "The brief lives with the mail");
 });
 
 test("contact offers a commission mail and a hiring mail", () => {
@@ -357,8 +378,6 @@ test("the drifting rows never stutter", async () => {
   assert.doesNotMatch(css, /\.reel \{[^}]*mask-image/, "No mask over the moving row");
   assert.match(css, /@media \(hover: hover\) \{\s*\.reel:hover \.reel-row \{ animation-play-state: paused; \}/, "Hover pauses the row for a mouse only");
   assert.match(css, /--item: max\([^;]*calc\(100vw \/ var\(--n\)/, "Items grow so one set spans the widest screen");
-  // Decorative blinking stops by itself within five seconds
-  assert.match(css, /\.compose-body li:last-child::after \{[^}]*animation: blink 1s steps\(1\) 5;/);
 });
 
 test("gallery script opens each screen once in the viewer, repeats included", async () => {

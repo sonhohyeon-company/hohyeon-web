@@ -43,7 +43,6 @@ export function Projects() {
     <section id="projects" className="home-screen" aria-labelledby="projects-title">
       <div className="shell">
       <h2 id="projects-title" className="section-title">{projects.title}</h2>
-      <p className="section-lead">{projects.lead}</p>
       <ul className="app-icons">
         {[ranpick, community, meokko].map((product, i) => (
           <li key={product.id} style={{ "--i": i } as CSSProperties}>
@@ -64,7 +63,7 @@ export function Projects() {
 // its icon to fill the screen and the name rises; CSS scroll timelines only, a still band elsewhere),
 // then the field in that colour: what it is beside a toy that does what the product does
 // (public/toys.js; without it the toy shows a still, useful state), every screen drifting past and
-// the features and specs folded away.
+// what it does beside what it is built with.
 function Product({ product, toy, actions, reel, items, children }: {
   product: Product; toy: ReactNode; actions: ReactNode; reel: ReactNode; items: readonly Item[]; children?: ReactNode;
 }) {
@@ -85,7 +84,7 @@ function Product({ product, toy, actions, reel, items, children }: {
             {/* eslint-disable-next-line @next/next/no-img-element -- the product's own icon */}
             <img src={product.icon} alt="" width={40} height={40} />
             {product.name}
-            <span className="product-on">{product.platforms.split(" · ").map((platform) => <span key={platform}>{platform}</span>)}</span>
+            <span className="product-on">{product.platforms}</span>
           </h2>
           <p className="headline">{product.headline[0]}<br />{product.headline[1]}</p>
         </div>
@@ -98,9 +97,7 @@ function Product({ product, toy, actions, reel, items, children }: {
       </div>
       <div className="proof">
         {reel}
-        <details className="more shell">
-          <summary>기능과 기술 자세히 보기</summary>
-          <div className="more-body">
+        <div className="more shell">
             <div>
               <h3 className="sub">할 수 있는 것</h3>
               <ul className="features">
@@ -116,26 +113,22 @@ function Product({ product, toy, actions, reel, items, children }: {
               <h3 className="sub">만든 기술</h3>
               <Specs rows={product.specs} />
             </div>
-          </div>
-        </details>
+        </div>
       </div>
       </div>
     </section>
   );
 }
 
-// 랜픽's draw: 45 balls in a drum (canvas, drawn by the script), six come out into the tray.
-// A random draw like the app's number maker; the odds stand right under it.
+// 랜픽's draw: an air-mixed lottery machine drawn by the script (drum, suction tube, rail); the
+// numbers drawn are announced. A random draw like the app's number maker; the odds stand under it.
+// Without the script only the odds show.
 function Lotto() {
   return (
     <div className="toy lotto" data-toy="lotto">
-      <canvas className="drum" width={440} height={440} aria-hidden="true" />
-      <div className="lotto-row">
-        <button type="button" className="btn btn--tone" data-draw hidden>번호 뽑기</button>
-        <p className="tray" aria-live="polite" data-tray>
-          {Array.from({ length: 6 }, (_, i) => <span key={i} className="ball ball--empty" aria-hidden="true" />)}
-        </p>
-      </div>
+      <canvas className="drum" width={480} height={494} aria-hidden="true" />
+      <button type="button" className="btn btn--tone" data-draw hidden>번호 뽑기</button>
+      <p className="tray sr-only" aria-live="polite" data-tray />
       <p className="toy-note">어떤 조합이 나와도 1등 확률은 8,145,060분의 1이에요.</p>
     </div>
   );

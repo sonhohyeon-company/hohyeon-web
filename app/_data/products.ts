@@ -29,7 +29,7 @@ export const ranpick = {
   icon: "/images/ranpick-icon.svg",
   summary: "로또 6/45와 연금복권 720+의 당첨 번호, 역대 통계, 내 번호 당첨 확인, 조건을 골라 만드는 번호, 1등 판매점을 보여 주는 웹, 안드로이드, iOS 앱",
   platforms: "Web · Android · iOS",
-  headline: ["지난 회차는 한눈에,", "내 번호는 저절로."],
+  headline: ["지난 회차는 한눈에,", "내 번호는 저절로"],
   lead: "로또 6/45와 연금복권 720+의 당첨 번호, 역대 통계, 1등 판매점을 웹, 안드로이드, iOS에서 봐요. 2016년에 처음 올린 앱을 지금도 고치고 있어요.",
   note: "어떤 번호를 골라도 1등 확률은 8,145,060분의 1로 같아요. 랜픽은 지난 기록을 보여 줄 뿐, 당첨을 예측하지 않아요.",
   schema: { type: "SoftwareApplication", category: "UtilitiesApplication", os: "Android, iOS, Web" },
@@ -65,7 +65,7 @@ export const community = {
   icon: "/images/community-icon.webp",
   summary: "여러 커뮤니티의 글과 댓글을 한 앱에서 읽는 커뮤니티 뷰어",
   platforms: "Android · iOS",
-  headline: ["흩어진 커뮤니티들을", "앱 하나로."],
+  headline: ["흩어진 커뮤니티들을", "앱 하나로"],
   /** The gathering toy: titles as the app shows them in its own screenshot (aioc-02: hohyeon.dev dev notes read in the app) */
   posts: [
     "JSON에 저장한 한글이 Windows에서 깨진 이유",
@@ -114,7 +114,7 @@ export const meokko = {
   icon: "/images/meokko-home-icon.svg",
   summary: "개발 노트와 브라우저에서 바로 실행하는 강좌(개발 머꼬), 국내 여행지 지도(여행 머꼬), 박스오피스·역대 흥행작과 CGV·메가박스 좌석 명당(영화 머꼬)",
   platforms: "Web",
-  headline: ["궁금하면 일단,", "꽥꼬한테 물어봐요."],
+  headline: ["궁금하면 일단,", "꽥꼬한테 물어봐요"],
   lead: "막히면 묻고, 떠나기 전엔 찾아보고, 보고 나선 후기를 남기는 곳이에요. 개발·여행·영화가 서비스마다 따로 있고, 계정 하나로 다 써요.",
   schema: { type: "WebSite" },
   home: web.meokko,

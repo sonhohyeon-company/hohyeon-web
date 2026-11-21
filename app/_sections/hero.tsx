@@ -1,31 +1,13 @@
-import type { CSSProperties } from "react";
+import { Blocks } from "../_components/blocks";
 import { commissionMail, hero, hiringMail } from "../_data/site";
 
-// Each letter of the line is a block in a product colour (k ink, n navy and gold, r red, y sun, c coral).
-// They drop into place as the page opens (CSS); public/toys.js lets a tap knock them down and stack them again.
-const LINES = [["I", " ", "b", "u", "i", "l", "d"], ["t", "h", "i", "n", "g", "s", "."]];
-const TONES = "knyrknrykn" + "ryc";
-
+// The first screen: the line in blocks, who he is, both mails, three facts.
 export function Hero() {
-  let index = 0;
   return (
     <section className="hero" aria-labelledby="hero-title">
       <div className="shell">
-        <h1 id="hero-title" className="blocks" lang="en" aria-label="I build things." data-toy="blocks">
-          {LINES.map((line, row) => (
-            <span key={row} className="blocks-line">
-              {line.map((letter, column) => {
-                if (letter === " ") return <span key={column} className="blocks-gap" />;
-                const i = index++;
-                return (
-                  <span key={column} className={`block block--${TONES[i]}`} style={{ "--i": i } as CSSProperties} aria-hidden="true">{letter}</span>
-                );
-              })}
-            </span>
-          ))}
-        </h1>
-        {/* The same tumble for a keyboard; public/toys.js shows it (not with reduced motion) */}
-        <button type="button" className="blocks-hint" data-blocks-hint hidden>{hero.hint}</button>
+        {/* Drops into place as the page opens; a tap knocks it down and it stacks again */}
+        <Blocks as="h1" id="hero-title" label="I build things." lines={["I build", "things."]} tones="knyrknryknry" hint={hero.hint} />
         <div className="hero-copy">
           <p className="hero-name">{hero.title}</p>
           <p className="hero-lead">{hero.lead}</p>

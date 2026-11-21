@@ -45,8 +45,7 @@ export const hero = {
 } as const;
 
 export const projects = {
-  title: "블록 셋이 앱이 됐어요.",
-  lead: "세 서비스 모두 기획부터 운영까지 혼자 맡고 있어요. 누르면 그 앱으로, 내려가면 하나씩 열려요.",
+  title: "블록 셋이 앱이 됐어요",
 } as const;
 
 /** How he works, each with something that can be checked on this page or in the products */
@@ -67,7 +66,7 @@ export const toolbox = [
 
 /** What a client can hand over. Each points at the part of this page that proves it. */
 export const services = {
-  title: "이런 일을 맡길 수 있어요.",
+  title: "이런 일을 맡길 수 있어요",
   lead: "외주도 협업도 받아요. 위에서 본 서비스들이 각각의 증거예요.",
   items: [
     { glyph: "웹", title: "웹 서비스", text: "기획부터 화면, 서버, 배포까지 한 번에. Next.js와 TypeScript로 만들고, 직접 운영해 본 방식 그대로 넘겨요.", proof: { href: "#meokko", label: "머꼬 보기" } },
@@ -78,7 +77,7 @@ export const services = {
 } as const;
 
 export const about = {
-  title: `${person.since}년부터 만들어 왔어요.`,
+  title: `${person.since}년부터 만들어 왔어요`,
   paragraphs: [
     "회사에서는 은행 태블릿 뱅킹, 자동차 금융 플랫폼, Microsoft 365 서비스를 만들었어요. 회사 밖에서는 위의 세 서비스를 직접 만들고 운영해요.",
     "웹과 앱 말고도 임베디드와 이모티콘까지 손대요. 궁금한 게 생기면 일단 만들어 보는 편이에요.",
@@ -86,7 +85,6 @@ export const about = {
 } as const;
 
 export const contact = {
-  title: ["만들고 싶은 게 있다면,", "메일 주세요."],
   lead: "외주나 협업 의뢰도, 채용 제안도 반가워요. 메일은 제가 직접 읽고 답해요.",
   /** The commission mail starts with these three questions; the page lists them too */
   questions: ["만들고 싶은 것", "원하는 일정", "참고할 서비스나 자료"],
