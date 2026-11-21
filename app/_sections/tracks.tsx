@@ -9,10 +9,11 @@ type Kind = (typeof kinds)[keyof typeof kinds];
 type Item = { title: string; text: string; link?: { href: string; label: string } };
 
 // Every screen of a product in one flat row drifting past (paused on hover, still for reduced
-// motion). The row repeats its screens until it is long enough and moves by one set, so the
-// loop is seamless; only the first set is announced and focusable.
+// motion). The row holds its screens twice and moves by one set, so the loop is seamless; one set
+// is wider than the widest screen for every product (the fewest: 머꼬's four web captures, about
+// 1,700px at 1,440px). Only the first set is announced and focusable.
 function Reel({ title, screens, kind }: { title: string; screens: readonly Screen[]; kind: Kind }) {
-  const rounds = Math.max(2, Math.ceil(10 / screens.length));
+  const rounds = 2;
   return (
     <div className={`reel${kind === kinds.web ? " reel--web" : ""}`} data-gallery role="region" aria-label={`${title} 화면`}>
       <ul className="reel-row" style={{ "--shift": `${-100 / rounds}%` } as CSSProperties}>
@@ -31,23 +32,49 @@ function Reel({ title, screens, kind }: { title: string; screens: readonly Scree
   );
 }
 
+// The home screen: the same rounded blocks as the letters above, now the three apps' real icons.
+// Each goes to its app; hovering one makes it jiggle like a home screen being edited.
 export function Projects() {
   return (
-    <section id="projects" className="projects shell" aria-labelledby="projects-title">
+    <section id="projects" className="home-screen" aria-labelledby="projects-title">
+      <div className="shell">
       <h2 id="projects-title" className="section-title">{projects.title}</h2>
       <p className="section-lead">{projects.lead}</p>
+      <ul className="app-icons">
+        {[ranpick, community, meokko].map((product, i) => (
+          <li key={product.id} style={{ "--i": i } as CSSProperties}>
+            <a className="app-icon" href={`#${product.id}`}>
+              {/* eslint-disable-next-line @next/next/no-img-element -- the app's own icon */}
+              <img src={product.icon} alt="" width={120} height={120} />
+              <span>{product.name}</span>
+            </a>
+          </li>
+        ))}
+      </ul>
+      </div>
     </section>
   );
 }
 
-// One product as a full-bleed field in its own colour: what it is beside a toy that does what the
-// product does (public/toys.js; without it the toy shows a still, useful state), then every screen
-// drifting past and the features and specs folded away.
+// One product: first its app opens (a stage pinned while scrolling: the product colour grows out of
+// its icon to fill the screen and the name rises; CSS scroll timelines only, a still band elsewhere),
+// then the field in that colour: what it is beside a toy that does what the product does
+// (public/toys.js; without it the toy shows a still, useful state), every screen drifting past and
+// the features and specs folded away.
 function Product({ product, toy, actions, reel, items, children }: {
   product: Product; toy: ReactNode; actions: ReactNode; reel: ReactNode; items: readonly Item[]; children?: ReactNode;
 }) {
   return (
-    <section id={product.id} className="field" data-tone={product.tone} aria-labelledby={`${product.id}-title`}>
+    <section id={product.id} className="app" data-tone={product.tone} aria-labelledby={`${product.id}-title`}>
+      <div className="launch" aria-hidden="true">
+        <div className="launch-stage">
+          <span className="launch-fill" />
+          {/* eslint-disable-next-line @next/next/no-img-element -- the icon it opens from */}
+          <img className="launch-icon" src={product.icon} alt="" width={96} height={96} />
+          <p className="launch-name">{product.name}<small>{product.platforms}</small></p>
+        </div>
+      </div>
+      <div className="field">
       <div className="field-top shell">
         <div className="field-copy">
           <h2 id={`${product.id}-title`} className="product-name">
@@ -87,6 +114,7 @@ function Product({ product, toy, actions, reel, items, children }: {
             </div>
           </div>
         </details>
+      </div>
       </div>
     </section>
   );
@@ -128,9 +156,10 @@ function Merge() {
 // 머꼬: the "이거 머꼬?" blank of meokko.com, for real. 꽥꼬 picks the 머꼬 for what is typed;
 // without the script all three are offered.
 function Ask() {
-  const routes = Object.fromEntries(meokko.series.map((space) => [space.id, space.words]));
+  // "dev=코드,에러;travel=…": plain text, so no quote is escaped per word
+  const routes = meokko.series.map((space) => `${space.id}=${space.words.join(",")}`).join(";");
   return (
-    <div className="toy ask" data-toy="ask" data-routes={JSON.stringify(routes)}>
+    <div className="toy ask" data-toy="ask" data-routes={routes}>
       <p className="ask-line">
         <input className="ask-blank" type="text" placeholder="이거" aria-label="궁금한 것을 적어 보세요" maxLength={24} autoComplete="off" enterKeyHint="done" />
         <span className="ask-mark">머꼬<MeokkoMark className="ask-q" /></span>

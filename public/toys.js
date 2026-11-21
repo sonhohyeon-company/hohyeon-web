@@ -15,6 +15,11 @@ function ballColor(n) {
   return n <= 10 ? "yellow" : n <= 20 ? "blue" : n <= 30 ? "red" : n <= 40 ? "grey" : "green";
 }
 
+/** The asking toy's words as the page writes them: "dev=코드,에러;travel=여행,…" */
+function parseRoutes(text) {
+  return Object.fromEntries(text.split(";").map((part) => { const [id, words] = part.split("="); return [id, words.split(",")]; }));
+}
+
 /** Which 머꼬 a question belongs to: the one whose words it uses most, or null */
 function routeQuestion(text, routes) {
   const question = String(text).toLowerCase();
@@ -288,7 +293,7 @@ if (typeof document !== "undefined") {
   // ---------- 머꼬: 꽥꼬 picks where to go ----------
   const ask = document.querySelector('[data-toy="ask"]');
   if (ask) {
-    const routes = JSON.parse(ask.dataset.routes);
+    const routes = parseRoutes(ask.dataset.routes);
     const field = ask.querySelector("input");
     const say = ask.querySelector("[data-say]");
     const links = [...ask.querySelectorAll("[data-route]")];

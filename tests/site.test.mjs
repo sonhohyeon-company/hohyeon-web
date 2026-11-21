@@ -127,7 +127,10 @@ test("the toys script draws fair numbers in lottery colours and routes questions
   // The colours of real lottery balls
   assert.deepEqual([1, 10, 11, 20, 21, 30, 31, 40, 41, 45].map((n) => run(`ballColor(${n})`)), ["yellow", "yellow", "blue", "blue", "red", "red", "grey", "grey", "green", "green"]);
   // 꽥꼬 picks the 머꼬 for a question, or none; the words come from the page (app/_data/products.ts)
-  const routes = JSON.parse(attr(nodes.find((node) => attr(node, "data-toy") === "ask"), "data-routes"));
+  // Written plainly ("dev=코드,에러;travel=…"): JSON in an attribute costs an escaped quote per word
+  const written = attr(nodes.find((node) => attr(node, "data-toy") === "ask"), "data-routes");
+  assert.ok(!written.includes('"'));
+  const routes = run("parseRoutes(written)", { written });
   assert.deepEqual(Object.keys(routes), ["dev", "travel", "movie"]);
   const route = (text) => run("routeQuestion(text, routes)", { text, routes });
   assert.equal(route("파이썬 에러가 나요"), "dev");
@@ -153,6 +156,28 @@ test("no record metaphors are left on the page", () => {
   }
 });
 
+test("the blocks become apps: a home screen of real icons, each app opening into its field", () => {
+  const home = byId("projects");
+  const icons = within(home).filter((node) => node.tagName === "a" && hasClass("app-icon")(node));
+  assert.deepEqual(icons.map((node) => attr(node, "href")), products.map((id) => `#${id}`));
+  for (const icon of icons) {
+    assert.match(attr(within(icon).find((node) => node.tagName === "img"), "src"), /^\/images\/[a-z-]+-icon\.(svg|webp)$/);
+    assert.ok(textOf(icon).trim(), "Each icon is named under it");
+  }
+  // The opening stage is decoration; the product's own heading stays the section's name
+  for (const id of products) {
+    const stage = within(byId(id)).find(hasClass("launch"));
+    assert.equal(attr(stage, "aria-hidden"), "true", `${id}: the opening is decoration`);
+    assert.ok(within(stage).some((node) => node.tagName === "img"), `${id}: it opens from its icon`);
+  }
+});
+
+test("how he works reads as widgets", () => {
+  const widgets = within(byId("how")).filter((node) => node.tagName === "li" && hasClass("widgets")(node.parentNode));
+  assert.equal(widgets.length, 5, "Four habits and the toolbox");
+  assert.ok(within(widgets.at(-1)).some(hasClass("specs")), "The toolbox is the last widget");
+});
+
 test("clients see what they can commission, each with proof on this page", () => {
   const work = byId("work");
   assert.equal(work?.tagName, "section");
@@ -162,6 +187,9 @@ test("clients see what they can commission, each with proof on this page", () =>
   for (const service of services) {
     const proof = within(service).find((node) => node.tagName === "a");
     assert.ok(byId(attr(proof, "href").slice(1)), `${attr(proof, "href")} points at a section on this page`);
+    // Each service wears a small letter block as its app icon
+    const glyph = within(service).find(hasClass("glyph"));
+    assert.ok(textOf(glyph).trim() && attr(glyph, "aria-hidden") === "true");
   }
   const nav = nodes.find((node) => attr(node, "class") === "masthead-nav");
   assert.deepEqual(within(nav).filter((node) => node.tagName === "a").map((node) => attr(node, "href")), ["#projects", "#how", "#work", "#about"]);
@@ -204,6 +232,14 @@ test("Instagram identity is linked and the career timeline is visible", () => {
   assert.equal(career.filter((node) => node.tagName === "h4").length, 5);
 });
 
+test("contact is a mail being written: to, subject and the three questions", () => {
+  const compose = within(byId("contact")).find(hasClass("compose"));
+  const text = textOf(compose);
+  for (const words of ["받는 사람", "제목", "[의뢰]", "[채용 제안]", "만들고 싶은 것", "원하는 일정", "참고할 서비스나 자료"]) assert.ok(text.includes(words), words);
+  assert.ok(within(compose).some((node) => attr(node, "data-copy") !== undefined), "Copy the address right where it is written");
+  assert.ok(!within(byId("work")).some(hasClass("brief")), "The brief lives in the mail now");
+});
+
 test("contact offers a commission mail and a hiring mail", () => {
   const hrefs = within(byId("contact")).filter((node) => node.tagName === "a").map((node) => attr(node, "href"));
   const mail = `mailto:${email}`;
@@ -243,7 +279,6 @@ test("the page says how he works, without per-product making notes", async () =>
   const how = byId("how");
   assert.equal(how?.tagName, "section");
   assert.ok(byId(attr(how, "aria-labelledby")), "How he works has its own heading");
-  assert.equal(within(how).filter((node) => node.tagName === "li" && has("principles")(node.parentNode)).length, 4);
   const nav = nodes.find((node) => attr(node, "class") === "masthead-nav");
   assert.ok(within(nav).some((node) => node.tagName === "a" && attr(node, "href") === "#how"));
   // 2026-11-16: 버전 개수와 변경 기록(Studio log)은 뺐다. 숫자는 문제를 푼 이야기 안에만
