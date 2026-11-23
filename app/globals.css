@@ -248,6 +248,12 @@ main:focus { outline: none; }
 .lotto { display: grid; justify-items: center; max-width: 480px; margin-inline: auto; }
 .drum { display: block; width: 100%; height: auto; aspect-ratio: 480 / 494; }
 .lotto:not(.is-live) .drum { display: none; }
+/* With scripts on, the machine and its button keep their place before they wake (it wakes as the
+   page nears it): nothing below moves, so a jump to a later section lands where it aimed */
+@media (scripting: enabled) {
+  .lotto:not(.is-live) .drum { display: block; visibility: hidden; }
+  .lotto [data-draw][hidden] { display: inline-flex; visibility: hidden; }
+}
 .lotto .btn { margin-top: 18px; }
 .lotto .toy-note { text-align: center; }
 

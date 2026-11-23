@@ -445,6 +445,9 @@ test("each product's screens stand on a plate in its colour and are also describ
   const css = await readFile(new URL("../app/globals.css", import.meta.url), "utf8");
   assert.doesNotMatch(css, /content-visibility\s*:/, "A skipped section is rebuilt each time it comes back");
   assert.doesNotMatch(css, /\.reel/, "Nothing is left of the drifting rows");
+  // The lottery machine keeps its place before it wakes, so nothing below it moves (2026-11-24:
+  // "일 맡기기" from the top stopped 430 px short of the contact)
+  assert.match(css, /@media \(scripting: enabled\) \{\s*\.lotto:not\(\.is-live\) \.drum \{ display: block; visibility: hidden; \}/);
   // On a phone the wall's first row is at the bottom, so a short last row never hangs in the air
   assert.match(css, /\.shelf-row \{[^}]*flex-wrap: wrap-reverse/);
 });

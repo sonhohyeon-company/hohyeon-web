@@ -486,14 +486,26 @@ void main() {
     // A frame is drawn a little before it scrolls in, so the stage is there when it arrives. A
     // screen away or more, the canvas shrinks to a pixel and gives its drawing memory back (a
     // page holds several stages; a phone should pay for the one or two it is near).
-    new IntersectionObserver(([entry]) => {
-      if (dead) return;
-      if (!entry.isIntersecting) { asleep = true; canvas.width = canvas.height = 1; return; }
-      if (asleep) { asleep = false; measure(); }
-      if (!running) { paint(); host.classList.add("is-staged"); } // already on screen: its own frame does it
-    }, { rootMargin: "100% 0px" }).observe(canvas);
-    // They drop in once most of them can be seen
-    new IntersectionObserver(([entry], watch) => { if (entry.isIntersecting) { watch.disconnect(); enter(); } }, { threshold: 0.6 }).observe(word || els[0]);
+    // (The margin is the screen's height in pixels: a percentage is read against its width. It is
+    // made again when the height changes by more than a phone's address bar.)
+    let far, farAt = 0;
+    const watchFar = () => {
+      if (Math.abs(innerHeight - farAt) < 160) return;
+      farAt = innerHeight;
+      if (far) far.disconnect();
+      far = new IntersectionObserver(([entry]) => {
+        if (dead) return;
+        if (!entry.isIntersecting) { asleep = true; canvas.width = canvas.height = 1; return; }
+        if (asleep) { asleep = false; measure(); }
+        if (!running) { paint(); host.classList.add("is-staged"); } // already on screen: its own frame does it
+      }, { rootMargin: `${innerHeight}px 0px` });
+      far.observe(canvas);
+    };
+    addEventListener("resize", watchFar);
+    watchFar();
+    // They drop in once half of them can be seen (all of them together: the heading, or the list
+    // they are in, whichever row of it comes into view first)
+    new IntersectionObserver(([entry], watch) => { if (entry.isIntersecting) { watch.disconnect(); enter(); } }, { threshold: 0.5 }).observe(word || els[0].closest("ul") || els[0]);
     new ResizeObserver(measure).observe(host);
     // A class on the dot (the rolling full stop leaving or landing) changes what is drawn
     for (const b of blocks) if (b.ball) new MutationObserver(wake).observe(b.el, { attributes: true, attributeFilter: ["class"] });
@@ -536,7 +548,7 @@ void main() {
     begun.add(canvas); first.unobserve(canvas); soon.unobserve(canvas);
     boot(canvas);
   };
-  const soon = new IntersectionObserver((entries) => { for (const entry of entries) if (entry.isIntersecting) begin(entry.target); }, { rootMargin: "60% 0px" });
+  const soon = new IntersectionObserver((entries) => { for (const entry of entries) if (entry.isIntersecting) begin(entry.target); }, { rootMargin: `${Math.round(innerHeight * 0.6)}px 0px` });
   // Before any scroll: whatever really shows (an edge that only touches the screen does not).
   // Of several showing as the page opens, the one most on screen first, the rest a moment later.
   let opened = false;

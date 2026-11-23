@@ -13,8 +13,9 @@ type Item = { title: string; text: string; link?: { href: string; label: string 
 // same places). A row on wide screens; on a phone a wall, the first screens at the bottom.
 function Shelf({ title, screens, kind }: { title: string; screens: readonly Screen[]; kind: Kind }) {
   const web = kind === kinds.web;
-  // The slot a screen fills (globals.css .shelf): a share of the row, a quarter (web: half) of a phone
-  const sizes = `(max-width:760px) ${web ? 46 : 22}vw,${web ? 340 : 172}px`;
+  // The slot a screen fills (globals.css .shelf): a quarter (web: half) of a phone; wider, its share
+  // of the row (the screen less its gutters, less a gap), up to its cap
+  const sizes = `(max-width:760px) ${web ? 46 : 22}vw,min(${web ? 340 : 172}px,calc((100vw - 80px) / ${screens.length} - 14px))`;
   return (
     <div className={`shelf${web ? " shelf--web" : ""}`} style={{ "--n": screens.length } as CSSProperties} data-gallery role="region" aria-label={`${title} 화면`}>
       <canvas className="stage" data-stage aria-hidden="true" />
