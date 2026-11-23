@@ -422,29 +422,31 @@ test("gallery enhancement waits for dev hydration and appears once in the static
   assert.ok(Buffer.byteLength(html) < 86000, "Homepage HTML including CSS exceeds its 86 KB budget");
 });
 
-test("each product's screens drift past in one row and are also described in text", () => {
-  for (const id of ["ranpick", "all-in-one-community", "meokko"]) {
+test("each product's screens stand on a plate in its colour and are also described in text", async () => {
+  // 2026-11-24 ("전부 10점 만점으로"): the drifting row became a stage like the first screen. Every
+  // screen is a slab (a real link with a real image), once; the features describe them in text.
+  const counts = { ranpick: 8, "all-in-one-community": 7, meokko: 4 };
+  for (const [id, count] of Object.entries(counts)) {
     const section = within(byId(id));
-    const reel = section.find((node) => (attr(node, "class") || "").split(" ").includes("reel"));
-    const items = within(reel).filter((node) => attr(node, "class") === "reel-item");
-    const shown = items.filter((node) => attr(node, "aria-hidden") === undefined);
-    assert.ok(items.length >= shown.length * 2, `${id}: the row repeats its screens to loop`);
-    // One set of screens always spans the screen (each grows to 100vw / count), so the loop never shows a gap
-    assert.match(attr(reel, "style"), new RegExp(`--n:\\s*${shown.length}`), `${id}: the row knows how many screens a set holds`);
+    const shelf = section.find(hasClass("shelf"));
+    assert.notEqual(attr(shelf, "data-gallery"), undefined, `${id}: its screens open in the viewer`);
+    const stages = within(shelf).filter((node) => node.tagName === "canvas" && attr(node, "data-stage") !== undefined);
+    assert.ok(stages.length === 1 && stages[0].parentNode === shelf && attr(stages[0], "aria-hidden") === "true", `${id}: one stage, decoration`);
+    const slabs = within(shelf).filter((node) => node.tagName === "img");
+    assert.equal(slabs.length, count, `${id}: every screen once`);
+    for (const slab of slabs) {
+      assert.ok(Number(attr(slab, "data-block")) > 0 && attr(slab, "alt") && attr(slab, "loading") === "lazy");
+      assert.equal(slab.parentNode.tagName, "a", "A slab is a link to its full capture");
+    }
+    assert.match(attr(shelf, "style"), new RegExp(`--n:\\s*${count}`), `${id}: the row knows how many screens it holds`);
     const features = section.filter((node) => node.tagName === "li" && node.parentNode && attr(node.parentNode, "class") === "features");
-    if (id !== "meokko") assert.equal(features.length, shown.length, `${id}: every screen is also described in text`);
+    if (id !== "meokko") assert.equal(features.length, count, `${id}: every screen is also described in text`);
   }
-  assert.ok(!html.includes("rail-pan"), "Galleries never move with the page scroll");
-});
-
-test("the drifting rows never stutter", async () => {
   const css = await readFile(new URL("../app/globals.css", import.meta.url), "utf8");
-  // The drifting rows must not stutter: sections are never skipped and re-rendered, the moving
-  // row is not masked, and a touch while scrolling does not pause it
   assert.doesNotMatch(css, /content-visibility\s*:/, "A skipped section is rebuilt each time it comes back");
-  assert.doesNotMatch(css, /\.reel \{[^}]*mask-image/, "No mask over the moving row");
-  assert.match(css, /@media \(hover: hover\) \{\s*\.reel:hover \.reel-row \{ animation-play-state: paused; \}/, "Hover pauses the row for a mouse only");
-  assert.match(css, /--item: max\([^;]*calc\(100vw \/ var\(--n\)/, "Items grow so one set spans the widest screen");
+  assert.doesNotMatch(css, /\.reel/, "Nothing is left of the drifting rows");
+  // On a phone the wall's first row is at the bottom, so a short last row never hangs in the air
+  assert.match(css, /\.shelf-row \{[^}]*flex-wrap: wrap-reverse/);
 });
 
 test("gallery script opens each screen once in the viewer, repeats included", async () => {

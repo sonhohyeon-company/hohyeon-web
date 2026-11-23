@@ -12,13 +12,8 @@ export const kinds = {
 } as const;
 type Kind = (typeof kinds)[keyof typeof kinds];
 
-export function Picture({ screen, kind, sizes, eager, copy }: { screen: Screen; kind: Kind; sizes: string; eager?: boolean; copy?: boolean }) {
-  // A repeat in a looping row: one small decorative <img>, nothing to choose between (a full
-  // srcset on every repeat would cost about 2.5 KB of HTML; repeats may look softer on very wide screens)
-  if (copy) {
-    // eslint-disable-next-line @next/next/no-img-element -- a lighter repeat of an image already on the page
-    return <img src={`/images/${screen.name}-${kind.widths[0]}.webp`} alt="" width={kind.width} height={kind.height} loading="lazy" decoding="async" />;
-  }
+/** block: how deep the capture stands as a slab on a stage, in widths (public/stage.js) */
+export function Picture({ screen, kind, sizes, eager, block }: { screen: Screen; kind: Kind; sizes: string; eager?: boolean; block?: string }) {
   // Every capture is already WebP, so a plain srcset says it all (no <picture>/<source> wrapper)
   return (
     // eslint-disable-next-line @next/next/no-img-element -- prebuilt WebP sizes, no runtime optimizer
@@ -31,13 +26,13 @@ export function Picture({ screen, kind, sizes, eager, copy }: { screen: Screen; 
       height={kind.height}
       loading={eager ? "eager" : "lazy"}
       decoding="async"
+      data-block={block}
     />
   );
 }
 
-/** Opens the full-size capture; the viewer takes over when the script runs.
- *  A copy (a repeat in a looping row) stays clickable but out of the tab order. */
-export function ScreenLink({ screen, kind, copy, children }: { screen: Screen; kind: Kind; copy?: boolean; children: ReactNode }) {
+/** Opens the full-size capture; the viewer takes over when the script runs. */
+export function ScreenLink({ screen, kind, children }: { screen: Screen; kind: Kind; children: ReactNode }) {
   return (
     <a
       className="shot"
@@ -45,7 +40,7 @@ export function ScreenLink({ screen, kind, copy, children }: { screen: Screen; k
       target="_blank"
       rel="noreferrer"
       data-gallery-open
-      {...(copy ? { tabIndex: -1, "data-gallery-copy": "" } : { "aria-label": `${screen.alt} / 크게 보기 (새 탭)` })}
+      aria-label={`${screen.alt} / 크게 보기 (새 탭)`}
     >
       {children}
     </a>

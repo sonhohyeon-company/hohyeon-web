@@ -238,20 +238,24 @@ void main() {
     gl.enable(gl.DEPTH_TEST);
 
     // Each front face, drawn once: a letter in the page's own font, or the icon the element shows
-    const cell = 256, cols = 4, atlas = document.createElement("canvas");
-    atlas.width = cell * cols; atlas.height = cell * Math.ceil(els.length / cols);
+    // (cells as wide as the widest face is shown, within 256 to 640, and as tall as its shape)
+    const shown = Math.max(...els.map((el) => el.offsetWidth)) || 1, stretch = Math.max(...els.map((el) => el.offsetHeight / (el.offsetWidth || 1)));
+    const cell = Math.round(Math.min(640, Math.max(256, shown * Math.min(devicePixelRatio || 1, 2)))), tall = Math.round(cell * stretch);
+    const cols = 4, atlas = document.createElement("canvas");
+    atlas.width = cell * cols; atlas.height = tall * Math.ceil(els.length / cols);
     const pen = atlas.getContext("2d");
     pen.fillStyle = "#fff"; pen.textAlign = "center";
     const glyph = els.map((el, i) => {
-      const x = (i % cols) * cell, y = Math.floor(i / cols) * cell, text = el.textContent.trim(), style = getComputedStyle(el);
-      if (el.tagName === "IMG") pen.drawImage(el, x, y, cell, cell);
+      const x = (i % cols) * cell, y = Math.floor(i / cols) * tall, text = el.textContent.trim(), style = getComputedStyle(el);
+      const high = cell * el.offsetHeight / (el.offsetWidth || 1);
+      if (el.tagName === "IMG") pen.drawImage(el, x, y, cell, high);
       else if (text && !el.classList.contains("block--dot")) {
         pen.font = `${style.fontWeight} ${cell * parseFloat(style.fontSize) / el.offsetWidth}px ${style.fontFamily}`;
         if ("letterSpacing" in pen) pen.letterSpacing = style.letterSpacing === "normal" ? "0px" : `${parseFloat(style.letterSpacing) * cell / el.offsetWidth}px`;
         const m = pen.measureText(text);
-        pen.fillText(text, x + cell / 2, y + cell / 2 + (m.fontBoundingBoxAscent - m.fontBoundingBoxDescent) / 2);
+        pen.fillText(text, x + cell / 2, y + high / 2 + (m.fontBoundingBoxAscent - m.fontBoundingBoxDescent) / 2);
       } else return [0, 0, 0, 0];
-      return [x / atlas.width, y / atlas.height, cell / atlas.width, cell / atlas.height];
+      return [x / atlas.width, y / atlas.height, cell / atlas.width, high / atlas.height];
     });
     await breathe(); alive();
     gl.bindTexture(gl.TEXTURE_2D, gl.createTexture());
@@ -276,29 +280,33 @@ void main() {
     });
     const sky = rgb(getComputedStyle(canvas).backgroundColor), floorColor = rgb(getComputedStyle(canvas).color);
 
-    let W = 0, H = 0, floorY = 0, unit = 100, eye = [0, 0, 1400], aim = [0, 0], look = [0, 0], visible = false, running = false, entered = false, hover = -1;
+    let W = 0, H = 0, floorY = 0, unit = 100, eye = [0, 0, 1400], aim = [0, 0], look = [0, 0], visible = false, running = false, entered = false, hover = -1, asleep = false;
 
     // Where the DOM put each block (layout offsets, so CSS transforms don't count)
     const measure = () => {
+      if (asleep) return;
       const box = canvas.getBoundingClientRect();
       W = box.width; H = box.height;
       // Sharp, but never more pixels to shade than a modest laptop draws at 60 frames a second
       const ratio = Math.min(devicePixelRatio || 1, 2, Math.sqrt(PIXELS / Math.max(1, W * H)));
       canvas.width = Math.round(W * ratio); canvas.height = Math.round(H * ratio);
       const origin = (el) => { let x = 0, y = 0; for (let n = el; n && n !== host; n = n.offsetParent) { x += n.offsetLeft; y += n.offsetTop; } return [x, y]; };
-      const rows = [...new Set(blocks.filter((b) => !b.ball).map((b) => b.el.offsetTop))].sort((a, b) => b - a);
+      // Rows (the DOM's lines, bottom first) stand on each other, each as tall as its blocks
+      const tops = blocks.map((b) => origin(b.el)[1]);
+      const rows = [...new Set(tops.filter((top, i) => !blocks[i].ball))].sort((a, b) => b - a);
+      const heights = rows.map((top) => Math.max(...blocks.filter((b, i) => !b.ball && tops[i] === top).map((b) => b.el.offsetHeight)));
       unit = blocks[0].el.offsetWidth;
-      floorY = Math.max(...blocks.map((b) => origin(b.el)[1] + b.el.offsetHeight));
-      for (const b of blocks) {
+      floorY = Math.max(...blocks.map((b, i) => tops[i] + b.el.offsetHeight));
+      blocks.forEach((b, i) => {
         const [x] = origin(b.el);
         b.size = b.el.offsetWidth;
-        b.half = [b.size / 2, b.size / 2, b.size * b.deep / 2];
+        const high = b.el.offsetHeight, row = b.ball ? 0 : rows.indexOf(tops[i]);
+        b.half = [b.size / 2, high / 2, b.size * b.deep / 2];
         b.radius = b.ball ? b.size / 2 : Math.min(b.size * b.round, b.half[2] * 0.92);
-        const row = b.ball ? 0 : rows.indexOf(b.el.offsetTop);
-        // Rows stand on each other; a ball rests on the plate
-        b.home = [x + b.size / 2, floorY - row * unit - b.size / 2, -b.half[2] - b.back * unit];
+        // A ball rests on the plate
+        b.home = [x + b.size / 2, floorY - heights.slice(0, row).reduce((sum, h) => sum + h, 0) - high / 2, -b.half[2] - b.back * unit];
         if (b.mode === "rest") { b.p = [...b.home]; b.q = [...b.rest]; }
-      }
+      });
       gl.bindBuffer(gl.ARRAY_BUFFER, floorBuffer);
       const far = -9000, near = 1100, x0 = -9000, x1 = W + 9000;
       gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([x0, floorY, far, x1, floorY, far, x0, floorY, near, x1, floorY, far, x1, floorY, near, x0, floorY, near]), gl.DYNAMIC_DRAW);
@@ -310,7 +318,7 @@ void main() {
 
     // only: "floor" or "blocks" draws just that (the warm-up below); otherwise the whole frame
     const paint = (only) => {
-      const top = Math.min(...blocks.map((b) => b.home[1] - b.size / 2));
+      const top = Math.min(...blocks.map((b) => b.home[1] - b.half[1]));
       // The eye: above the wall, following the pointer and the scroll (fixed for reduced motion)
       const gone = quiet.matches ? 0 : Math.min(1, Math.max(0, -canvas.getBoundingClientRect().top / Math.max(H, 1)));
       eye = [W / 2 + look[0] * W * 0.22, top - unit * (1.5 + gone * 1.6) + look[1] * unit * 0.9, Math.max(900, W * 0.95)];
@@ -475,12 +483,15 @@ void main() {
     paint("floor"); await breathe(); alive();
     paint("blocks"); await breathe(); alive();
     new IntersectionObserver(([entry]) => { visible = entry.isIntersecting; if (visible) wake(); }).observe(canvas);
-    // One frame is drawn a little before it scrolls in, so the stage is there when it arrives
-    new IntersectionObserver(([entry], near) => {
-      if (!entry.isIntersecting) return;
-      near.disconnect();
-      if (!dead && !running) { paint(); host.classList.add("is-staged"); } // already on screen: its own frame does it
-    }, { rootMargin: "30% 0px" }).observe(canvas);
+    // A frame is drawn a little before it scrolls in, so the stage is there when it arrives. A
+    // screen away or more, the canvas shrinks to a pixel and gives its drawing memory back (a
+    // page holds several stages; a phone should pay for the one or two it is near).
+    new IntersectionObserver(([entry]) => {
+      if (dead) return;
+      if (!entry.isIntersecting) { asleep = true; canvas.width = canvas.height = 1; return; }
+      if (asleep) { asleep = false; measure(); }
+      if (!running) { paint(); host.classList.add("is-staged"); } // already on screen: its own frame does it
+    }, { rootMargin: "100% 0px" }).observe(canvas);
     // They drop in once most of them can be seen
     new IntersectionObserver(([entry], watch) => { if (entry.isIntersecting) { watch.disconnect(); enter(); } }, { threshold: 0.6 }).observe(word || els[0]);
     new ResizeObserver(measure).observe(host);
@@ -512,7 +523,8 @@ void main() {
   const boot = async (canvas) => {
     try {
       // The faces need the page's font and the icons before they are drawn
-      await Promise.all([document.fonts && document.fonts.ready, ...[...canvas.parentElement.querySelectorAll("img[data-block]")].map((img) => img.decode())]);
+      // (a lazy image is asked for now: its stage is about to need it)
+      await Promise.all([document.fonts && document.fonts.ready, ...[...canvas.parentElement.querySelectorAll("img[data-block]")].map((img) => { img.loading = "eager"; return img.decode(); })]);
       await start(canvas);
     } catch { canvas.parentElement.classList.add("no-stage"); }
   };

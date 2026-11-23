@@ -28,9 +28,9 @@
 }
 /* A field per product: background, headline/stat ink, body text, the main button */
 /* --under: the colour the page has just before it, which its own colour grows out of */
-[data-tone="ranpick"] { --field: var(--navy); --on: #f6f2e6; --on-2: #c3cde0; --mark: var(--gold); --mark-on: var(--navy); --under: var(--blue); }
-[data-tone="community"] { --field: #c4291f; --on: #ffffff; --on-2: #ffeceb; --mark: #ffffff; --mark-on: #c4291f; --under: var(--navy); }
-[data-tone="meokko"] { --field: var(--sun); --on: #1b1a17; --on-2: #3f3a2c; --mark: #1b1a17; --mark-on: var(--sun); --under: #c4291f; }
+[data-tone="ranpick"] { --sky: #164a93; --deck: #0c3672; --field: var(--navy); --on: #f6f2e6; --on-2: #c3cde0; --mark: var(--gold); --mark-on: var(--navy); --under: var(--blue); }
+[data-tone="community"] { --sky: #d8483e; --field: #c4291f; --on: #ffffff; --on-2: #ffeceb; --mark: #ffffff; --mark-on: #c4291f; --under: var(--navy); }
+[data-tone="meokko"] { --sky: #ffe58a; --field: var(--sun); --on: #1b1a17; --on-2: #3f3a2c; --mark: #1b1a17; --mark-on: var(--sun); --under: #c4291f; }
 
 * { box-sizing: border-box; }
 html { scroll-behavior: smooth; scroll-padding-top: calc(var(--masthead) + 8px); -webkit-text-size-adjust: 100%; }
@@ -304,39 +304,21 @@ main:focus { outline: none; }
 .ask-go a { padding: 4px 14px; border-radius: 999px; background: #1b1a17; color: var(--sun); font-size: 15px; font-weight: 700; }
 .ask-go a[hidden] { display: none; }
 
-/* The proof: every screen drifting past, then the folded details */
+/* The proof: every screen standing on a plate in the product's colour (a stage), then the details */
 .proof { margin-top: clamp(40px, 5vw, 72px); }
-
-/* Screens drifting past in one flat row. Kept cheap so it never stutters: the row is one layer
-   that only translates, the fades are two still pieces of the field's colour over its ends (a
-   mask on the row would re-composite it every frame), sections are always rendered (no
-   content-visibility), and the row stops for a mouse or the keyboard only (on a phone a touch
-   while scrolling counted as hover). */
 .shot { display: block; cursor: zoom-in; }
 .shot img { width: 100%; height: auto; }
-.reel {
-  --gap: clamp(16px, 1.8vw, 24px);
-  --item: max(clamp(150px, 14vw, 200px), calc(100vw / var(--n) - var(--gap)));
-  position: relative; padding-block: 12px 32px; overflow: hidden; contain: layout paint;
-}
-.reel::before, .reel::after {
-  content: ""; position: absolute; z-index: 1; top: 0; bottom: 0; left: 0; width: 10%; pointer-events: none;
-  background: linear-gradient(90deg, var(--field), transparent);
-}
-.reel::after { left: auto; right: 0; scale: -1 1; }
-.reel--web { --item: max(clamp(260px, 26vw, 400px), calc(100vw / var(--n) - var(--gap))); }
-.reel-row { display: flex; width: max-content; will-change: translate; animation: reel 70s linear infinite; }
-.reel:has(:focus-visible) .reel-row { animation-play-state: paused; }
-@media (hover: hover) {
-  .reel:hover .reel-row { animation-play-state: paused; }
-  .reel-item .shot:hover { translate: 0 -8px; }
-}
-@keyframes reel { to { translate: var(--shift) 0; } }
-.reel-item { flex: none; width: var(--item); margin-right: var(--gap); }
-.reel-item .shot { transition: translate 0.4s cubic-bezier(0.2, 0.8, 0.2, 1); }
-.reel-item .shot:focus-visible { translate: 0 -8px; }
-.reel-item img { border-radius: calc(var(--item) * 0.08); box-shadow: 0 22px 40px -18px rgb(0 0 0 / 0.55); }
-.reel--web .reel-item img { border-radius: 12px; }
+.shelf { --plate: var(--deck, var(--field)); position: relative; isolation: isolate; overflow: hidden; padding-block: clamp(96px, 11vw, 160px) clamp(70px, 8vw, 120px); }
+.shelf-row.shell { width: min(1520px, calc(100% - var(--gutter) * 2)); }
+/* The plate fades into the field above and below it */
+.shelf .stage { mask-image: linear-gradient(transparent, #000 110px, #000 calc(100% - 90px), transparent); }
+.shelf-row { --gap: clamp(8px, 1.2vw, 16px); display: flex; flex-wrap: wrap-reverse; justify-content: center; gap: 4px var(--gap); }
+.shelf-row li { flex: none; width: min(172px, calc((100% - var(--gap) * (var(--n) - 1)) / var(--n))); }
+.shelf--web .shelf-row li { width: min(340px, calc((100% - var(--gap) * (var(--n) - 1)) / var(--n))); }
+.shelf img { border-radius: 9%; background: var(--side, #e9ebf0); box-shadow: 0 6px 0 rgb(0 0 0 / 0.3); }
+.shelf--web img { border-radius: 4%; }
+.shelf :focus-visible { outline-color: var(--on); }
+@media (hover: hover) { .shelf:not(.is-staged) .shot:hover { translate: 0 -6px; } }
 
 /* What it does beside what it is built with, always open */
 .more { display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr); align-items: start; gap: 0 clamp(40px, 6vw, 96px); padding-block: 8px 28px; border-top: 1px solid color-mix(in srgb, var(--on) 25%, transparent); }
@@ -507,8 +489,9 @@ main:focus { outline: none; }
 
 }
 @media (max-width: 760px) {
-  .reel { --item: max(42vw, calc(100vw / var(--n) - var(--gap))); }
-  .reel--web { --item: max(74vw, calc(100vw / var(--n) - var(--gap))); }
+  /* A wall: four phone screens (two web ones) to a row, the first row at the bottom */
+  .shelf-row li { width: calc((100% - var(--gap) * 3) / 4); }
+  .shelf--web .shelf-row li { width: calc((100% - var(--gap)) / 2); }
 }
 @media (max-width: 600px) {
   :root { --gutter: 20px; }
@@ -542,8 +525,8 @@ main:focus { outline: none; }
 }
 @media (prefers-reduced-motion: reduce) {
   html { scroll-behavior: auto; }
-  .reel-item .shot, .btn, .posts li, .merge-app, .merge-bar { transition: none; }
-  .reel-row, .hub:hover .hub-mark::after, .is-answering .ask-duck, .tape-run span { animation: none; }
+  .btn, .posts li, .merge-app, .merge-bar { transition: none; }
+  .hub:hover .hub-mark::after, .is-answering .ask-duck, .tape-run span { animation: none; }
   .how-head label, .tapes-pause { display: none; }
 }
 @media (forced-colors: active) {

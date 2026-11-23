@@ -8,29 +8,24 @@ import { projects } from "../_data/site";
 type Kind = (typeof kinds)[keyof typeof kinds];
 type Item = { title: string; text: string; link?: { href: string; label: string } };
 
-// Every screen of a product in one flat row drifting past (paused on hover, still for reduced
-// motion). The row holds its screens twice and moves by one set, so the loop is seamless; each
-// screen grows to at least 100vw / count (--n), so one set always spans the widest screen. Only
-// the first set is announced and focusable.
-function Reel({ title, screens, kind }: { title: string; screens: readonly Screen[]; kind: Kind }) {
-  const rounds = 2;
-  // The slot each screen fills (globals.css .reel): 74vw / 42vw on phones, then its cap, then
-  // 100vw / count - 24px once the screen is wide enough for that to win
-  const n = screens.length, cap = kind === kinds.web ? 400 : 200;
-  const sizes = `(max-width:760px) ${kind === kinds.web ? 74 : 42}vw,(min-width:${(cap + 24) * n}px) calc(${+(100 / n).toFixed(2)}vw - 24px),${cap}px`;
+// Every screen of a product standing on a plate in its colour, as thick slabs (public/stage.js draws
+// them with light and shadow and a tap opens the viewer; without it they are flat captures in the
+// same places). A row on wide screens; on a phone a wall, the first screens at the bottom.
+function Shelf({ title, screens, kind }: { title: string; screens: readonly Screen[]; kind: Kind }) {
+  const web = kind === kinds.web;
+  // The slot a screen fills (globals.css .shelf): a share of the row, a quarter (web: half) of a phone
+  const sizes = `(max-width:760px) ${web ? 46 : 22}vw,${web ? 340 : 172}px`;
   return (
-    <div className={`reel${kind === kinds.web ? " reel--web" : ""}`} style={{ "--n": screens.length } as CSSProperties} data-gallery role="region" aria-label={`${title} 화면`}>
-      <ul className="reel-row" style={{ "--shift": `${-100 / rounds}%` } as CSSProperties}>
-        {Array.from({ length: rounds }, (_, round) => round).flatMap((round) => screens.map((screen) => {
-          const copy = round > 0;
-          return (
-            <li key={`${screen.name}-${round}`} className="reel-item" aria-hidden={copy || undefined}>
-              <ScreenLink screen={screen} kind={kind} copy={copy}>
-                <Picture screen={screen} kind={kind} sizes={sizes} copy={copy} />
-              </ScreenLink>
-            </li>
-          );
-        }))}
+    <div className={`shelf${web ? " shelf--web" : ""}`} style={{ "--n": screens.length } as CSSProperties} data-gallery role="region" aria-label={`${title} 화면`}>
+      <canvas className="stage" data-stage aria-hidden="true" />
+      <ul className="shelf-row shell">
+        {screens.map((screen) => (
+          <li key={screen.name}>
+            <ScreenLink screen={screen} kind={kind}>
+              <Picture screen={screen} kind={kind} sizes={sizes} block="0.12" />
+            </ScreenLink>
+          </li>
+        ))}
       </ul>
     </div>
   );
@@ -64,10 +59,10 @@ export function Projects() {
 // One product: first its app opens (a stage pinned while scrolling: the product colour grows out of
 // its icon to fill the screen and the name rises; CSS scroll timelines only, a still band elsewhere),
 // then the field in that colour: what it is beside a toy that does what the product does
-// (public/toys.js; without it the toy shows a still, useful state), every screen drifting past and
-// what it does beside what it is built with.
-function Product({ product, toy, actions, reel, items, children }: {
-  product: Product; toy: ReactNode; actions: ReactNode; reel: ReactNode; items: readonly Item[]; children?: ReactNode;
+// (public/toys.js; without it the toy shows a still, useful state), every screen standing on a plate
+// and what it does beside what it is built with.
+function Product({ product, toy, actions, shelf, items, children }: {
+  product: Product; toy: ReactNode; actions: ReactNode; shelf: ReactNode; items: readonly Item[]; children?: ReactNode;
 }) {
   return (
     <section id={product.id} className="app" data-tone={product.tone} aria-labelledby={`${product.id}-title`}>
@@ -98,7 +93,7 @@ function Product({ product, toy, actions, reel, items, children }: {
         </div>
       </div>
       <div className="proof">
-        {reel}
+        {shelf}
         <div className="more shell">
             <div>
               <h3 className="sub">할 수 있는 것</h3>
@@ -189,7 +184,7 @@ export function Ranpick() {
         <a className="btn btn--line" href={ranpick.playUrl}>Google Play에서 받기</a>
         <a className="btn btn--line" href={ranpick.appStoreUrl}>App Store에서 받기</a>
       </>}
-      reel={<Reel title={ranpick.name} screens={ranpick.shots} kind={kinds.android} />}
+      shelf={<Shelf title={ranpick.name} screens={ranpick.shots} kind={kinds.android} />}
       items={ranpick.shots}
     >
       <p className="fineprint">{ranpick.note}</p>
@@ -206,7 +201,7 @@ export function Community() {
         <a className="btn btn--tone" href={community.url}>Google Play에서 받기</a>
         <a className="btn btn--line" href={community.appStoreUrl}>App Store에서 받기</a>
       </>}
-      reel={<Reel title={community.name} screens={community.shots} kind={kinds.app} />}
+      shelf={<Shelf title={community.name} screens={community.shots} kind={kinds.app} />}
       items={community.shots}
     />
   );
@@ -218,7 +213,7 @@ export function Meokko() {
       product={meokko}
       toy={<Ask />}
       actions={<a className="btn btn--tone" href={meokko.url}>meokko.com 열기</a>}
-      reel={<Reel title={meokko.name} screens={[meokko.home, ...meokko.series.map((space) => space.screen)]} kind={kinds.web} />}
+      shelf={<Shelf title={meokko.name} screens={[meokko.home, ...meokko.series.map((space) => space.screen)]} kind={kinds.web} />}
       items={meokko.series.map((space) => ({
         title: space.name,
         text: space.lead,
