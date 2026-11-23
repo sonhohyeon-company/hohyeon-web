@@ -33,12 +33,14 @@ function routeQuestion(text, routes) {
 }
 
 /** Where the rolling full stop is, in page coordinates, for a scroll position. It leaves the first
- *  screen's dot, settles to its line on screen in the side lane, rides there, and rolls into the
- *  contact's dot as that comes up to the line. home: "start", "end", or "" in between. */
-function rollPath(scroll, line, start, end, lane) {
+ *  screen's dot (waiting for it to reach the line when it starts lower), rides the side lane at that
+ *  screen line, and rolls into the contact's dot as that comes up to the line, or by the last
+ *  scroll offset if the dot never gets that high. home: "start", "end", or "" in between. */
+function rollPath(scroll, line, start, end, lane, last) {
   const ease = (t) => (t <= 0 ? 0 : t >= 1 ? 1 : t * t * (3 - 2 * t));
-  const onScreen = start[1] + (Math.max(line, start[1]) - start[1]) * ease(scroll / 320);
-  const y = Math.min(end[1], Math.max(start[1], scroll + onScreen));
+  const from = Math.min(start[1], line), low = Math.max(line, end[1] - last);
+  const at = from + (line - from) * ease(scroll / 320) + (low - line) * ease(1 - (last - scroll) / 600);
+  const y = Math.min(end[1], Math.max(start[1], scroll + at));
   const out = ease((y - start[1]) / 260), back = ease(1 - (end[1] - y) / 420);
   const x = start[0] + (lane - start[0]) * out + (end[0] - lane) * back + Math.sin(y / 140) * 6 * out * (1 - back);
   return { x, y, home: y <= start[1] ? "start" : y >= end[1] ? "end" : "" };
@@ -116,7 +118,7 @@ if (typeof document !== "undefined") {
     ball.setAttribute("aria-hidden", "true");
     ball.append(document.createElement("i"));
     document.body.append(ball);
-    let from, to, lane, line, size, small, queued = false;
+    let from, to, lane, line, last, size, small, queued = false;
     // Layout positions (offsets ignore the blocks' own drop and tumble transforms)
     const centre = (el) => {
       let x = el.offsetWidth / 2, y = el.offsetHeight / 2;
@@ -129,12 +131,13 @@ if (typeof document !== "undefined") {
       const shell = document.querySelector(".hero .shell").getBoundingClientRect();
       lane = Math.min(innerWidth - size * 0.6, (innerWidth + shell.right) / 2);
       line = innerHeight * 0.6;
+      last = document.documentElement.scrollHeight - innerHeight;
       ball.style.width = ball.style.height = `${size}px`;
       place();
     };
     const place = () => {
       queued = false;
-      const off = still(), p = rollPath(scrollY, line, from, to, lane);
+      const off = still(), p = rollPath(scrollY, line, from, to, lane, last);
       startDot.classList.toggle("is-away", !off && p.home !== "start");
       endDot.classList.toggle("is-away", !off && p.home !== "end");
       ball.hidden = off || p.home !== "";
@@ -148,7 +151,8 @@ if (typeof document !== "undefined") {
     };
     addEventListener("scroll", () => { if (!queued) { queued = true; requestAnimationFrame(place); } }, { passive: true });
     addEventListener("resize", measure);
-    new ResizeObserver(measure).observe(document.body);
+    addEventListener("load", measure);
+    if (window.ResizeObserver) new ResizeObserver(measure).observe(document.body);
     measure();
   }
 

@@ -230,21 +230,29 @@ test("clients see what they can commission, each with proof on this page", () =>
 
 test("the full stop rolls from I build things. down into Let's build.", async () => {
   const source = await (await fetch(`${base}/toys.js`)).text();
-  // Page positions: the first screen's dot, the contact's dot, and the side lane it rides in between
-  const start = [960, 400], end = [840, 9000], lane = 1390, line = 500;
-  const at = (scroll) => JSON.parse(JSON.stringify(runInNewContext(`${source}\nrollPath(scroll, line, start, end, lane)`, { scroll, line, start, end, lane })));
-  assert.deepEqual(at(0), { x: 960, y: 400, home: "start" }, "At the top it is the first screen's full stop");
-  assert.deepEqual(at(20000), { x: 840, y: 9000, home: "end" }, "Scrolled past, it rests in Let's build.");
-  assert.deepEqual(at(8500), { x: 840, y: 9000, home: "end" }, "It lands as the contact's dot reaches its line, then stays");
-  const middle = at(4000);
+  // Page positions: the first screen's dot, the contact's dot, the side lane it rides in, the
+  // screen line it rides at, and the last reachable scroll offset
+  const path = (scroll, { start = [960, 400], end = [840, 9000], lane = 1390, line = 500, last = 9500 } = {}) =>
+    JSON.parse(JSON.stringify(runInNewContext(`${source}\nrollPath(scroll, line, start, end, lane, last)`, { scroll, line, start, end, lane, last })));
+  assert.deepEqual(path(0), { x: 960, y: 400, home: "start" }, "At the top it is the first screen's full stop");
+  assert.deepEqual(path(9500), { x: 840, y: 9000, home: "end" }, "At the bottom it rests in Let's build.");
+  assert.deepEqual(path(8500), { x: 840, y: 9000, home: "end" }, "It lands as the contact's dot reaches its line, then stays");
+  const middle = path(4000);
   assert.equal(middle.home, "");
-  assert.ok(Math.abs(middle.x - lane) < 12 && Math.abs(middle.y - (4000 + line)) < 1, "In between it rides the side lane at its line");
+  assert.ok(Math.abs(middle.x - 1390) < 12 && Math.abs(middle.y - 4500) < 1, "In between it rides the side lane at its line");
   let previous = -Infinity;
-  for (let scroll = 0; scroll <= 9000; scroll += 50) {
-    const { y } = at(scroll);
+  for (let scroll = 0; scroll <= 9500; scroll += 50) {
+    const { y } = path(scroll);
     assert.ok(y >= previous - 1e-9 && y >= 400 && y <= 9000, "Only ever rolls downward, between the two dots");
     previous = y;
   }
+  // Short window: the first dot starts below the line (even below the screen); it waits there,
+  // then rides at the line, on screen
+  const low = { start: [960, 1200] };
+  assert.equal(path(600, low).home, "start");
+  assert.ok(Math.abs(path(2000, low).y - 2500) < 1, "Rides at the line once the dot reaches it");
+  // Tall window: at the last scroll the contact's dot is still below the line; it lands anyway
+  assert.deepEqual(path(8200, { last: 8200 }), { x: 840, y: 9000, home: "end" }, "Lands by the bottom of the page");
 });
 
 test("the page carries no 3D engine", async () => {
