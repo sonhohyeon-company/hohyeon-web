@@ -446,7 +446,7 @@ void main() {
     new IntersectionObserver(([entry], near) => {
       if (!entry.isIntersecting) return;
       near.disconnect();
-      if (!dead) { paint(); host.classList.add("is-staged"); }
+      if (!dead && !running) { paint(); host.classList.add("is-staged"); } // already on screen: its own frame does it
     }, { rootMargin: "30% 0px" }).observe(canvas);
     // They drop in once most of them can be seen
     new IntersectionObserver(([entry], watch) => { if (entry.isIntersecting) { watch.disconnect(); enter(); } }, { threshold: 0.6 }).observe(word || els[0]);
