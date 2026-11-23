@@ -253,6 +253,7 @@ test("the full stop rolls from I build things. down into Let's build.", async ()
   assert.ok(Math.abs(path(2000, low).y - 2500) < 1, "Rides at the line once the dot reaches it");
   // Tall window: at the last scroll the contact's dot is still below the line; it lands anyway
   assert.deepEqual(path(8200, { last: 8200 }), { x: 840, y: 9000, home: "end" }, "Lands by the bottom of the page");
+  assert.deepEqual(path(8199.4, { last: 8200 }), { x: 840, y: 9000, home: "end" }, "Even when zoom stops the scroll a fraction short");
 });
 
 test("the page carries no 3D engine", async () => {

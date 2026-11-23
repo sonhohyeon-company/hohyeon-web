@@ -40,7 +40,8 @@ function rollPath(scroll, line, start, end, lane, last) {
   const ease = (t) => (t <= 0 ? 0 : t >= 1 ? 1 : t * t * (3 - 2 * t));
   const from = Math.min(start[1], line), low = Math.max(line, end[1] - last);
   const at = from + (line - from) * ease(scroll / 320) + (low - line) * ease(1 - (last - scroll) / 600);
-  const y = Math.min(end[1], Math.max(start[1], scroll + at));
+  let y = Math.min(end[1], Math.max(start[1], scroll + at));
+  if (end[1] - y < 2) y = end[1]; // zoom can stop the last scroll a fraction short
   const out = ease((y - start[1]) / 260), back = ease(1 - (end[1] - y) / 420);
   const x = start[0] + (lane - start[0]) * out + (end[0] - lane) * back + Math.sin(y / 140) * 6 * out * (1 - back);
   return { x, y, home: y <= start[1] ? "start" : y >= end[1] ? "end" : "" };
@@ -137,6 +138,8 @@ if (typeof document !== "undefined") {
     };
     const place = () => {
       queued = false;
+      // The page grew or shrank (a toy's layout) without a resize: measure again
+      if (document.documentElement.scrollHeight - innerHeight !== last) return measure();
       const off = still(), p = rollPath(scrollY, line, from, to, lane, last);
       startDot.classList.toggle("is-away", !off && p.home !== "start");
       endDot.classList.toggle("is-away", !off && p.home !== "end");
