@@ -381,11 +381,13 @@ void main() {
 
     let last = 0;
     const frame = (now) => {
-      if (dead) { running = false; return; }
+      if (dead || !visible) { running = false; return; }
       const dt = Math.min(0.033, (now - last) / 1000 || 0.016);
       last = now;
       const moving = step(dt, now);
       paint();
+      // Only now, with a frame drawn, do the DOM blocks give way to the stage
+      host.classList.add("is-staged");
       if (moving && visible) requestAnimationFrame(frame); else running = false;
     };
     // Off screen nothing is drawn; coming into view draws the frame that was owed
@@ -439,14 +441,14 @@ void main() {
       host.classList.remove("is-staged"); host.classList.add("no-stage");
       if (word) delete word.dataset.stage;
     });
-    new IntersectionObserver(([entry]) => { visible = entry.isIntersecting; if (visible) wake(); }).observe(canvas);
+    // "Visible" starts a little before it scrolls in, so its first frame is there when it arrives
+    new IntersectionObserver(([entry]) => { visible = entry.isIntersecting; if (visible) wake(); }, { rootMargin: "30% 0px" }).observe(canvas);
     // They drop in once most of them can be seen
     new IntersectionObserver(([entry], watch) => { if (entry.isIntersecting) { watch.disconnect(); enter(); } }, { threshold: 0.6 }).observe(word || els[0]);
     new ResizeObserver(measure).observe(host);
     // A class on the dot (the rolling full stop leaving or landing) changes what is drawn
     for (const b of blocks) if (b.ball) new MutationObserver(wake).observe(b.el, { attributes: true, attributeFilter: ["class"] });
     measure();
-    host.classList.add("is-staged");
 
   }
 
