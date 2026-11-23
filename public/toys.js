@@ -58,7 +58,7 @@ if (typeof document !== "undefined") {
     const hint = word.nextElementSibling && word.nextElementSibling.matches("[data-blocks-hint]") ? word.nextElementSibling : null;
     let busy = false;
     const tumble = () => {
-      if (busy || still()) return;
+      if (busy || still() || word.dataset.stage) return; // on a stage, public/stage.js throws them
       busy = true;
       const box = word.getBoundingClientRect();
       const parts = blocks.map((block) => {

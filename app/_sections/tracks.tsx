@@ -36,11 +36,13 @@ function Reel({ title, screens, kind }: { title: string; screens: readonly Scree
   );
 }
 
-// The home screen: the same rounded blocks as the letters above, now the three apps' real icons.
-// Each goes to its app; hovering one makes it jiggle like a home screen being edited.
+// The same plate as the first screen, now holding the three apps' real icons as thick tiles
+// (public/stage.js draws them standing on the plate; without it they are flat icons). Each goes
+// to its app.
 export function Projects() {
   return (
     <section id="projects" className="home-screen" aria-labelledby="projects-title">
+      <canvas className="stage" data-stage aria-hidden="true" />
       <div className="shell">
       <h2 id="projects-title" className="section-title">{projects.title}</h2>
       <ul className="app-icons">
@@ -48,7 +50,7 @@ export function Projects() {
           <li key={product.id} style={{ "--i": i } as CSSProperties}>
             <a className="app-icon" href={`#${product.id}`}>
               {/* eslint-disable-next-line @next/next/no-img-element -- the app's own icon */}
-              <img src={product.icon} alt="" width={120} height={120} />
+              <img src={product.icon} alt="" width={120} height={120} data-block="0.4" />
               <span>{product.name}</span>
             </a>
           </li>

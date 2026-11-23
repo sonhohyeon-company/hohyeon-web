@@ -63,6 +63,7 @@ export default function RootLayout({
             deferred native scripts. */}
         <Script src="/gallery.js" strategy="afterInteractive" />
         <Script src="/toys.js" strategy="afterInteractive" />
+        <Script src="/stage.js" strategy="afterInteractive" />
       </body>
     </html>
   );

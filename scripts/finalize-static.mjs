@@ -88,6 +88,12 @@ for (const filename of files) {
     script.parentNode = body;
     body.childNodes.push(script);
   }
+  // The stage (the letter blocks as real blocks, public/stage.js) only where a page has one.
+  if (collect(body, (node) => node.attrs?.some((attr) => attr.name === "data-stage")).length) {
+    const script = parseFragment('<script src="/stage.js" defer data-static-script="stage"></script>').childNodes[0];
+    script.parentNode = body;
+    body.childNodes.push(script);
+  }
   // A page with its own native script names it on an element (app/reports/allinone/page.tsx).
   for (const node of collect(body, (item) => item.attrs?.some((attr) => attr.name === "data-page-script"))) {
     const src = node.attrs.find((attr) => attr.name === "data-page-script").value;
@@ -144,7 +150,7 @@ files = retained;
 
 // Ship the native scripts without their whole-line comments (the source in public/ keeps them; a
 // line starting with // is never inside a string in these files).
-for (const name of ["gallery.js", "toys.js"]) {
+for (const name of ["gallery.js", "toys.js", "stage.js"]) {
   const file = path.join(output, name);
   const code = await readFile(file, "utf8");
   await writeFile(file, code.split("\n").filter((line) => !/^\s*\/\//.test(line)).join("\n"));

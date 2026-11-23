@@ -146,10 +146,28 @@ test("the toys script draws fair numbers in lottery colours and routes questions
   assert.equal(route("계산이 틀려요 코드 좀"), "dev", "A word inside another word does not send it astray");
 });
 
-test("the first screen states three short facts", () => {
-  const facts = nodes.find(hasClass("hero-facts"));
-  const values = within(facts).filter((node) => node.tagName === "dd").map((node) => within(node).filter((n) => n.nodeName === "#text").map((n) => n.value).join(""));
-  assert.deepEqual(values, ["2015년", "3개", "1인"]);
+test("the blocks stand on stages: real blocks drawn over DOM blocks that stay the page", async () => {
+  // 2026-11-23 ("독창성도 화려함이나 세련됨도 없어"): the first screen, the apps' icons and the
+  // contact are stages. The canvas is decoration; every block it draws is a DOM element.
+  for (const [name, count] of [["hero", 13], ["home-screen", 3], ["contact", 11]]) {
+    const section = nodes.find(hasClass(name));
+    const stages = within(section).filter((node) => node.tagName === "canvas" && attr(node, "data-stage") !== undefined);
+    assert.equal(stages.length, 1, `${name}: one stage`);
+    assert.equal(attr(stages[0], "aria-hidden"), "true");
+    assert.equal(stages[0].parentNode, section, `${name}: the stage is the section's own child`);
+    assert.equal(within(section).filter((node) => attr(node, "data-block") !== undefined).length, count, `${name}: its blocks`);
+  }
+  // The icons are thick tiles, and still links to their apps
+  for (const icon of within(byId("projects")).filter((node) => node.tagName === "img")) {
+    assert.ok(Number(attr(icon, "data-block")) > 0 && icon.parentNode.tagName === "a");
+  }
+  const source = await (await fetch(`${base}/stage.js`)).text();
+  new Function(source); // parses
+  assert.ok(!/import\s|require\(|https?:\/\//.test(source), "Hand-written, nothing fetched");
+  // Served without whole-line comments; about 8 KB gzip. Loaded after the page, drawn only while something moves
+  assert.ok(Buffer.byteLength(source) < 26000, "Stage script budget");
+  const css = await readFile(new URL("../app/globals.css", import.meta.url), "utf8");
+  assert.match(css, /\.is-staged \[data-block\] \{ opacity: 0;/, "The DOM blocks hide only once a stage draws them");
 });
 
 test("no record metaphors are left on the page", () => {
@@ -387,14 +405,16 @@ test("gallery enhancement waits for dev hydration and appears once in the static
   const layout = await readFile(new URL("../app/layout.tsx", import.meta.url), "utf8");
   assert.match(layout, /<Script\s+src="\/gallery\.js"\s+strategy="afterInteractive"/);
   assert.match(layout, /<Script\s+src="\/toys\.js"\s+strategy="afterInteractive"/);
+  assert.match(layout, /<Script\s+src="\/stage\.js"\s+strategy="afterInteractive"/);
   const scripts = nodes.filter((node) => node.tagName === "script");
-  assert.deepEqual(scripts.map((node) => attr(node, "type") || attr(node, "src")), ["application/ld+json", "/gallery.js", "/toys.js"]);
+  assert.deepEqual(scripts.map((node) => attr(node, "type") || attr(node, "src")), ["application/ld+json", "/gallery.js", "/toys.js", "/stage.js"]);
   for (const script of scripts.slice(1)) assert.notEqual(attr(script, "defer"), undefined);
   assert.ok(!html.includes("self.__next_f"), "No framework hydration in production");
   // 2026-11-04 개편(제품 패널·화면 목록과 캡션·만드는 방식·이력·연락)으로 64 KB에서 80 KB로. 턴테이블 개편 뒤 약 67 KB, gzip 약 16 KB.
   // 2026-11-21 블록이 앱이 된다(홈 화면·앱 열림·위젯·알림·메일 창)와 화면 줄의 정확한 이미지 크기 힌트로 84 KB로(gzip 약 20 KB).
   // 같은 날 three.js(gzip 146 KB)를 뺐으므로 페이지 전체는 훨씬 가벼움. 늘어난 바이트는 대부분 한글 대체 텍스트(글자당 3바이트)
-  assert.ok(Buffer.byteLength(html) < 84000, "Homepage HTML including CSS exceeds its 84 KB budget");
+  // 2026-11-23 무대(첫 화면·앱 아이콘·연락)와 상단 띠 색 변수로 86 KB로(gzip 약 21 KB)
+  assert.ok(Buffer.byteLength(html) < 86000, "Homepage HTML including CSS exceeds its 86 KB budget");
 });
 
 test("each product's screens drift past in one row and are also described in text", () => {

@@ -6,6 +6,7 @@ import { commissionMail, contact, footer, hero, hiringMail, mailto, person, site
 export function Contact() {
   return (
     <section id="contact" className="contact" aria-labelledby="contact-title">
+      <canvas className="stage" data-stage aria-hidden="true" />
       <div className="shell">
         <Blocks as="h2" id="contact-title" label="Let's build." lines={["Let's", "build."]} tones="kwnyrkynwr" hint={hero.hint} />
         <p className="contact-lead">{contact.lead}</p>

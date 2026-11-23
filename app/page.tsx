@@ -8,8 +8,8 @@ import { Masthead } from "./_sections/masthead";
 import { Community, Meokko, Projects, Ranpick } from "./_sections/tracks";
 import { Work } from "./_sections/work";
 
-// The home page is a paper poster (legal pages keep light/dark).
-export const viewport: Viewport = { themeColor: "#f2f2ee", colorScheme: "light" };
+// The home page opens on the blue plate (legal pages keep light/dark).
+export const viewport: Viewport = { themeColor: "#4069f3", colorScheme: "light" };
 
 export default function Home() {
   return (

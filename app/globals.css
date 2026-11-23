@@ -21,17 +21,16 @@
 /* Paper and ink. Body text keeps 8:1 on paper, every field keeps 4.5:1 or more for its body text */
 :root:has(.home) {
   color-scheme: light;
-  --paper: #f2f2ee; --ink: #141414; --body: #45454a; --soft: #5f5f66; --line: rgb(20 20 20 / 0.14); --focus: #2b59ff;
+  --paper: #f4f5f7; --ink: #141414; --body: #45454a; --soft: #5f5f66; --line: rgb(20 20 20 / 0.14); --focus: #2b59ff;
   --bg: var(--paper); --muted: var(--soft);
   /* The block colours */
-  --navy: #041e3f; --gold: #f5c344; --red: #e0352a; --sun: #ffd23f;
-  /* The baseplate the blocks sit on */
-  --studs: radial-gradient(circle, rgb(20 20 20 / 0.07) 0 2px, transparent 2.5px) 0 0 / 24px 24px;
+  --navy: #041e3f; --gold: #f5c344; --red: #e0352a; --sun: #ffd23f; --blue: #2a5cf0;
 }
 /* A field per product: background, headline/stat ink, body text, the main button */
-[data-tone="ranpick"] { --field: var(--navy); --on: #f6f2e6; --on-2: #c3cde0; --mark: var(--gold); --mark-on: var(--navy); }
-[data-tone="community"] { --field: #c4291f; --on: #ffffff; --on-2: #ffeceb; --mark: #ffffff; --mark-on: #c4291f; }
-[data-tone="meokko"] { --field: var(--sun); --on: #1b1a17; --on-2: #3f3a2c; --mark: #1b1a17; --mark-on: var(--sun); }
+/* --under: the colour the page has just before it, which its own colour grows out of */
+[data-tone="ranpick"] { --field: var(--navy); --on: #f6f2e6; --on-2: #c3cde0; --mark: var(--gold); --mark-on: var(--navy); --under: var(--blue); }
+[data-tone="community"] { --field: #c4291f; --on: #ffffff; --on-2: #ffeceb; --mark: #ffffff; --mark-on: #c4291f; --under: var(--navy); }
+[data-tone="meokko"] { --field: var(--sun); --on: #1b1a17; --on-2: #3f3a2c; --mark: #1b1a17; --mark-on: var(--sun); --under: #c4291f; }
 
 * { box-sizing: border-box; }
 html { scroll-behavior: smooth; scroll-padding-top: calc(var(--masthead) + 8px); -webkit-text-size-adjust: 100%; }
@@ -85,30 +84,61 @@ main:focus { outline: none; }
 .actions, .contact-actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 30px; }
 
 /* Masthead: paper, a hairline, the favicon's tile */
-.masthead { position: sticky; top: 0; z-index: 30; background: var(--paper); border-bottom: 1px solid var(--line); }
+.masthead {
+  --bar: var(--paper); --bar-line: var(--line); --bar-ink: var(--ink); --bar-soft: var(--soft); --chip: var(--ink); --chip-ink: var(--paper);
+  position: sticky; top: 0; z-index: 30; background: var(--bar); border-bottom: 1px solid var(--bar-line); transition: background-color 0.25s, border-color 0.25s;
+}
+/* Over the blue plates (the first screen and the apps' icons) the bar is clear and white, until the
+   icons' section has left under it: its view timeline where there is one, else a class from
+   public/stage.js */
+.masthead.is-over { --bar: transparent; --bar-line: transparent; --bar-ink: #fff; --bar-soft: #fff; --chip: #fff; --chip-ink: #141414; }
+@supports (animation-timeline: view()) and (timeline-scope: --plate) {
+  :root:has(.hero) { timeline-scope: --plate; }
+  .home-screen { view-timeline: --plate block; }
+  :root:has(.hero) .masthead { animation: bar-clear linear both; animation-timeline: --plate; animation-range: exit 0% exit 100%; } /* "exited" already stops at the scroll padding under the bar */
+}
+@keyframes bar-clear {
+  0%, 99% { --bar: transparent; --bar-line: transparent; --bar-ink: #fff; --bar-soft: #fff; --chip: #fff; --chip-ink: #141414; }
+  100% { --bar: var(--paper); --bar-line: var(--line); --bar-ink: var(--ink); --bar-soft: var(--soft); --chip: var(--ink); --chip-ink: var(--paper); }
+}
 .masthead-inner { display: flex; align-items: center; gap: 28px; min-height: var(--masthead); }
-.hub { display: inline-flex; align-items: center; gap: 10px; min-height: 44px; color: var(--ink); font-size: 17px; font-weight: 800; letter-spacing: -0.035em; }
-.hub-tld { color: var(--soft); font-weight: 500; }
+.hub { display: inline-flex; align-items: center; gap: 10px; min-height: 44px; color: var(--bar-ink); font-size: 17px; font-weight: 800; letter-spacing: -0.035em; }
+.hub-tld { color: var(--bar-soft); font-weight: 500; }
 .hub-mark {
   position: relative; display: inline-grid; place-items: center; width: 28px; height: 28px; padding-bottom: 3px; border-radius: 8px;
-  background: var(--ink); color: var(--paper); font-size: 19px; font-weight: 700; line-height: 1;
+  background: var(--chip); color: var(--chip-ink); font-size: 19px; font-weight: 700; line-height: 1;
 }
 .hub-mark::after { content: ""; position: absolute; right: 4px; bottom: 5px; width: 5px; height: 2px; border-radius: 1px; background: var(--coral); }
 .hub:hover .hub-mark::after { animation: blink 1s steps(1) infinite; }
 @keyframes blink { 50% { opacity: 0; } }
 .masthead-nav { display: flex; gap: 28px; margin-left: auto; font-size: 14.5px; font-weight: 650; }
-.masthead-nav a { display: inline-flex; align-items: center; min-height: 44px; color: var(--soft); transition: color 0.2s; }
-.masthead-nav a:hover { color: var(--ink); }
-.masthead-cta { display: inline-flex; align-items: center; min-height: 38px; padding: 0 16px; border-radius: 999px; background: var(--ink); color: var(--paper); font-size: 14px; font-weight: 700; }
+.masthead-nav a { display: inline-flex; align-items: center; min-height: 44px; color: var(--bar-soft); transition: color 0.2s; }
+.masthead-nav a:hover { color: var(--bar-ink); text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 6px; }
+.masthead-cta { display: inline-flex; align-items: center; min-height: 38px; padding: 0 16px; border-radius: 999px; background: var(--chip); color: var(--chip-ink); font-size: 14px; font-weight: 700; }
 
 .home { overflow-x: clip; }
 
-/* Hero: a baseplate of studs, the line in blocks */
-.hero, .home-screen { background: var(--studs); }
-.hero { padding-block: clamp(40px, 7vw, 96px) clamp(56px, 7vw, 104px); }
-.blocks { --b: min(12.6vw, 124px); display: flex; flex-direction: column; gap: calc(var(--b) * 0.1); margin: 0; cursor: pointer; user-select: none; -webkit-user-select: none; touch-action: manipulation; }
-.blocks-line { display: flex; gap: calc(var(--b) * 0.08); }
-.blocks-gap { width: calc(var(--b) * 0.4); }
+/* Hero: a stage. The line stands as a wall of blocks on a studded plate; public/stage.js draws them
+   as real blocks (light, shadow, a plate running into the distance) exactly over the DOM blocks,
+   which stay the heading and the tap targets. Who he is and both mails sit on the plate in front. */
+/* The sky stays dark enough for the bar's white words (4.5:1) */
+.hero, .home-screen { --sky: #4069f3; --plate: var(--blue); }
+.hero {
+  position: relative; isolation: isolate; overflow: hidden; display: grid; align-items: center;
+  min-height: 100svh; margin-top: calc(var(--masthead) * -1); padding-block: calc(var(--masthead) + clamp(32px, 7svh, 90px)) clamp(32px, 6svh, 64px);
+  background: linear-gradient(var(--sky), var(--plate) 38%); color: #fff;
+}
+.stage { position: absolute; z-index: -1; inset: 0; width: 100%; height: 100%; background-color: var(--sky); color: var(--plate); opacity: 0; transition: opacity 0.35s; }
+.is-staged > .stage { opacity: 1; }
+/* The blue plates run into the flat blue below them */
+.hero .stage, .home-screen .stage { mask-image: linear-gradient(#000 calc(100% - 180px), transparent); }
+.is-staged [data-block] { opacity: 0; animation: none; rotate: none; box-shadow: none; }
+.wall { width: fit-content; margin-inline: auto; }
+.blocks { --b: min(12.6vw, 124px); --c: calc(var(--b) * 0.05); display: flex; flex-direction: column; gap: var(--c); margin: 0; cursor: pointer; user-select: none; -webkit-user-select: none; touch-action: manipulation; }
+.hero .blocks { --b: min(13.2vw, 19svh, 176px); }
+.blocks-line { display: flex; gap: var(--c); }
+/* Half a block, so the upper row sits across the joints of the lower one */
+.blocks-gap { width: calc(var(--b) * 0.5 - var(--c)); }
 .block {
   display: inline-grid; place-items: center; width: var(--b); height: var(--b); border-radius: calc(var(--b) * 0.17);
   background: var(--k); color: var(--t); font-size: calc(var(--b) * 0.74); font-weight: 800; line-height: 1; letter-spacing: 0;
@@ -132,16 +162,23 @@ main:focus { outline: none; }
   72% { translate: 0 calc(var(--b) * -0.14); }
   100% { translate: 0 0; }
 }
+/* With scripts on, the stage owns the entrance: the CSS drop waits, and plays only if no stage came */
+@media (scripting: enabled) and (prefers-reduced-motion: no-preference) {
+  .hero:not(.no-stage) .block { animation-delay: calc(var(--i) * 55ms + 1.8s); }
+  .hero.no-stage .block { animation-delay: calc(var(--i) * 55ms); }
+}
 .blocks-hint { min-height: 44px; margin-top: 8px; padding: 0; border: 0; background: none; color: var(--soft); font-size: 14px; font-weight: 600; }
 .blocks-hint:hover { color: var(--ink); }
-.hero-copy { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 0.9fr); gap: 0 clamp(40px, 6vw, 96px); align-items: end; margin-top: clamp(36px, 5vw, 64px); }
-.hero-name { grid-column: 1; color: var(--ink); font-size: clamp(22px, 2.2vw, 30px); font-weight: 750; letter-spacing: -0.04em; line-height: 1.35; }
-.hero-lead { grid-column: 1; max-width: 30em; margin-top: 12px; font-size: 18px; }
-.hero .actions { grid-column: 1; }
-.hero-facts { grid-column: 2; grid-row: 1 / span 3; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; align-self: end; }
-.hero-facts div { display: flex; flex-direction: column-reverse; padding-top: 14px; border-top: 3px solid var(--ink); }
-.hero-facts dt { color: var(--soft); font-size: 14px; font-weight: 600; line-height: 1.4; }
-.hero-facts dd { color: var(--ink); font-size: clamp(26px, 2.6vw, 36px); font-weight: 800; letter-spacing: -0.05em; line-height: 1.2; }
+.hero-copy { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 24px clamp(40px, 6vw, 96px); margin-top: clamp(48px, 9svh, 110px); }
+.hero-name { color: #fff; font-size: clamp(24px, 2.5vw, 34px); font-weight: 800; letter-spacing: -0.045em; line-height: 1.3; }
+.hero-lead { max-width: 30em; margin-top: 10px; color: #fff; font-size: 18px; font-weight: 500; }
+.hero .actions { margin-top: 0; }
+.hero .btn--primary { background: var(--sun); color: #141414; box-shadow: 0 5px 0 rgb(0 0 0 / 0.28); }
+.hero .btn--primary:hover { background: #ffdc66; }
+.hero .btn--line { border-color: #fff; color: #fff; }
+.hero .blocks-hint { display: block; margin: 14px auto 0; color: rgb(255 255 255 / 0.85); }
+.hero .blocks-hint:hover { color: #fff; }
+.hero :focus-visible { outline-color: #fff; }
 
 /* Section openings on paper */
 .section-title { color: var(--ink); font-size: clamp(38px, 5.2vw, 72px); font-weight: 800; letter-spacing: -0.06em; line-height: 1.05; }
@@ -150,19 +187,17 @@ main:focus { outline: none; }
 
 /* The home screen: the same rounded blocks, now the apps' real icons, on the same board.
    Hovering the row makes the icons jiggle like a home screen being edited. */
-.home-screen { padding-block: clamp(40px, 5vw, 72px) clamp(64px, 7vw, 110px); text-align: center; }
-.home-screen .section-lead { margin-inline: auto; text-wrap: balance; }
-.app-icons { display: flex; justify-content: center; gap: clamp(22px, 6vw, 80px); margin-top: clamp(40px, 5vw, 64px); }
-.app-icon { display: grid; justify-items: center; gap: 14px; color: var(--ink); font-size: 15px; font-weight: 750; letter-spacing: -0.02em; }
+.home-screen { --sky: var(--blue); position: relative; isolation: isolate; overflow: hidden; padding-block: clamp(72px, 9vw, 130px) clamp(90px, 11vw, 160px); background: var(--plate); text-align: center; }
+.home-screen .section-title { color: #fff; }
+.app-icons { display: flex; justify-content: center; gap: clamp(22px, 7vw, 110px); margin-top: clamp(56px, 8vw, 110px); }
+.app-icon { display: grid; justify-items: center; gap: clamp(22px, 3vw, 40px); color: #fff; font-size: clamp(16px, 1.6vw, 21px); font-weight: 800; letter-spacing: -0.03em; }
 .app-icon img {
-  width: clamp(84px, 12vw, 136px); height: auto; border-radius: 23%;
-  box-shadow: 0 clamp(5px, 0.6vw, 8px) 0 rgb(20 20 20 / 0.85), 0 26px 40px -22px rgb(0 0 0 / 0.55); transition: translate 0.2s;
+  width: clamp(88px, 15vw, 190px); height: auto; border-radius: 23%; background: var(--side, #17181c);
+  box-shadow: 0 clamp(5px, 0.6vw, 8px) 0 rgb(0 0 0 / 0.45); transition: translate 0.2s;
 }
+.app-icons li:first-child img { --side: var(--navy); }
 .app-icon:hover img { translate: 0 -5px; }
-@media (hover: hover) and (prefers-reduced-motion: no-preference) {
-  .app-icons:hover li { animation: jiggle 0.26s ease-in-out infinite alternate; animation-delay: calc(var(--i) * -0.09s); }
-}
-@keyframes jiggle { from { rotate: -2.4deg; } to { rotate: 2.4deg; } }
+.home-screen :focus-visible { outline-color: #fff; }
 
 /* An app opens. Still: a band in the product colour with its icon and name. With scroll timelines:
    the stage is pinned while the section scrolls 70svh; the colour grows out of the icon's square
@@ -176,7 +211,7 @@ main:focus { outline: none; }
 @supports (animation-timeline: view()) {
   @media (prefers-reduced-motion: no-preference) {
     .launch { height: 170svh; view-timeline: --open block; }
-    .launch-stage { position: sticky; top: 0; height: 100svh; padding: 0; overflow: hidden; background: var(--paper) var(--studs); }
+    .launch-stage { position: sticky; top: 0; height: 100svh; padding: 0; overflow: hidden; background: var(--under); }
     .launch-fill {
       display: block; position: absolute; inset: 0; background: var(--field);
       clip-path: inset(calc(50% - 48px) calc(50% - 48px) round 22px);
@@ -347,13 +382,14 @@ main:focus { outline: none; }
 
 /* What a client can hand over: no boxes, a big letter block for each, like the first screen */
 .work { padding-top: clamp(110px, 12vw, 180px); }
-.services { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 40px clamp(24px, 3vw, 44px); margin-top: clamp(44px, 5vw, 72px); }
-.services li { display: flex; flex-direction: column; align-items: flex-start; gap: 10px; }
-.services h3 { margin-top: 14px; font-size: clamp(21px, 1.9vw, 26px); font-weight: 800; letter-spacing: -0.045em; }
-.services p { flex: 1; font-size: 16px; }
-.services .text-link { min-height: 36px; }
+/* One wide row for each: its block, its name large, what it covers, where on this page it shows */
+.services { margin-top: clamp(44px, 5vw, 72px); border-top: 3px solid var(--ink); }
+.services li { display: grid; grid-template-columns: auto minmax(0, 1fr) minmax(0, 1.25fr) auto; align-items: center; gap: 10px clamp(20px, 3.4vw, 56px); padding: clamp(22px, 2.6vw, 38px) 0; border-bottom: 1px solid var(--line); }
+.services h3 { font-size: clamp(26px, 3.3vw, 48px); font-weight: 800; letter-spacing: -0.055em; line-height: 1.12; }
+.services p { font-size: 16.5px; }
+.services .text-link { min-height: 44px; white-space: nowrap; }
 .glyph {
-  display: inline-grid; flex: none; place-items: center; width: clamp(76px, 8vw, 104px); aspect-ratio: 1; border-radius: 22%;
+  display: inline-grid; flex: none; place-items: center; width: clamp(64px, 7vw, 96px); aspect-ratio: 1; border-radius: 22%;
   background: var(--g, var(--ink)); color: var(--gt, var(--paper)); font-size: clamp(32px, 3.4vw, 46px); font-weight: 800; letter-spacing: -0.05em; line-height: 1;
   box-shadow: inset 0 -6px 0 rgb(0 0 0 / 0.2), 0 6px 0 rgb(20 20 20 / 0.85); rotate: var(--tilt, -3deg);
 }
@@ -389,15 +425,16 @@ main:focus { outline: none; }
 .chart-axis { display: grid; grid-template-columns: repeat(var(--years), minmax(0, 1fr)); margin-top: 10px; color: var(--soft); font-size: 13px; font-weight: 600; font-variant-numeric: tabular-nums; }
 
 /* Contact: a coral field answering the first screen in blocks, then the address */
-.contact { padding-block: clamp(110px, 12vw, 180px); background: var(--coral); color: #2b1512; --dot: var(--ink); }
-.contact .blocks { --b: min(15vw, 132px); }
+.contact { --sky: #ff9086; --plate: var(--coral); position: relative; isolation: isolate; overflow: hidden; padding-block: clamp(110px, 12vw, 180px); background: var(--coral); color: #2b1512; --dot: var(--ink); }
+.contact .blocks { --b: min(15vw, 150px); }
 .contact .blocks-hint { color: #141414; }
 /* The full stop that rolls down from the first screen (public/toys.js): a coral ball whose seam
    turns as it rolls, its glint fixed, darkening to ink as it nears the contact's dot (ink on coral);
    the dots it leaves and reaches hide while it is away */
 .roller { position: fixed; z-index: 25; top: 0; left: 0; border-radius: 50%; pointer-events: none; will-change: transform; }
-.roller i { position: absolute; inset: 0; border-radius: 50%; background: linear-gradient(transparent 43%, rgb(0 0 0 / 0.16) 43% 57%, transparent 57%), var(--ball, var(--coral)); }
-.roller::after { content: ""; position: absolute; inset: 0; border-radius: 50%; background: radial-gradient(circle at 34% 30%, rgb(255 255 255 / 0.5) 0 15%, transparent 16%); }
+.roller { filter: drop-shadow(0 6px 6px rgb(0 0 0 / 0.25)); }
+.roller i { position: absolute; inset: 0; border-radius: 50%; background: linear-gradient(transparent 44%, rgb(0 0 0 / 0.1) 44% 56%, transparent 56%), var(--ball, var(--coral)); }
+.roller::after { content: ""; position: absolute; inset: 0; border-radius: 50%; background: radial-gradient(circle at 34% 28%, rgb(255 255 255 / 0.75) 0 5%, rgb(255 255 255 / 0.16) 16%, transparent 42%), radial-gradient(circle at 60% 70%, transparent 40%, rgb(0 0 0 / 0.3) 78%); }
 .block--dot.is-away { visibility: hidden; } /* not opacity: the drop animation holds that */
 .contact-lead { max-width: 30em; margin-top: clamp(32px, 4vw, 52px); color: #141414; font-size: clamp(19px, 1.8vw, 23px); font-weight: 650; letter-spacing: -0.03em; }
 .contact-mail {
@@ -456,11 +493,10 @@ main:focus { outline: none; }
   .masthead-nav { display: none; }
   .masthead-cta { margin-left: auto; }
   .more, .about { grid-template-columns: minmax(0, 1fr); }
-  .services { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .services li { grid-template-columns: auto minmax(0, 1fr); }
+  .services p, .services .text-link { grid-column: 2; }
 }
 @media (max-width: 900px) {
-  .hero-copy { grid-template-columns: minmax(0, 1fr); }
-  .hero-facts { grid-column: 1; grid-row: auto; margin-top: 36px; }
   /* One column: name and headline, the toy, then what it is */
   .field-top { grid-template-columns: minmax(0, 1fr); grid-template-rows: none; }
   .field-copy, .field-toy, .field-foot { grid-column: 1; grid-row: auto; }
@@ -477,7 +513,6 @@ main:focus { outline: none; }
   .masthead-inner { gap: 14px; }
   .hero-name { font-size: 21px; }
   .hero-lead, .lead, .section-lead, .about-copy > p, .contact-lead { font-size: 16.5px; }
-  .hero-facts dd { font-size: 24px; }
   .hero .actions { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .field .actions { display: grid; grid-template-columns: minmax(0, 1fr); }
   .actions .btn { padding-inline: 12px; font-size: 15px; }
@@ -490,8 +525,7 @@ main:focus { outline: none; }
   .posts li { font-size: 14.5px; padding: 0 18px; }
   .ask-line { font-size: 40px; }
   .contact-actions .btn { flex: 1 1 100%; }
-  .services { gap: 36px 18px; }
-  .services p { font-size: 15px; }
+  .services p { font-size: 15.5px; }
   .chart li { grid-template-columns: minmax(0, 1fr); }
   /* The address stays on one line down to 360px */
   .contact-mail { font-size: min(24px, 5.8vw); }

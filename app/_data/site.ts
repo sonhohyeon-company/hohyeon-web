@@ -36,12 +36,7 @@ export const hero = {
   /** Under the letter blocks once the toys script runs */
   hint: "블록을 눌러 보세요",
   title: `${person.name}, 웹과 앱을 끝까지 만드는 개발자`,
-  lead: "웹, 안드로이드, iOS 서비스를 기획부터 운영까지 혼자 만들어요. 아래 세 서비스 모두 제가 만들어서 지금도 직접 돌리고 있어요.",
-  facts: [
-    ["처음 만든 해", `${person.since}년`],
-    ["운영 중인 서비스", "3개"],
-    ["기획부터 운영까지", "1인"],
-  ],
+  lead: `${person.since}년부터 웹, 안드로이드, iOS 서비스를 기획부터 운영까지 혼자 만들어요. 아래 세 서비스 모두 제가 만들어서 지금도 직접 돌리고 있어요.`,
 } as const;
 
 export const projects = {
