@@ -168,8 +168,9 @@ test("the blocks stand on stages: real blocks drawn over DOM blocks that stay th
   const source = await (await fetch(`${base}/stage.js`)).text();
   new Function(source); // parses
   assert.ok(!/import\s|require\(|https?:\/\//.test(source), "Hand-written, nothing fetched");
-  // Served without whole-line comments; about 8 KB gzip. Loaded after the page, drawn only while something moves
-  assert.ok(Buffer.byteLength(source) < 26000, "Stage script budget");
+  // Served without whole-line comments; about 9 KB gzip. Loaded after the page, drawn only while something moves.
+  // 26 KB → 28 KB the same day: setting up off the main thread, one stage at a time, and giving way when the context is lost
+  assert.ok(Buffer.byteLength(source) < 28000, "Stage script budget");
   const css = await readFile(new URL("../app/globals.css", import.meta.url), "utf8");
   assert.match(css, /\.is-staged \[data-block\] \{ opacity: 0;/, "The DOM blocks hide only once a stage draws them");
 });

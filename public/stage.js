@@ -186,6 +186,7 @@ void main() {
   const linked = (gl, programs) => new Promise((resolve, reject) => {
     const parallel = gl.getExtension("KHR_parallel_shader_compile");
     const check = () => {
+      if (gl.isContextLost()) return reject(new Error("no stage")); // or it would wait for ever
       if (parallel && !programs.every((item) => gl.getProgramParameter(item.p, parallel.COMPLETION_STATUS_KHR))) return setTimeout(check, 40);
       for (const item of programs) {
         if (!gl.getProgramParameter(item.p, gl.LINK_STATUS)) return reject(new Error("no stage"));
@@ -207,6 +208,15 @@ void main() {
     const els = [...host.querySelectorAll("[data-block]")];
     const gl = canvas.getContext("webgl2", { antialias: true, alpha: false });
     if (!gl || els.length > MAX) throw new Error("no stage");
+    // The context can be taken away at any time (GPU reset, too many contexts), also while this
+    // is still setting up: the DOM blocks come back and nothing more is drawn
+    let dead = false;
+    const alive = () => { if (dead) throw new Error("no stage"); };
+    canvas.addEventListener("webglcontextlost", () => {
+      dead = true;
+      host.classList.remove("is-staged"); host.classList.add("no-stage");
+      if (word) delete word.dataset.stage;
+    });
     const blockP = program(gl, BLOCK_V, BLOCK_F), floorP = program(gl, FLOOR_V, FLOOR_F);
     await linked(gl, [blockP, floorP]);
     const shape = mesh(6);
@@ -243,7 +253,7 @@ void main() {
       } else return [0, 0, 0, 0];
       return [x / atlas.width, y / atlas.height, cell / atlas.width, cell / atlas.height];
     });
-    await breathe();
+    await breathe(); alive();
     gl.bindTexture(gl.TEXTURE_2D, gl.createTexture());
     gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, true);
     gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, atlas);
@@ -251,7 +261,7 @@ void main() {
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR);
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
-    await breathe();
+    await breathe(); alive();
 
     const blocks = els.map((el, i) => {
       const css = getComputedStyle(el), ball = el.classList.contains("block--dot");
@@ -266,7 +276,7 @@ void main() {
     });
     const sky = rgb(getComputedStyle(canvas).backgroundColor), floorColor = rgb(getComputedStyle(canvas).color);
 
-    let W = 0, H = 0, floorY = 0, unit = 100, eye = [0, 0, 1400], aim = [0, 0], look = [0, 0], visible = false, running = false, entered = false, hover = -1, dead = false;
+    let W = 0, H = 0, floorY = 0, unit = 100, eye = [0, 0, 1400], aim = [0, 0], look = [0, 0], visible = false, running = false, entered = false, hover = -1;
 
     // Where the DOM put each block (layout offsets, so CSS transforms don't count)
     const measure = () => {
@@ -416,10 +426,13 @@ void main() {
       if (entered) return;
       entered = true;
       const now = performance.now();
+      // The first screen's CSS blocks start to drop by themselves after 1.8 s (globals.css). A
+      // stage that is ready later than that takes over standing, not with a second entrance.
+      const late = host.classList.contains("hero") && now > 1800;
       const order = blocks.map((b, i) => i).sort((a, b) => blocks[b].home[1] - blocks[a].home[1] || blocks[a].home[0] - blocks[b].home[0]);
       order.forEach((i, n) => {
         const b = blocks[i];
-        if (quiet.matches) { b.mode = "rest"; b.p = [...b.home]; b.q = [...b.rest]; } else { b.mode = "wait"; b.t = now + 120 + n * 75; }
+        if (quiet.matches || late) { b.mode = "rest"; b.p = [...b.home]; b.q = [...b.rest]; } else { b.mode = "wait"; b.t = now + 120 + n * 75; }
       });
       wake();
     };
@@ -453,17 +466,11 @@ void main() {
     });
     host.addEventListener("pointerleave", () => { aim = [0, 0]; hover = -1; wake(); });
     addEventListener("scroll", () => { if (visible && !quiet.matches) wake(); }, { passive: true });
-    // The context can be taken away (GPU reset, too many contexts): the DOM blocks come back
-    canvas.addEventListener("webglcontextlost", () => {
-      dead = true;
-      host.classList.remove("is-staged"); host.classList.add("no-stage");
-      if (word) delete word.dataset.stage;
-    });
     // The driver builds each program's pipeline at its first draw: one draw each, a task apart,
     // on the still-hidden canvas, before anything can ask for a real frame
     measure();
-    paint("floor"); await breathe();
-    paint("blocks"); await breathe();
+    paint("floor"); await breathe(); alive();
+    paint("blocks"); await breathe(); alive();
     new IntersectionObserver(([entry]) => { visible = entry.isIntersecting; if (visible) wake(); }).observe(canvas);
     // One frame is drawn a little before it scrolls in, so the stage is there when it arrives
     new IntersectionObserver(([entry], near) => {
@@ -506,10 +513,19 @@ void main() {
       await start(canvas);
     } catch { canvas.parentElement.classList.add("no-stage"); }
   };
-  // A stage is set up only when the page is near it: the first one at once, the rest as they
-  // come up, so opening the page pays for one
+  // Opening the page sets up only the stage on screen. The others wait for the first scroll, and
+  // then each for the page to come near it.
   const soon = new IntersectionObserver((entries) => {
     for (const entry of entries) if (entry.isIntersecting) { soon.unobserve(entry.target); boot(entry.target); }
   }, { rootMargin: "60% 0px" });
-  for (const canvas of document.querySelectorAll("canvas[data-stage]")) soon.observe(canvas);
+  let scrolled = false;
+  const waiting = [];
+  const first = new IntersectionObserver((entries) => {
+    for (const entry of entries) {
+      first.unobserve(entry.target);
+      if (entry.isIntersecting) boot(entry.target); else if (scrolled) soon.observe(entry.target); else waiting.push(entry.target);
+    }
+  });
+  addEventListener("scroll", () => { scrolled = true; for (const canvas of waiting.splice(0)) soon.observe(canvas); }, { once: true, passive: true });
+  for (const canvas of document.querySelectorAll("canvas[data-stage]")) first.observe(canvas);
 })();
