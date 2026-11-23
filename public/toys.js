@@ -37,7 +37,7 @@ if (typeof document !== "undefined") {
   const random = () => crypto.getRandomValues(new Uint32Array(1))[0] / 2 ** 32;
   const BALL = { yellow: "#fbc400", blue: "#69c8f2", red: "#ff7272", grey: "#aaaaaa", green: "#b0d840" };
 
-  // ---------- Letter blocks (each heading): a tap knocks them down, they stack again ----------
+  // ---------- Letter blocks: a tap knocks them down, they stack again ----------
   for (const word of document.querySelectorAll('[data-toy="blocks"]')) {
     const blocks = [...word.querySelectorAll(".block")];
     const hint = word.nextElementSibling && word.nextElementSibling.matches("[data-blocks-hint]") ? word.nextElementSibling : null;
@@ -108,7 +108,7 @@ if (typeof document !== "undefined") {
     const TAU = Math.PI * 2;
     let W = 0, H = 0, R = 0, r = 0, cx = 0, cy = 0, half = 0, path = [], railFrom = 0, slot = () => 0;
     let balls = [], movers = [], rail = [], running = false, seen = false, visible = false;
-    let clock = 0, draw = null, bubbles = [], power = 0, seek = null, seekFrom = 0, calmAt = 0, stopBy = Infinity, rested = false;
+    let clock = 0, draw = null, bubbles = [], power = 0, seek = null, seekFrom = 0, calmAt = 0, stopBy = Infinity, rested = false, fell = 0;
 
     const fit = () => {
       const before = R;
@@ -118,7 +118,7 @@ if (typeof document !== "undefined") {
       context.setTransform(dpr, 0, 0, dpr, 0, 0);
       R = W * 0.36; r = R * 0.105; cx = W * 0.43; cy = W * 0.47; half = r + W * 0.008;
       const top = W * 0.05, right = W * 0.92, railY = cy + R + W * 0.12, end = W * 0.06, bend = W * 0.05;
-      // Up from the drum, over, down, then left along the rail
+      // Up, over, down, then left along the rail
       path = [];
       const line = (x1, y1, x2, y2) => { const n = Math.ceil(Math.hypot(x2 - x1, y2 - y1) / 1.5); for (let k = 0; k <= n; k++) path.push([x1 + (x2 - x1) * k / n, y1 + (y2 - y1) * k / n]); };
       const arc = (ax, ay, a1, a2) => { const n = Math.ceil(bend * Math.abs(a2 - a1) / 1.5); for (let k = 0; k <= n; k++) { const a = a1 + (a2 - a1) * k / n; path.push([ax + bend * Math.cos(a), ay + bend * Math.sin(a)]); } };
@@ -291,13 +291,14 @@ if (typeof document !== "undefined") {
         physics(dt / 2); physics(dt / 2);
         rested = false;
         for (const bubble of bubbles) { bubble.y -= bubble.v * R * 1.6 * power * dt; if (bubble.y < -R) { bubble.y = R; bubble.x = (Math.random() - 0.5) * R; } }
-        if (!draw && now > calmAt) power = 0; // the air stops (real time); the balls fall and settle
+        if (!draw && now > calmAt) power = 0; // air stops (real time)
+        fell = power || draw ? 0 : fell + dt; // simulated fall time: slow devices finish the fall
         advance();
         paint();
-        // Runs on screen while something moves; self-started motion ends by stopBy (real time)
+        // Run while something moves; self-started motion ends by stopBy
         const timeUp = !draw && now > stopBy;
         if (timeUp) { stopBy = Infinity; settle(); }
-        if (visible && !timeUp && (draw || now < calmAt + 1800)) requestAnimationFrame(tick);
+        if (visible && !timeUp && (draw || power || fell < 1.8)) requestAnimationFrame(tick);
         else running = false;
       };
       requestAnimationFrame(tick);
@@ -313,6 +314,7 @@ if (typeof document !== "undefined") {
       if (!draw) power = 0.6;
       calmAt = performance.now() + seconds * 1000;
       stopBy = by ? performance.now() + by * 1000 : Infinity;
+      fell = 0;
       resume();
     };
     // A packed heap at the bottom, at once (no simulation to wait for)
@@ -327,7 +329,7 @@ if (typeof document !== "undefined") {
       rested = true;
       paint();
     };
-    // No motion: the six go straight to the rail, in order
+    // No motion: the six go straight to the rail
     const skip = () => {
       const numbers = draw ? draw.order.slice() : [];
       balls = balls.filter((b) => !numbers.includes(b.n));
@@ -344,7 +346,7 @@ if (typeof document !== "undefined") {
       draw = { order: drawNumbers(random).sort(() => random() - 0.5), next: 0, seekAt: clock + 1 };
       if (still()) { skip(); settle(); return; }
       power = 1; // blow harder for the draw
-      calmAt = performance.now(); stopBy = Infinity;
+      calmAt = performance.now(); stopBy = Infinity; rested = false;
       resume();
     });
     const start = () => {
@@ -352,7 +354,7 @@ if (typeof document !== "undefined") {
       fit(); fill(Array.from({ length: 45 }, (_, i) => i + 1));
       button.hidden = false;
     };
-    // Animate only on screen; coming back blows again
+    // Only on screen; coming back blows again
     new IntersectionObserver(([entry]) => {
       visible = entry.isIntersecting;
       if (visible && seen) { wake(2.6, 4.8); if (!running) paint(); }
@@ -365,7 +367,7 @@ if (typeof document !== "undefined") {
       if (still()) settle();
       else { balls.forEach((b) => { b.vy = -W * (0.5 + random()); b.vx = (random() - 0.5) * W; }); wake(2.6, 4.8); }
     }, { rootMargin: "200px" }).observe(lotto);
-    // Reduced motion on (even off screen): finish, rest the heap once. Off, in view: blow again
+    // Reduced motion on (even off screen): finish and rest; off, in view: blow again
     const motion = matchMedia("(prefers-reduced-motion: reduce)");
     const changed = () => {
       if (!seen) return;
@@ -376,7 +378,7 @@ if (typeof document !== "undefined") {
     addEventListener("resize", () => { if (seen && canvas.clientWidth !== W) { fit(); paint(); } });
   }
 
-  // ---------- 올인원 커뮤니티: scattered titles gather into one app ----------
+  // ---------- 올인원 커뮤니티: titles gather into one app ----------
   const merge = document.querySelector('[data-toy="merge"]');
   if (merge) {
     const button = merge.querySelector("[data-gather]");

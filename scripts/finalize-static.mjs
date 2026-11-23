@@ -142,6 +142,14 @@ for (const filename of files) {
 }
 files = retained;
 
+// Ship the native scripts without their whole-line comments (the source in public/ keeps them; a
+// line starting with // is never inside a string in these files).
+for (const name of ["gallery.js", "toys.js"]) {
+  const file = path.join(output, name);
+  const code = await readFile(file, "utf8");
+  await writeFile(file, code.split("\n").filter((line) => !/^\s*\/\//.test(line)).join("\n"));
+}
+
 // Compress at build time. Nginx serves the existing gzip bytes without spending
 // CPU compressing each request. Images and WOFF2 are already compressed.
 for (const filename of files) {

@@ -111,7 +111,7 @@ test("the toys script draws fair numbers in lottery colours and routes questions
   const served = await fetch(`${base}/toys.js`);
   assert.equal(served.status, 200);
   const source = await served.text();
-  // Served as written (comments included). 14 KB → 16 KB (2026-11-21, the drum's lifecycle fixes) → 22 KB
+  // Served without whole-line comments (scripts/finalize-static.mjs). 14 KB → 16 KB (2026-11-21) → 22 KB
   // (2026-11-22, the drum became a whole machine: suction tube, rail, sorting); about 7 KB gzip
   assert.ok(Buffer.byteLength(source) < 22000, "Toys script budget");
   const run = (expression, extra = {}) => runInNewContext(`${source}\n${expression}`, extra);
