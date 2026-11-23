@@ -112,8 +112,9 @@ test("the toys script draws fair numbers in lottery colours and routes questions
   assert.equal(served.status, 200);
   const source = await served.text();
   // Served without whole-line comments (scripts/finalize-static.mjs). 14 KB → 16 KB (2026-11-21) → 22 KB
-  // (2026-11-22, the drum became a whole machine: suction tube, rail, sorting); about 7 KB gzip
-  assert.ok(Buffer.byteLength(source) < 22000, "Toys script budget");
+  // (2026-11-22, the drum became a whole machine: suction tube, rail, sorting) → 24 KB (2026-11-23, the
+  // rolling full stop); about 7.5 KB gzip
+  assert.ok(Buffer.byteLength(source) < 24000, "Toys script budget");
   const run = (expression, extra = {}) => runInNewContext(`${source}\n${expression}`, extra);
   // Six different numbers from 1 to 45, sorted, whatever the random source returns
   for (const random of [() => 0, () => 0.999999, Math.random]) {
@@ -185,7 +186,10 @@ test("how he works runs on four tapes, then the toolbox", () => {
   assert.ok(how.some(hasClass("specs")), "The toolbox");
   // Moving words can be stopped without a script: a native checkbox the tapes listen to
   const pause = how.find((node) => node.tagName === "input" && attr(node, "type") === "checkbox");
-  assert.ok(pause && how.some((node) => node.tagName === "label" && attr(node, "for") === attr(pause, "id")), "A labelled pause switch");
+  const label = how.find((node) => node.tagName === "label" && attr(node, "for") === attr(pause, "id"));
+  assert.ok(pause && label, "A labelled pause switch");
+  // 2026-11-23: quieter — an icon, its words kept for screen readers
+  assert.ok(within(label).some(hasClass("sr-only")) && textOf(label).includes("흐름 멈추기"));
   assert.ok(!nodes.some(hasClass("widgets")) && !nodes.some(hasClass("compose")) && !nodes.some(hasClass("notices")), "No mock UI cards left");
 });
 
@@ -222,6 +226,25 @@ test("clients see what they can commission, each with proof on this page", () =>
   }
   const nav = nodes.find((node) => attr(node, "class") === "masthead-nav");
   assert.deepEqual(within(nav).filter((node) => node.tagName === "a").map((node) => attr(node, "href")), ["#projects", "#how", "#work", "#about"]);
+});
+
+test("the full stop rolls from I build things. down into Let's build.", async () => {
+  const source = await (await fetch(`${base}/toys.js`)).text();
+  // Page positions: the first screen's dot, the contact's dot, and the side lane it rides in between
+  const start = [960, 400], end = [840, 9000], lane = 1390, line = 500;
+  const at = (scroll) => JSON.parse(JSON.stringify(runInNewContext(`${source}\nrollPath(scroll, line, start, end, lane)`, { scroll, line, start, end, lane })));
+  assert.deepEqual(at(0), { x: 960, y: 400, home: "start" }, "At the top it is the first screen's full stop");
+  assert.deepEqual(at(20000), { x: 840, y: 9000, home: "end" }, "Scrolled past, it rests in Let's build.");
+  assert.deepEqual(at(8500), { x: 840, y: 9000, home: "end" }, "It lands as the contact's dot reaches its line, then stays");
+  const middle = at(4000);
+  assert.equal(middle.home, "");
+  assert.ok(Math.abs(middle.x - lane) < 12 && Math.abs(middle.y - (4000 + line)) < 1, "In between it rides the side lane at its line");
+  let previous = -Infinity;
+  for (let scroll = 0; scroll <= 9000; scroll += 50) {
+    const { y } = at(scroll);
+    assert.ok(y >= previous - 1e-9 && y >= 400 && y <= 9000, "Only ever rolls downward, between the two dots");
+    previous = y;
+  }
 });
 
 test("the page carries no 3D engine", async () => {

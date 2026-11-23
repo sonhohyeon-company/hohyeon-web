@@ -11,7 +11,7 @@ export function How() {
       <input type="checkbox" id="tapes-pause" className="tapes-pause" />
       <div className="how-head shell">
         <h2 id="how-title" className="section-title">이렇게 만들어요</h2>
-        <label htmlFor="tapes-pause">흐름 멈추기</label>
+        <label htmlFor="tapes-pause" title="흐름 멈추기"><span className="sr-only">흐름 멈추기</span></label>
       </div>
       <ul className="tapes">
         {principles.map((item, i) => {

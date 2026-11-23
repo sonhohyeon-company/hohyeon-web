@@ -333,12 +333,14 @@ main:focus { outline: none; }
 .tapes li:nth-child(4) { --tape: var(--navy); --tape-ink: var(--gold); --tilt: 1.8deg; --speed: 48s; --way: reverse; }
 .tape-note p { max-width: 34em; margin-top: 20px; font-size: 17px; }
 .how > .shell:last-child { margin-top: clamp(56px, 6vw, 88px); }
-.how-head { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 12px 24px; }
+.how-head { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 16px; }
 /* The pause switch: a real checkbox drawn as a small pill; checked, every tape stops */
 .tapes-pause { position: absolute; opacity: 0; width: 1px; height: 1px; }
-.how-head label { display: inline-flex; align-items: center; gap: 8px; min-height: 40px; padding: 0 16px; border: 2px solid var(--ink); border-radius: 999px; color: var(--ink); font-size: 14px; font-weight: 700; cursor: pointer; }
-.how-head label::before { content: ""; width: 10px; height: 12px; border-inline: 3px solid currentColor; }
-.tapes-pause:checked ~ .how-head label::before { width: 0; height: 0; border: solid transparent; border-width: 6px 0 6px 10px; border-left-color: currentColor; }
+/* Quiet: a small pause glyph beside the title, its words for screen readers only */
+.how-head label { display: inline-grid; place-items: center; width: 44px; height: 44px; border-radius: 50%; color: var(--soft); cursor: pointer; transition: color 0.2s, background-color 0.2s; }
+.how-head label:hover { color: var(--ink); background: rgb(20 20 20 / 0.06); }
+.how-head label::before { content: ""; box-sizing: border-box; width: 15px; height: 19px; border-inline: 5px solid currentColor; }
+.tapes-pause:checked ~ .how-head label::before { width: 0; height: 0; border: solid transparent; border-width: 9.5px 0 9.5px 16px; border-left-color: currentColor; }
 .tapes-pause:focus-visible ~ .how-head label { outline: 3px solid var(--focus); outline-offset: 3px; }
 .tapes-pause:checked ~ .tapes .tape-run span { animation-play-state: paused; }
 @media (hover: hover) { .tape-run:hover span { animation-play-state: paused; } }
@@ -390,6 +392,13 @@ main:focus { outline: none; }
 .contact { padding-block: clamp(110px, 12vw, 180px); background: var(--coral); color: #2b1512; --dot: var(--ink); }
 .contact .blocks { --b: min(15vw, 132px); }
 .contact .blocks-hint { color: #141414; }
+/* The full stop that rolls down from the first screen (public/toys.js): a coral ball whose seam
+   turns as it rolls, its glint fixed, darkening to ink as it nears the contact's dot (ink on coral);
+   the dots it leaves and reaches hide while it is away */
+.roller { position: fixed; z-index: 25; top: 0; left: 0; border-radius: 50%; pointer-events: none; will-change: transform; }
+.roller i { position: absolute; inset: 0; border-radius: 50%; background: linear-gradient(transparent 43%, rgb(0 0 0 / 0.16) 43% 57%, transparent 57%), var(--ball, var(--coral)); }
+.roller::after { content: ""; position: absolute; inset: 0; border-radius: 50%; background: radial-gradient(circle at 34% 30%, rgb(255 255 255 / 0.5) 0 15%, transparent 16%); }
+.block--dot.is-away { opacity: 0; }
 .contact-lead { max-width: 30em; margin-top: clamp(32px, 4vw, 52px); color: #141414; font-size: clamp(19px, 1.8vw, 23px); font-weight: 650; letter-spacing: -0.03em; }
 .contact-mail {
   color: #141414; font-size: clamp(24px, 3.6vw, 52px); font-weight: 800; letter-spacing: -0.045em; line-height: 1.25; overflow-wrap: anywhere;
@@ -408,7 +417,7 @@ main:focus { outline: none; }
 /* "Let's build." drops in as the section scrolls into view (where scroll timelines exist) */
 @supports (animation-timeline: view()) {
   @media (prefers-reduced-motion: no-preference) {
-    .contact .block { animation: drop linear both; animation-timeline: view(); animation-range: entry 10% cover 35%; animation-delay: 0s; }
+    .contact .block:not(.block--dot) { animation: drop linear both; animation-timeline: view(); animation-range: entry 10% cover 35%; animation-delay: 0s; }
   }
 }
 

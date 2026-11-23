@@ -32,6 +32,18 @@ function routeQuestion(text, routes) {
   return best;
 }
 
+/** Where the rolling full stop is, in page coordinates, for a scroll position. It leaves the first
+ *  screen's dot, settles to its line on screen in the side lane, rides there, and rolls into the
+ *  contact's dot as that comes up to the line. home: "start", "end", or "" in between. */
+function rollPath(scroll, line, start, end, lane) {
+  const ease = (t) => (t <= 0 ? 0 : t >= 1 ? 1 : t * t * (3 - 2 * t));
+  const onScreen = start[1] + (Math.max(line, start[1]) - start[1]) * ease(scroll / 320);
+  const y = Math.min(end[1], Math.max(start[1], scroll + onScreen));
+  const out = ease((y - start[1]) / 260), back = ease(1 - (end[1] - y) / 420);
+  const x = start[0] + (lane - start[0]) * out + (end[0] - lane) * back + Math.sin(y / 140) * 6 * out * (1 - back);
+  return { x, y, home: y <= start[1] ? "start" : y >= end[1] ? "end" : "" };
+}
+
 if (typeof document !== "undefined") {
   const still = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
   const random = () => crypto.getRandomValues(new Uint32Array(1))[0] / 2 ** 32;
@@ -94,6 +106,50 @@ if (typeof document !== "undefined") {
       else motion.addListener(sync); // Safari 13
       sync();
     }
+  }
+
+  // ---------- The full stop of I build things. rolls down into Let's build. ----------
+  const startDot = document.querySelector("#hero-title .block--dot");
+  const endDot = document.querySelector("#contact-title .block--dot");
+  if (startDot && endDot) {
+    const ball = Object.assign(document.createElement("span"), { className: "roller", hidden: true });
+    ball.setAttribute("aria-hidden", "true");
+    ball.append(document.createElement("i"));
+    document.body.append(ball);
+    let from, to, lane, line, size, small, queued = false;
+    // Layout positions (offsets ignore the blocks' own drop and tumble transforms)
+    const centre = (el) => {
+      let x = el.offsetWidth / 2, y = el.offsetHeight / 2;
+      for (let n = el; n; n = n.offsetParent) { x += n.offsetLeft; y += n.offsetTop; }
+      return [x, y];
+    };
+    const measure = () => {
+      from = centre(startDot); to = centre(endDot);
+      small = startDot.offsetWidth; size = endDot.offsetWidth;
+      const shell = document.querySelector(".hero .shell").getBoundingClientRect();
+      lane = Math.min(innerWidth - size * 0.6, (innerWidth + shell.right) / 2);
+      line = innerHeight * 0.6;
+      ball.style.width = ball.style.height = `${size}px`;
+      place();
+    };
+    const place = () => {
+      queued = false;
+      const off = still(), p = rollPath(scrollY, line, from, to, lane);
+      startDot.classList.toggle("is-away", !off && p.home !== "start");
+      endDot.classList.toggle("is-away", !off && p.home !== "end");
+      ball.hidden = off || p.home !== "";
+      if (ball.hidden) return;
+      const k = (p.y - from[1]) / (to[1] - from[1]), d = small + (size - small) * k;
+      ball.style.transform = `translate(${p.x - size / 2}px, ${p.y - scrollY - size / 2}px) scale(${d / size})`;
+      ball.firstChild.style.rotate = `${(p.y - from[1]) / (d / 2)}rad`; // it rolls
+      // coral to ink over the last stretch, to land as the dark dot on the coral field
+      const ink = Math.round(100 * Math.min(1, Math.max(0, 1 - (to[1] - p.y) / 700)));
+      ball.style.setProperty("--ball", `color-mix(in srgb, var(--coral), var(--ink) ${ink}%)`);
+    };
+    addEventListener("scroll", () => { if (!queued) { queued = true; requestAnimationFrame(place); } }, { passive: true });
+    addEventListener("resize", measure);
+    new ResizeObserver(measure).observe(document.body);
+    measure();
   }
 
   // ---------- 랜픽: an air-mixed lottery machine ----------
