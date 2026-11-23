@@ -171,30 +171,44 @@ void main() {
     return { sign: new Float32Array(sign), dir: new Float32Array(dir), index: new Uint16Array(index) };
   }
 
+  // Shaders compile off the main thread where the browser can (KHR_parallel_shader_compile):
+  // nothing here asks for a status until the driver says it is done, so the page never waits.
   function program(gl, vs, fs) {
     const p = gl.createProgram();
     for (const [type, source] of [[gl.VERTEX_SHADER, vs], [gl.FRAGMENT_SHADER, fs]]) {
       const s = gl.createShader(type);
       gl.shaderSource(s, source); gl.compileShader(s);
-      if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(s));
       gl.attachShader(p, s);
     }
     gl.linkProgram(p);
-    if (!gl.getProgramParameter(p, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(p));
-    const u = {};
-    for (let i = 0; i < gl.getProgramParameter(p, gl.ACTIVE_UNIFORMS); i++) {
-      const name = gl.getActiveUniform(p, i).name.replace("[0]", "");
-      u[name] = gl.getUniformLocation(p, name);
-    }
-    return { p, u };
+    return { p, u: {} };
   }
+  const linked = (gl, programs) => new Promise((resolve, reject) => {
+    const parallel = gl.getExtension("KHR_parallel_shader_compile");
+    const check = () => {
+      if (parallel && !programs.every((item) => gl.getProgramParameter(item.p, parallel.COMPLETION_STATUS_KHR))) return setTimeout(check, 40);
+      for (const item of programs) {
+        if (!gl.getProgramParameter(item.p, gl.LINK_STATUS)) return reject(new Error("no stage"));
+        for (let i = 0; i < gl.getProgramParameter(item.p, gl.ACTIVE_UNIFORMS); i++) {
+          const name = gl.getActiveUniform(item.p, i).name.replace("[0]", "");
+          item.u[name] = gl.getUniformLocation(item.p, name);
+        }
+      }
+      resolve();
+    };
+    check();
+  });
 
-  function start(canvas) {
+  // Setting a stage up is cut into short tasks, so the page stays responsive while it happens
+  const breathe = () => new Promise((resolve) => setTimeout(resolve));
+
+  async function start(canvas) {
     const host = canvas.parentElement, word = host.querySelector(".blocks");
     const els = [...host.querySelectorAll("[data-block]")];
     const gl = canvas.getContext("webgl2", { antialias: true, alpha: false });
     if (!gl || els.length > MAX) throw new Error("no stage");
     const blockP = program(gl, BLOCK_V, BLOCK_F), floorP = program(gl, FLOOR_V, FLOOR_F);
+    await linked(gl, [blockP, floorP]);
     const shape = mesh(6);
     const vao = gl.createVertexArray();
     gl.bindVertexArray(vao);
@@ -214,7 +228,7 @@ void main() {
     gl.enable(gl.DEPTH_TEST);
 
     // Each front face, drawn once: a letter in the page's own font, or the icon the element shows
-    const cell = 320, cols = 4, atlas = document.createElement("canvas");
+    const cell = 256, cols = 4, atlas = document.createElement("canvas");
     atlas.width = cell * cols; atlas.height = cell * Math.ceil(els.length / cols);
     const pen = atlas.getContext("2d");
     pen.fillStyle = "#fff"; pen.textAlign = "center";
@@ -229,6 +243,7 @@ void main() {
       } else return [0, 0, 0, 0];
       return [x / atlas.width, y / atlas.height, cell / atlas.width, cell / atlas.height];
     });
+    await breathe();
     gl.bindTexture(gl.TEXTURE_2D, gl.createTexture());
     gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, true);
     gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, atlas);
@@ -236,6 +251,7 @@ void main() {
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR);
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+    await breathe();
 
     const blocks = els.map((el, i) => {
       const css = getComputedStyle(el), ball = el.classList.contains("block--dot");
@@ -282,7 +298,8 @@ void main() {
     // The box's reach along a world axis (row of its rotation), for the floor and its shadow
     const reach = (b, m, row) => b.ball ? b.size / 2 : Math.abs(m[row]) * b.half[0] + Math.abs(m[row + 3]) * b.half[1] + Math.abs(m[row + 6]) * b.half[2];
 
-    const paint = () => {
+    // only: "floor" or "blocks" draws just that (the warm-up below); otherwise the whole frame
+    const paint = (only) => {
       const top = Math.min(...blocks.map((b) => b.home[1] - b.size / 2));
       // The eye: above the wall, following the pointer and the scroll (fixed for reduced motion)
       const gone = quiet.matches ? 0 : Math.min(1, Math.max(0, -canvas.getBoundingClientRect().top / Math.max(H, 1)));
@@ -294,7 +311,7 @@ void main() {
       const mats = blocks.map((b) => qmat(b.q));
       let count = 0;
       blocks.forEach((b, i) => {
-        if (b.mode === "wait" || b.mode === "off" || b.el.classList.contains("is-away")) return;
+        if (only || b.mode === "wait" || b.mode === "off" || b.el.classList.contains("is-away")) return;
         const m = mats[i], up = reach(b, m, 1);
         boxes.set([b.p[0], b.p[2], reach(b, m, 0), reach(b, m, 2)], count * 4);
         heights.set([Math.max(0, floorY - (b.p[1] + up)), Math.max(0, floorY - (b.p[1] - up))], count * 2);
@@ -306,13 +323,14 @@ void main() {
       gl.uniform1f(floorP.u.uFloorY, floorY); gl.uniform1f(floorP.u.uPitch, unit * 0.21); gl.uniform2f(floorP.u.uFog, unit * 3, unit * 24);
       gl.uniform4fv(floorP.u.uBox, boxes); gl.uniform2fv(floorP.u.uBoxY, heights); gl.uniform1i(floorP.u.uCount, count);
       gl.bindVertexArray(floorVao);
-      gl.drawArrays(gl.TRIANGLES, 0, 6);
+      if (only !== "blocks") gl.drawArrays(gl.TRIANGLES, 0, 6);
+      if (only === "floor") return;
       gl.useProgram(blockP.p);
       gl.uniform3fv(blockP.u.uEye, eye); gl.uniform2f(blockP.u.uRes, W, H); gl.uniform3fv(blockP.u.uLight, LIGHT);
       gl.uniform3fv(blockP.u.uSky, sky); gl.uniform1f(blockP.u.uFloorY, floorY); gl.uniform1i(blockP.u.uAtlas, 0);
       gl.bindVertexArray(vao);
       blocks.forEach((b, i) => {
-        if (b.mode === "wait" || b.mode === "off" || b.el.classList.contains("is-away")) return;
+        if (only ? i > 0 : b.mode === "wait" || b.mode === "off" || b.el.classList.contains("is-away")) return;
         gl.uniform3f(blockP.u.uInner, b.half[0] - b.radius, b.half[1] - b.radius, b.half[2] - b.radius); gl.uniform1f(blockP.u.uRadius, b.radius);
         gl.uniform3f(blockP.u.uPos, b.p[0], b.p[1], b.p[2] + b.push); gl.uniformMatrix3fv(blockP.u.uRot, false, mats[i]);
         gl.uniform3fv(blockP.u.uColor, b.color); gl.uniform3fv(blockP.u.uInk, b.ink); gl.uniform4fv(blockP.u.uGlyph, b.glyph);
@@ -441,6 +459,11 @@ void main() {
       host.classList.remove("is-staged"); host.classList.add("no-stage");
       if (word) delete word.dataset.stage;
     });
+    // The driver builds each program's pipeline at its first draw: one draw each, a task apart,
+    // on the still-hidden canvas, before anything can ask for a real frame
+    measure();
+    paint("floor"); await breathe();
+    paint("blocks"); await breathe();
     new IntersectionObserver(([entry]) => { visible = entry.isIntersecting; if (visible) wake(); }).observe(canvas);
     // One frame is drawn a little before it scrolls in, so the stage is there when it arrives
     new IntersectionObserver(([entry], near) => {
@@ -453,7 +476,6 @@ void main() {
     new ResizeObserver(measure).observe(host);
     // A class on the dot (the rolling full stop leaving or landing) changes what is drawn
     for (const b of blocks) if (b.ball) new MutationObserver(wake).observe(b.el, { attributes: true, attributeFilter: ["class"] });
-    measure();
 
   }
 
@@ -481,8 +503,13 @@ void main() {
     try {
       // The faces need the page's font and the icons before they are drawn
       await Promise.all([document.fonts && document.fonts.ready, ...[...canvas.parentElement.querySelectorAll("img[data-block]")].map((img) => img.decode())]);
-      start(canvas);
+      await start(canvas);
     } catch { canvas.parentElement.classList.add("no-stage"); }
   };
-  for (const canvas of document.querySelectorAll("canvas[data-stage]")) boot(canvas);
+  // A stage is set up only when the page is near it: the first one at once, the rest as they
+  // come up, so opening the page pays for one
+  const soon = new IntersectionObserver((entries) => {
+    for (const entry of entries) if (entry.isIntersecting) { soon.unobserve(entry.target); boot(entry.target); }
+  }, { rootMargin: "60% 0px" });
+  for (const canvas of document.querySelectorAll("canvas[data-stage]")) soon.observe(canvas);
 })();

@@ -155,8 +155,9 @@ if (typeof document !== "undefined") {
     addEventListener("scroll", () => { if (!queued) { queued = true; requestAnimationFrame(place); } }, { passive: true });
     addEventListener("resize", measure);
     addEventListener("load", measure);
+    // The observer reports once the first layout is done, so nothing forces one early
     if (window.ResizeObserver) new ResizeObserver(measure).observe(document.body);
-    measure();
+    else measure();
   }
 
   // ---------- 랜픽: an air-mixed lottery machine ----------

@@ -135,7 +135,10 @@ main:focus { outline: none; }
 .is-staged [data-block] { opacity: 0; animation: none; rotate: none; box-shadow: none; }
 .wall { width: fit-content; margin-inline: auto; }
 .blocks { --b: min(12.6vw, 124px); --c: calc(var(--b) * 0.05); display: flex; flex-direction: column; gap: var(--c); margin: 0; cursor: pointer; user-select: none; -webkit-user-select: none; touch-action: manipulation; }
-.hero .blocks { --b: min(13.2vw, 19svh, 176px); }
+.hero .blocks { --b: min(13.2vw, 19svh, 176px); display: grid; grid-template-columns: auto 1fr; justify-items: start; }
+/* "I" and "build" share the upper row, half a block apart, across the joints of "things." */
+.hero .blocks-line:nth-child(2) { grid-area: 1 / 2; margin-left: calc(var(--b) * 0.5); }
+.hero .blocks-line:nth-child(3) { grid-area: 2 / 1 / auto / span 2; }
 .blocks-line { display: flex; gap: var(--c); }
 /* Half a block, so the upper row sits across the joints of the lower one */
 .blocks-gap { width: calc(var(--b) * 0.5 - var(--c)); }
@@ -164,7 +167,7 @@ main:focus { outline: none; }
 }
 /* With scripts on, the stage owns the entrance: the CSS drop waits, and plays only if no stage came */
 @media (scripting: enabled) and (prefers-reduced-motion: no-preference) {
-  .hero:not(.no-stage) .block { animation-delay: calc(var(--i) * 55ms + 1.8s); }
+  .hero:not(.no-stage) .block { animation-delay: calc(var(--i) * 55ms + 4s); }
   .hero.no-stage .block { animation-delay: calc(var(--i) * 55ms); }
 }
 .blocks-hint { min-height: 44px; margin-top: 8px; padding: 0; border: 0; background: none; color: var(--soft); font-size: 14px; font-weight: 600; }
@@ -177,7 +180,6 @@ main:focus { outline: none; }
 .hero .btn--primary:hover { background: #ffdc66; }
 .hero .btn--line { border-color: #fff; color: #fff; }
 .hero .blocks-hint { display: block; margin: 14px auto 0; color: rgb(255 255 255 / 0.85); }
-.hero .blocks-hint:hover { color: #fff; }
 .hero :focus-visible { outline-color: #fff; }
 
 /* Section openings on paper */
@@ -372,7 +374,7 @@ main:focus { outline: none; }
 /* The pause switch: a real checkbox drawn as a small pill; checked, every tape stops */
 .tapes-pause { position: absolute; opacity: 0; width: 1px; height: 1px; }
 /* Quiet: a small pause glyph beside the title, its words for screen readers only */
-.how-head label { display: inline-grid; place-items: center; width: 44px; height: 44px; border-radius: 50%; color: var(--soft); cursor: pointer; transition: color 0.2s, background-color 0.2s; }
+.how-head label { display: inline-grid; place-items: center; width: 44px; height: 44px; border-radius: 50%; color: var(--soft); cursor: pointer; }
 .how-head label:hover { color: var(--ink); background: rgb(20 20 20 / 0.06); }
 .how-head label::before { content: ""; box-sizing: border-box; width: 15px; height: 19px; border-inline: 5px solid currentColor; }
 .tapes-pause:checked ~ .how-head label::before { width: 0; height: 0; border: solid transparent; border-width: 9.5px 0 9.5px 16px; border-left-color: currentColor; }
@@ -388,6 +390,7 @@ main:focus { outline: none; }
 .services h3 { font-size: clamp(26px, 3.3vw, 48px); font-weight: 800; letter-spacing: -0.055em; line-height: 1.12; }
 .services p { font-size: 16.5px; }
 .services .text-link { min-height: 44px; white-space: nowrap; }
+.work-ask { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 20px; margin-top: clamp(28px, 3vw, 44px); color: var(--ink); font-weight: 650; }
 .glyph {
   display: inline-grid; flex: none; place-items: center; width: clamp(64px, 7vw, 96px); aspect-ratio: 1; border-radius: 22%;
   background: var(--g, var(--ink)); color: var(--gt, var(--paper)); font-size: clamp(32px, 3.4vw, 46px); font-weight: 800; letter-spacing: -0.05em; line-height: 1;
@@ -512,6 +515,9 @@ main:focus { outline: none; }
   body { font-size: 16px; }
   .masthead-inner { gap: 14px; }
   .hero-name { font-size: 21px; }
+  /* On a phone the wall is a three-storey tower, each row half a block in from the one below */
+  .hero .blocks { --b: min(13vw, 58px); display: flex; }
+  .hero .blocks-line:nth-child(1) { margin-left: calc(var(--b) + var(--c)); }
   .hero-lead, .lead, .section-lead, .about-copy > p, .contact-lead { font-size: 16.5px; }
   .hero .actions { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .field .actions { display: grid; grid-template-columns: minmax(0, 1fr); }

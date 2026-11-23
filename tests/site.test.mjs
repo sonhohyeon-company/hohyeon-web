@@ -161,6 +161,10 @@ test("the blocks stand on stages: real blocks drawn over DOM blocks that stay th
   for (const icon of within(byId("projects")).filter((node) => node.tagName === "img")) {
     assert.ok(Number(attr(icon, "data-block")) > 0 && icon.parentNode.tagName === "a");
   }
+  // On a phone the first wall is a three-storey tower: I / build / things.
+  assert.equal(within(byId("hero-title")).filter(hasClass("blocks-line")).length, 3);
+  // The list of work ends with the commission mail
+  assert.ok(within(byId("work")).some((node) => node.tagName === "a" && (attr(node, "href") || "").includes(encodeURIComponent("[의뢰] "))));
   const source = await (await fetch(`${base}/stage.js`)).text();
   new Function(source); // parses
   assert.ok(!/import\s|require\(|https?:\/\//.test(source), "Hand-written, nothing fetched");

@@ -1,4 +1,4 @@
-import { services } from "../_data/site";
+import { commissionMail, services } from "../_data/site";
 
 // For clients: what can be handed over, as widgets with a small letter block for an icon, each
 // pointing at the part of this page that proves it. The commission mail itself is in the contact.
@@ -17,6 +17,10 @@ export function Work() {
           </li>
         ))}
       </ul>
+      <p className="work-ask">
+        <a className="btn btn--primary" href={commissionMail}>프로젝트 의뢰하기</a>
+        <span>{services.ask}</span>
+      </p>
     </section>
   );
 }
