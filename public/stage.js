@@ -490,7 +490,7 @@ void main() {
     // made again when the height changes by more than a phone's address bar.)
     let far, farAt = 0;
     const watchFar = () => {
-      if (Math.abs(innerHeight - farAt) < 160) return;
+      if (far && Math.abs(innerHeight - farAt) < 160) return;
       farAt = innerHeight;
       if (far) far.disconnect();
       far = new IntersectionObserver(([entry]) => {
@@ -545,10 +545,19 @@ void main() {
   const stages = [...document.querySelectorAll("canvas[data-stage]")], begun = new Set();
   const begin = (canvas) => {
     if (begun.has(canvas)) return;
-    begun.add(canvas); first.unobserve(canvas); soon.unobserve(canvas);
+    begun.add(canvas); first.unobserve(canvas); if (soon) soon.unobserve(canvas);
     boot(canvas);
   };
-  const soon = new IntersectionObserver((entries) => { for (const entry of entries) if (entry.isIntersecting) begin(entry.target); }, { rootMargin: `${Math.round(innerHeight * 0.6)}px 0px` });
+  // After the first scroll: whatever comes within 0.6 of a screen (in pixels of the screen as it
+  // is now, so the observer is made again when its height changes much)
+  let soon, soonAt = 0, scrolled = false;
+  const watchSoon = () => {
+    if (!scrolled || (soon && Math.abs(innerHeight - soonAt) < 160)) return;
+    soonAt = innerHeight;
+    if (soon) soon.disconnect();
+    soon = new IntersectionObserver((entries) => { for (const entry of entries) if (entry.isIntersecting) begin(entry.target); }, { rootMargin: `${Math.round(innerHeight * 0.6)}px 0px` });
+    for (const canvas of stages) if (!begun.has(canvas)) soon.observe(canvas);
+  };
   // Before any scroll: whatever really shows (an edge that only touches the screen does not).
   // Of several showing as the page opens, the one most on screen first, the rest a moment later.
   let opened = false;
@@ -557,6 +566,7 @@ void main() {
     showing.forEach((entry, i) => { if (opened || i === 0) begin(entry.target); else setTimeout(begin, 1500, entry.target); });
     opened = true;
   }, { threshold: [0, 1e-4] }); // the second step tells one visible pixel from a touching edge
-  addEventListener("scroll", () => { for (const canvas of stages) if (!begun.has(canvas)) soon.observe(canvas); }, { once: true, passive: true });
+  addEventListener("scroll", () => { scrolled = true; watchSoon(); }, { once: true, passive: true });
+  addEventListener("resize", watchSoon);
   for (const canvas of stages) first.observe(canvas);
 })();
