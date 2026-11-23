@@ -428,9 +428,10 @@ void main() {
       const now = performance.now();
       // Where the CSS blocks have already started to drop by themselves (the first screen does
       // after a delay, for when this script is slow), the stage takes over standing, not with a
-      // second entrance. Asked of the animation itself, so both use one clock.
+      // second entrance. Asked of the animation itself (its progress, which a timed drop and the
+      // contact's scroll-driven one both report), so both use one clock.
       const drop = els[0].getAnimations ? els[0].getAnimations()[0] : null;
-      const late = !!drop && typeof drop.currentTime === "number" && drop.currentTime > drop.effect.getTiming().delay;
+      const late = !!drop && drop.effect.getComputedTiming().progress > 0;
       const order = blocks.map((b, i) => i).sort((a, b) => blocks[b].home[1] - blocks[a].home[1] || blocks[a].home[0] - blocks[b].home[0]);
       order.forEach((i, n) => {
         const b = blocks[i];
@@ -531,7 +532,7 @@ void main() {
     const showing = entries.filter((entry) => entry.intersectionRatio > 0).sort((a, b) => b.intersectionRect.height - a.intersectionRect.height);
     showing.forEach((entry, i) => { if (opened || i === 0) begin(entry.target); else setTimeout(begin, 1500, entry.target); });
     opened = true;
-  }, { threshold: [0, 0.01] });
+  }, { threshold: [0, 1e-4] }); // the second step tells one visible pixel from a touching edge
   addEventListener("scroll", () => { for (const canvas of stages) if (!begun.has(canvas)) soon.observe(canvas); }, { once: true, passive: true });
   for (const canvas of stages) first.observe(canvas);
 })();
