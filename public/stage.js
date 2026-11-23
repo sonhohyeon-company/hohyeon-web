@@ -250,7 +250,7 @@ void main() {
     });
     const sky = rgb(getComputedStyle(canvas).backgroundColor), floorColor = rgb(getComputedStyle(canvas).color);
 
-    let W = 0, H = 0, floorY = 0, unit = 100, eye = [0, 0, 1400], aim = [0, 0], look = [0, 0], visible = false, running = false, entered = false, hover = -1;
+    let W = 0, H = 0, floorY = 0, unit = 100, eye = [0, 0, 1400], aim = [0, 0], look = [0, 0], visible = false, running = false, entered = false, hover = -1, dead = false;
 
     // Where the DOM put each block (layout offsets, so CSS transforms don't count)
     const measure = () => {
@@ -284,8 +284,8 @@ void main() {
 
     const paint = () => {
       const top = Math.min(...blocks.map((b) => b.home[1] - b.size / 2));
-      // The eye: above the wall, following the pointer and the scroll
-      const gone = Math.min(1, Math.max(0, -canvas.getBoundingClientRect().top / Math.max(H, 1)));
+      // The eye: above the wall, following the pointer and the scroll (fixed for reduced motion)
+      const gone = quiet.matches ? 0 : Math.min(1, Math.max(0, -canvas.getBoundingClientRect().top / Math.max(H, 1)));
       eye = [W / 2 + look[0] * W * 0.22, top - unit * (1.5 + gone * 1.6) + look[1] * unit * 0.9, Math.max(900, W * 0.95)];
       gl.viewport(0, 0, canvas.width, canvas.height);
       gl.clearColor(sky[0], sky[1], sky[2], 1);
@@ -331,6 +331,7 @@ void main() {
         if (b.mode === "wait") { if (now >= b.t) { b.mode = "drop"; b.p = [b.home[0], b.home[1] - H - unit * 2, b.home[2]]; b.v = [0, 0, 0]; b.q = qmul(b.rest, qaxis(norm([hash(i) - 0.5, 0.2, hash(i + 5) - 0.5]), 0.5)); } moving = true; continue; }
         if (b.mode === "drop") {
           b.v[1] += GRAVITY * dt; b.p[1] += b.v[1] * dt;
+          b.p[0] = b.home[0]; b.p[2] = b.home[2]; // its place may have moved (a resize) while it falls
           b.q = qmix(b.q, b.rest, Math.min(1, dt * 7));
           if (b.p[1] >= b.home[1]) {
             b.p[1] = b.home[1];
@@ -380,13 +381,15 @@ void main() {
 
     let last = 0;
     const frame = (now) => {
+      if (dead) { running = false; return; }
       const dt = Math.min(0.033, (now - last) / 1000 || 0.016);
       last = now;
       const moving = step(dt, now);
       paint();
       if (moving && visible) requestAnimationFrame(frame); else running = false;
     };
-    const wake = () => { if (!running && visible) { running = true; last = performance.now(); requestAnimationFrame(frame); } else if (!visible) paint(); };
+    // Off screen nothing is drawn; coming into view draws the frame that was owed
+    const wake = () => { if (!running && visible && !dead) { running = true; last = performance.now(); requestAnimationFrame(frame); } };
 
     // The entrance: the bottom row lands first
     const enter = () => {
@@ -402,7 +405,7 @@ void main() {
     };
     // A tap throws them; they stack again
     const scatter = (from) => {
-      if (quiet.matches || blocks.some((b) => b.mode !== "rest")) return;
+      if (dead || quiet.matches || blocks.some((b) => b.mode !== "rest")) return;
       const now = performance.now(), origin = from ? from.home : [W / 2, floorY, 0];
       blocks.forEach((b, i) => {
         const away = b.p[0] - origin[0] || (hash(i) - 0.5);
@@ -429,7 +432,13 @@ void main() {
       wake();
     });
     host.addEventListener("pointerleave", () => { aim = [0, 0]; hover = -1; wake(); });
-    addEventListener("scroll", () => { if (visible) wake(); }, { passive: true });
+    addEventListener("scroll", () => { if (visible && !quiet.matches) wake(); }, { passive: true });
+    // The context can be taken away (GPU reset, too many contexts): the DOM blocks come back
+    canvas.addEventListener("webglcontextlost", () => {
+      dead = true;
+      host.classList.remove("is-staged"); host.classList.add("no-stage");
+      if (word) delete word.dataset.stage;
+    });
     new IntersectionObserver(([entry]) => { visible = entry.isIntersecting; if (visible) wake(); }).observe(canvas);
     // They drop in once most of them can be seen
     new IntersectionObserver(([entry], watch) => { if (entry.isIntersecting) { watch.disconnect(); enter(); } }, { threshold: 0.6 }).observe(word || els[0]);
@@ -445,12 +454,20 @@ void main() {
   // none, this class does (see .masthead in globals.css).
   const bar = document.querySelector(".masthead"), plates = [...document.querySelectorAll(".hero, .home-screen")];
   if (bar && plates.length && !(CSS.supports("animation-timeline: view()") && CSS.supports("timeline-scope: --plate"))) {
-    const under = new Set();
-    const watch = new IntersectionObserver((entries) => {
-      for (const entry of entries) under[entry.isIntersecting ? "add" : "delete"](entry.target);
-      bar.classList.toggle("is-over", under.size > 0);
-    }, { rootMargin: "0px 0px -100% 0px" }); // only the line at the very top of the screen counts
-    for (const plate of plates) watch.observe(plate);
+    // Only the line at the very top of the screen counts (in pixels: a percentage is not read
+    // the same way everywhere), so the observer is made again when the window changes height
+    let watch;
+    const watchBar = () => {
+      if (watch) watch.disconnect();
+      const under = new Set();
+      watch = new IntersectionObserver((entries) => {
+        for (const entry of entries) under[entry.isIntersecting ? "add" : "delete"](entry.target);
+        bar.classList.toggle("is-over", under.size > 0);
+      }, { rootMargin: `0px 0px -${Math.max(0, innerHeight - 2)}px 0px` });
+      for (const plate of plates) watch.observe(plate);
+    };
+    addEventListener("resize", watchBar);
+    watchBar();
   }
 
   const boot = async (canvas) => {
