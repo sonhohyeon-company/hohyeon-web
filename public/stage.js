@@ -426,9 +426,11 @@ void main() {
       if (entered) return;
       entered = true;
       const now = performance.now();
-      // The first screen's CSS blocks start to drop by themselves after 1.8 s (globals.css). A
-      // stage that is ready later than that takes over standing, not with a second entrance.
-      const late = host.classList.contains("hero") && now > 1800;
+      // Where the CSS blocks have already started to drop by themselves (the first screen does
+      // after a delay, for when this script is slow), the stage takes over standing, not with a
+      // second entrance. Asked of the animation itself, so both use one clock.
+      const drop = els[0].getAnimations ? els[0].getAnimations()[0] : null;
+      const late = !!drop && typeof drop.currentTime === "number" && drop.currentTime > drop.effect.getTiming().delay;
       const order = blocks.map((b, i) => i).sort((a, b) => blocks[b].home[1] - blocks[a].home[1] || blocks[a].home[0] - blocks[b].home[0]);
       order.forEach((i, n) => {
         const b = blocks[i];
@@ -515,17 +517,21 @@ void main() {
   };
   // Opening the page sets up only the stage on screen. The others wait for the first scroll, and
   // then each for the page to come near it.
-  const soon = new IntersectionObserver((entries) => {
-    for (const entry of entries) if (entry.isIntersecting) { soon.unobserve(entry.target); boot(entry.target); }
-  }, { rootMargin: "60% 0px" });
-  let scrolled = false;
-  const waiting = [];
+  const stages = [...document.querySelectorAll("canvas[data-stage]")], begun = new Set();
+  const begin = (canvas) => {
+    if (begun.has(canvas)) return;
+    begun.add(canvas); first.unobserve(canvas); soon.unobserve(canvas);
+    boot(canvas);
+  };
+  const soon = new IntersectionObserver((entries) => { for (const entry of entries) if (entry.isIntersecting) begin(entry.target); }, { rootMargin: "60% 0px" });
+  // Before any scroll: whatever really shows (an edge that only touches the screen does not).
+  // Of several showing as the page opens, the one most on screen first, the rest a moment later.
+  let opened = false;
   const first = new IntersectionObserver((entries) => {
-    for (const entry of entries) {
-      first.unobserve(entry.target);
-      if (entry.isIntersecting) boot(entry.target); else if (scrolled) soon.observe(entry.target); else waiting.push(entry.target);
-    }
-  });
-  addEventListener("scroll", () => { scrolled = true; for (const canvas of waiting.splice(0)) soon.observe(canvas); }, { once: true, passive: true });
-  for (const canvas of document.querySelectorAll("canvas[data-stage]")) first.observe(canvas);
+    const showing = entries.filter((entry) => entry.intersectionRatio > 0).sort((a, b) => b.intersectionRect.height - a.intersectionRect.height);
+    showing.forEach((entry, i) => { if (opened || i === 0) begin(entry.target); else setTimeout(begin, 1500, entry.target); });
+    opened = true;
+  }, { threshold: [0, 0.01] });
+  addEventListener("scroll", () => { for (const canvas of stages) if (!begun.has(canvas)) soon.observe(canvas); }, { once: true, passive: true });
+  for (const canvas of stages) first.observe(canvas);
 })();
