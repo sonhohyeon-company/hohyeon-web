@@ -441,8 +441,13 @@ void main() {
       host.classList.remove("is-staged"); host.classList.add("no-stage");
       if (word) delete word.dataset.stage;
     });
-    // "Visible" starts a little before it scrolls in, so its first frame is there when it arrives
-    new IntersectionObserver(([entry]) => { visible = entry.isIntersecting; if (visible) wake(); }, { rootMargin: "30% 0px" }).observe(canvas);
+    new IntersectionObserver(([entry]) => { visible = entry.isIntersecting; if (visible) wake(); }).observe(canvas);
+    // One frame is drawn a little before it scrolls in, so the stage is there when it arrives
+    new IntersectionObserver(([entry], near) => {
+      if (!entry.isIntersecting) return;
+      near.disconnect();
+      if (!dead) { paint(); host.classList.add("is-staged"); }
+    }, { rootMargin: "30% 0px" }).observe(canvas);
     // They drop in once most of them can be seen
     new IntersectionObserver(([entry], watch) => { if (entry.isIntersecting) { watch.disconnect(); enter(); } }, { threshold: 0.6 }).observe(word || els[0]);
     new ResizeObserver(measure).observe(host);
