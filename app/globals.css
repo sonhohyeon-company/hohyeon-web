@@ -118,8 +118,11 @@ main:focus { outline: none; }
 /* The page turns a page at a time (2026-11-24: "한 페이지씩 넘어가는 걸로, 지금은 중간중간 끊겨"):
    every scene is one screen and scrolling stops on it; a sheet of paper is a page too, taller than
    the screen, so inside it scrolling is free and it stops again at its top and bottom edges. */
-:root:has(.home) { scroll-snap-type: y mandatory; }
-.scene { position: relative; z-index: 1; min-height: 100svh; color: var(--on-2); scroll-snap-align: start; scroll-snap-stop: always; }
+/* Only once public/toys.js is turning pages for the wheel (.paged): alone, Chrome snaps a wheel notch straight back */
+:root.paged { scroll-snap-type: y mandatory; }
+/* A scene fills the screen even when a phone's toolbars have slid away (lvh), while its frame
+   keeps everything within the screen there is with them showing (svh) */
+.scene { position: relative; z-index: 1; min-height: 100lvh; color: var(--on-2); scroll-snap-align: start; scroll-snap-stop: always; }
 .sheet { scroll-snap-align: start; }
 .footer { scroll-snap-align: end; }
 /* A page lands filling the screen (under the bar, not below it) */

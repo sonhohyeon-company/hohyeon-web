@@ -462,13 +462,21 @@ diffuseColor.rgb = mix(diffuseColor.rgb, pb.rgb, pb.a * vShow.y);`);
 
     // The camera: each scene's own angle and spot, blended on the way between two
     const a = scenes[k], b = scenes[Math.min(k + 1, last)], g = t * t * (3 - 2 * t);
+    // Where the page itself is on this trip. The bricks lag behind it (they take their time), but
+    // where they are drawn and in which colours goes with the page: what is on screen is the scene
+    // the page shows, never a spot that has already scrolled away.
+    const s = Math.max(0, Math.min(1, goal - k));
     // With paper between two scenes, the old build is already standing in the new scene (in its
     // spot and its colours) when the paper lifts off it, and is rebuilt there. The switch happens
     // while the paper hides the world.
-    const apart = b !== a && !b.joined && (t > 0 || a.el.getBoundingClientRect().bottom <= 0);
+    const apart = b !== a && !b.joined && (s > 0 || a.el.getBoundingClientRect().bottom <= 0);
     const boxB = b.spot.getBoundingClientRect(), boxA = apart ? boxB : a.spot.getBoundingClientRect();
     const ax = boxA.left + boxA.width / 2, ay = boxA.top + boxA.height / 2, bx = boxB.left + boxB.width / 2, by = boxB.top + boxB.height / 2;
-    const unit = Math.exp(Math.log(fit(a, boxA)) * (1 - g) + Math.log(fit(b, boxB)) * g);
+    // The build stays in its own spot for the first third of the page's way, then crosses over,
+    // shrinking or growing to fit the spot it is going to (so it never lies across the words there)
+    const v = Math.max(0, (s - 0.3) / 0.7), across = v * v * (3 - 2 * v), shade = apart ? 1 : s * s * (3 - 2 * s);
+    const old = Math.log(fit(a, boxA)) * (1 - across) + Math.log(fit(a, boxB)) * across;
+    const unit = Math.exp(old * (1 - g) + Math.log(fit(b, boxB)) * g);
     look.x += (look.tx - look.x) * (1 - Math.exp(-dt / 180));
     look.y += (look.ty - look.y) * (1 - Math.exp(-dt / 180));
     if (Math.abs(look.tx - look.x) + Math.abs(look.ty - look.y) > 0.002) moving = true;
@@ -480,14 +488,12 @@ diffuseColor.rgb = mix(diffuseColor.rgb, pb.rgb, pb.a * vShow.y);`);
     camera.lookAt(aim);
     camera.near = Math.max(1, far * 0.2);
     camera.far = far * 8;
-    // The build stays in its own spot until most of its bricks are in the air, then the cloud crosses over
-    const v = Math.max(0, (t - 0.3) / 0.7), across = v * v * (3 - 2 * v);
     camera.setViewOffset(width, height, width / 2 - (ax + (bx - ax) * across), height / 2 - (ay + (by - ay) * across), width, height);
-    world.background.copy(a.sky).lerp(b.sky, apart ? 1 : g);
+    world.background.copy(a.sky).lerp(b.sky, shade);
     world.fog.color.copy(world.background);
     world.fog.near = far * 1.05;
     world.fog.far = far * 3.4;
-    plate.color.copy(a.plate).lerp(b.plate, apart ? 1 : g);
+    plate.color.copy(a.plate).lerp(b.plate, shade);
     renderer.render(world, camera);
     // Only now that a frame is drawn do the still pictures go (the first time, and after a lost context came back)
     if (!root.classList.contains("has-world")) { root.classList.add("has-world"); root.classList.remove("no-world"); }

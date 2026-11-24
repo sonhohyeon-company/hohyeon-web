@@ -147,11 +147,16 @@ test("the page turns a page at a time: scenes are one screen, sheets scroll insi
   // 2026-11-24 ("스크롤할 때 한 페이지씩 넘어가는 걸로, 지금은 중간중간 끊겨"): scrolling stops on every
   // scene (CSS snapping for touch and keys); the wheel is turned into page turns by public/toys.js
   const css = await readFile(new URL("../app/globals.css", import.meta.url), "utf8");
-  assert.match(css, /:root:has\(\.home\) \{ scroll-snap-type: y mandatory; \}/);
-  assert.match(css, /\.scene \{[^}]*min-height: 100svh;[^}]*scroll-snap-align: start; scroll-snap-stop: always; \}/);
+  // Snapping waits for the script that turns the wheel into pages: alone, Chrome snaps a notch back
+  assert.match(css, /:root\.paged \{ scroll-snap-type: y mandatory; \}/);
+  assert.doesNotMatch(css.replace(/:root\.paged \{[^}]*\}/, ""), /scroll-snap-type: y/);
+  // A scene fills the screen with a phone's toolbars away (lvh); its frame fits with them showing (svh)
+  assert.match(css, /\.scene \{[^}]*min-height: 100lvh;[^}]*scroll-snap-align: start; scroll-snap-stop: always; \}/);
+  assert.match(css, /\.scene-frame \{[^}]*min-height: 100svh;/);
   assert.match(css, /\.sheet \{ scroll-snap-align: start; \}/);
   assert.match(css, /\.footer \{ scroll-snap-align: end; \}/, "The end of the page is a place to rest too");
   const source = await (await fetch(`${base}/toys.js`)).text();
+  assert.match(source, /classList\.add\("paged"\)/);
   // A page as [top, height]: three scenes of 900, a sheet of 2000 between, a footer of 100
   const pages = [[0, 900], [900, 900], [1800, 2000], [3800, 900], [4700, 100]];
   const places = JSON.parse(JSON.stringify(runInNewContext(`${source}\nrestingPlaces(pages, 900)`, { pages })));

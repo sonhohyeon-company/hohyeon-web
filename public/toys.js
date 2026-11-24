@@ -55,24 +55,29 @@ if (typeof document !== "undefined") {
   // The page already stops on every scene by itself (CSS scroll snapping: touch, keys). A wheel
   // needs help: one notch moves 100px and Chrome snaps it straight back. So on a scene, or at the
   // edge of a sheet, one turn of the wheel (or one swipe on a trackpad) turns one page; inside a
-  // sheet the wheel scrolls as always. A turn needs a fresh gesture: the tail of the last one is ignored.
+  // sheet the wheel scrolls as always. A turn needs a new push: the fading tail of the swipe that
+  // turned the last page is ignored. A new push is a wheel event after a pause, or one at least as
+  // strong as the one before it (a tail only fades; the notches of a mouse wheel keep their size).
+  // The page snaps only once this is listening, so without it the wheel scrolls plainly.
   const pages = [...document.querySelectorAll(".scene, .sheet, .footer")];
   if (pages.length) {
-    let turning = false, tail = false, last = 0, timer;
+    let turning = false, tail = false, last = 0, before = 0, timer;
+    document.documentElement.classList.add("paged");
     const done = () => { turning = false; clearTimeout(timer); };
     addEventListener("scrollend", done);
     addEventListener("wheel", (event) => {
       if (event.ctrlKey || Math.abs(event.deltaX) > Math.abs(event.deltaY) || !event.deltaY || document.querySelector("dialog[open]")) return;
-      const fresh = event.timeStamp - last > 160;
+      const size = Math.abs(event.deltaY), push = event.timeStamp - last > 160 || (size >= 50 && size >= before);
       last = event.timeStamp;
+      before = size;
       // The rest of the swipe that turned the page does nothing more (it would drift on into a sheet)
-      if (fresh) tail = false;
+      if (push && !turning) tail = false;
       else if (tail) { event.preventDefault(); return; }
       const boxes = pages.map((page) => { const box = page.getBoundingClientRect(); return [box.top + scrollY, box.height]; });
       const to = turnPage(boxes, innerHeight, scrollY, Math.sign(event.deltaY));
       if (to === null && !turning) return;
       event.preventDefault();
-      if (to === null || turning || !fresh || Math.abs(to - scrollY) < 2) return;
+      if (to === null || turning || !push || Math.abs(to - scrollY) < 2) return;
       turning = tail = true;
       timer = setTimeout(done, 1200); // where there is no scrollend event
       scrollTo({ top: to, behavior: still() ? "instant" : "smooth" });
