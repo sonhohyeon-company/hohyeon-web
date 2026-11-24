@@ -52,6 +52,12 @@ test("the first screen says who he is and offers both mails before anything else
 
 test("each product is a scene, then a page of its screens and a page of what it is built with", () => {
   const builds = { ranpick: "balls", "all-in-one-community": "phone", meokko: "duck" };
+  // The stack as app/_data/products.ts has it (names taken from the products' own repositories)
+  const stacks = {
+    ranpick: [["웹", ["Next.js 16", "React 19", "MariaDB"]], ["Android", ["Kotlin", "Jetpack Compose", "Navigation 3", "Hilt", "Room", "Ktor", "Baseline Profile"]], ["iOS", ["Swift 6", "SwiftUI", "Firebase"]]],
+    "all-in-one-community": [["Android", ["Kotlin", "Jetpack Compose", "Jsoup", "Room", "Coil", "Media3", "Hilt"]], ["iOS", ["Swift 6", "SwiftUI", "SwiftData", "SwiftSoup"]]],
+    meokko: [["웹", ["Next.js 16", "TypeScript", "Tailwind CSS v4"]], ["데이터", ["MariaDB", "Drizzle ORM"]], ["구성", ["Turborepo"]]],
+  };
   for (const id of products) {
     const section = within(byId(id));
     const scene = section.find((node) => attr(node, "data-scene") === builds[id]);
@@ -70,9 +76,9 @@ test("each product is a scene, then a page of its screens and a page of what it 
       assert.notEqual(attr(tile, "data-rise"), undefined);
       assert.match(attr(tile, "style"), new RegExp(`--i:\\s*${i}\\b`));
       assert.ok(textOf(within(tile).find((node) => node.tagName === "dt")).trim());
-      const names = within(within(tile).find((node) => node.tagName === "dd")).filter((node) => node.tagName === "span").map(textOf);
-      assert.ok(names.length >= 1 && names.every((name) => name.length <= 18 && !/[.,요]$/.test(name)), `${id}: names only, no sentences (${names.join(" / ")})`);
     }
+    const shown = tiles.map((tile) => [textOf(within(tile).find((node) => node.tagName === "dt")), within(within(tile).find((node) => node.tagName === "dd")).filter((node) => node.tagName === "span").map(textOf)]);
+    assert.deepEqual(shown, stacks[id], `${id}: exactly its stack (app/_data/products.ts)`);
     assert.equal(pages.at(-1).childNodes.length, 1);
     assert.ok(!within(pages.at(-1)).some((node) => node.tagName === "p" && !hasClass("page-kicker")(node)), `${id}: nothing but the stack on its page`);
     // 2026-11-21: nothing is folded away ("접는 기능 없어도 돼")
@@ -81,7 +87,11 @@ test("each product is a scene, then a page of its screens and a page of what it 
   // 2026-11-24: the gathering toy is gone ("한 앱으로 모으기 … 쓸모없는 화면이야")
   assert.ok(!nodes.some((node) => attr(node, "data-toy") === "merge") && !html.includes("한 앱으로 모으기"));
   // The odds, and that 랜픽 predicts nothing, stand under the draw and are never folded away
-  const fine = nodes.find(hasClass("odds"));
+  const draw = within(byId("ranpick")).find(hasClass("draw"));
+  const inDraw = draw.childNodes.filter((node) => node.tagName);
+  const fine = inDraw.find(hasClass("odds"));
+  assert.ok(inDraw.indexOf(fine) > inDraw.findIndex((node) => attr(node, "data-draw") !== undefined), "Under the draw button");
+  assert.equal(nodes.filter(hasClass("odds")).length, 1);
   assert.ok(textOf(fine).includes("8,145,060분의 1") && textOf(fine).includes("당첨을 예측하지 않아요"));
   let parent = fine.parentNode;
   while (parent) { assert.notEqual(parent.tagName, "details", "The lottery odds stay visible"); parent = parent.parentNode; }
