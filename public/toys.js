@@ -1,5 +1,5 @@
-// The home page toys: gathering posts, asking 꽥꼬, and the blank on the last wall. Without this
-// script each shows a still state. Transforms and opacity only; reduced motion skips the motion.
+// The home page's small scripts: turning a page at a time, asking 꽥꼬, and the blank on the last
+// wall. Without this script the page scrolls plainly and each shows a still state.
 // (The bricks themselves are world/main.js.)
 
 /** The asking toy's words as the page writes them: "dev=코드,에러;travel=여행,…" */
@@ -53,13 +53,14 @@ if (typeof document !== "undefined") {
 
   // ---------- A page at a time ----------
   // The page already stops on every scene by itself (CSS scroll snapping: touch, keys). A wheel
-  // needs help: one notch moves 100px and Chrome snaps it straight back. So on a scene, or at the
-  // edge of a sheet, one turn of the wheel (or one swipe on a trackpad) turns one page; inside a
-  // sheet the wheel scrolls as always. A turn needs a new push: the fading tail of the swipe that
-  // turned the last page is ignored. A new push is a wheel event after a pause, or one at least as
-  // strong as the one before it (a tail only fades; the notches of a mouse wheel keep their size).
-  // The page snaps only once this is listening, so without it the wheel scrolls plainly.
-  const pages = [...document.querySelectorAll(".scene, .sheet, .footer")];
+  // needs help: one notch moves 100px and Chrome snaps it straight back. So one turn of the wheel
+  // (or one swipe on a trackpad) turns one page; inside a
+  // page taller than the screen the wheel scrolls as always. A turn needs a new push: the rest of
+  // the swipe that turned the last page is ignored. A new push is a wheel event after a pause, or a
+  // notch of a mouse wheel (it counts in lines or pages, or repeats the size of the one before
+  // exactly; a swipe's sizes rise and fade). The page snaps only once this is listening, so without
+  // it the wheel scrolls plainly.
+  const pages = [...document.querySelectorAll(".scene, .page, .footer")];
   if (pages.length) {
     let turning = false, tail = false, last = 0, before = 0, timer;
     document.documentElement.classList.add("paged");
@@ -67,10 +68,10 @@ if (typeof document !== "undefined") {
     addEventListener("scrollend", done);
     addEventListener("wheel", (event) => {
       if (event.ctrlKey || Math.abs(event.deltaX) > Math.abs(event.deltaY) || !event.deltaY || document.querySelector("dialog[open]")) return;
-      const size = Math.abs(event.deltaY), push = event.timeStamp - last > 160 || (size >= 50 && size >= before);
+      const size = Math.abs(event.deltaY), push = event.timeStamp - last > 160 || event.deltaMode !== 0 || (size >= 50 && size === before);
       last = event.timeStamp;
       before = size;
-      // The rest of the swipe that turned the page does nothing more (it would drift on into a sheet)
+      // The rest of the swipe that turned the page does nothing more (it would drift on into a taller page)
       if (push && !turning) tail = false;
       else if (tail) { event.preventDefault(); return; }
       const boxes = pages.map((page) => { const box = page.getBoundingClientRect(); return [box.top + scrollY, box.height]; });
@@ -82,27 +83,11 @@ if (typeof document !== "undefined") {
       timer = setTimeout(done, 1200); // where there is no scrollend event
       scrollTo({ top: to, behavior: still() ? "instant" : "smooth" });
     }, { passive: false });
-  }
-
-  // ---------- 올인원 커뮤니티: titles gather into one app ----------
-  const merge = document.querySelector('[data-toy="merge"]');
-  if (merge) {
-    const button = merge.querySelector("[data-gather]");
-    let touched = false;
-    const gather = (on) => {
-      merge.classList.toggle("is-scattered", !on);
-      button.setAttribute("aria-pressed", String(on));
-    };
-    button.hidden = false;
-    button.addEventListener("click", () => { touched = true; gather(merge.classList.contains("is-scattered")); });
-    if (!still()) {
-      gather(false);
-      new IntersectionObserver(([entry], observer) => {
-        if (!entry.isIntersecting) return;
-        observer.disconnect();
-        setTimeout(() => { if (!touched) gather(true); }, 700);
-      }, { threshold: 0.6 }).observe(merge);
-    } else gather(true);
+    // What is on a page comes up into place the first time the page arrives (app/globals.css [data-rise])
+    const arrive = new IntersectionObserver((entries) => {
+      for (const entry of entries) if (entry.isIntersecting) { entry.target.classList.add("is-in"); arrive.unobserve(entry.target); }
+    }, { threshold: 0.3 });
+    for (const page of pages) if (page.matches(".page")) arrive.observe(page);
   }
 
   // ---------- 머꼬: 꽥꼬 picks where to go ----------

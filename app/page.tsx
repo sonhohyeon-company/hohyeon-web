@@ -9,7 +9,8 @@ import { Community, Meokko, Ranpick } from "./_sections/tracks";
 import { Work } from "./_sections/work";
 
 // The home page opens on the blue plate (legal pages keep light/dark). One fixed canvas behind it
-// holds the world (world/main.js); scenes are windows onto it, sheets of paper slide over it.
+// holds the world (world/main.js); scenes are windows onto it, and every other page covers it. A
+// screen at a time: each scene and each page is one screen with one thing on it.
 export const viewport: Viewport = { themeColor: "#4069f3", colorScheme: "light" };
 
 export default function Home() {
@@ -26,11 +27,9 @@ export default function Home() {
           <Community />
           <Meokko />
         </div>
-        <div className="sheet sheet--after">
-          <How />
-          <Work />
-          <About />
-        </div>
+        <How />
+        <Work />
+        <About />
         <Contact />
       </main>
       <Footer />

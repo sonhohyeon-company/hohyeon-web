@@ -2,15 +2,15 @@ import type { CSSProperties } from "react";
 import { Specs } from "../_components/brand";
 import { about, career, principles, toolbox } from "../_data/site";
 
-// How he works: each habit runs across the page on a tape in a product colour, the tapes crossing
-// at slight angles; what it means sits under its tape. Then the toolbox.
+// How he works, one page: each habit runs across the page on a tape in a product colour, the tapes
+// crossing at slight angles; what it means sits under its tape.
 export function How() {
   return (
-    <section id="how" className="how" aria-labelledby="how-title">
+    <section id="how" className="page how" aria-labelledby="how-title">
       {/* Stops the moving words without any script: the tapes are its later siblings (~) */}
       <input type="checkbox" id="tapes-pause" className="tapes-pause" />
       <div className="how-head shell">
-        <h2 id="how-title" className="section-title">이렇게 만들어요</h2>
+        <h2 id="how-title" className="section-title">이렇게 만들어요.</h2>
         <label htmlFor="tapes-pause" title="흐름 멈추기"><span className="sr-only">흐름 멈추기</span></label>
       </div>
       <ul className="tapes">
@@ -27,10 +27,6 @@ export function How() {
           );
         })}
       </ul>
-      <div className="shell">
-        <h3 className="sub">쓰는 도구</h3>
-        <Specs rows={toolbox} />
-      </div>
     </section>
   );
 }
@@ -50,16 +46,21 @@ const spans = (() => {
   return { from, years: Math.ceil(Math.max(...bricks.map((brick) => brick.to)) / 12), bricks };
 })();
 
-// Who he is, and where he has worked as a chart of bricks on a shared year axis: each brick as long
-// as the time there, so overlaps show (the dates are also written out, as they are).
+// Who he is and what he builds with, beside where he has worked as a chart on a shared year axis:
+// each bar as long as the time there, so overlaps show (the dates are also written out, as they are).
 export function About() {
   return (
-    <section id="about" className="about shell" aria-labelledby="about-title">
+    <section id="about" className="page" aria-labelledby="about-title">
+     <div className="about shell">
       <div className="about-copy">
-        <h2 id="about-title" className="section-title">{about.title}</h2>
-        {about.paragraphs.map((paragraph) => <p key={paragraph}>{paragraph}</p>)}
+        <h2 id="about-title" className="section-title" data-rise>{about.title}</h2>
+        {about.paragraphs.map((paragraph) => <p key={paragraph} data-rise>{paragraph}</p>)}
+        <div data-rise>
+          <h3 className="sub">쓰는 도구</h3>
+          <Specs rows={toolbox} />
+        </div>
       </div>
-      <div className="career" id="experience">
+      <div className="career" id="experience" data-rise>
         <h3 className="sub">거쳐 온 곳</h3>
         <ol className="chart" style={{ "--months": spans.years * 12, "--years": spans.years } as CSSProperties}>
           {career.map((item, index) => {
@@ -78,6 +79,7 @@ export function About() {
           {Array.from({ length: spans.years }, (_, i) => <span key={i}>{spans.from + i}</span>)}
         </p>
       </div>
+     </div>
     </section>
   );
 }

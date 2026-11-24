@@ -1,13 +1,13 @@
-// The world behind the home page: one set of toy bricks on a studded plate, built into a different
+// The world behind the home page: one set of toy bricks on a studio floor, built into a different
 // thing for every scene. Scrolling carries the bricks from one build to the next (they leave from the
 // top, fly over, and land from the ground up); the page's own layout says where each build stands
 // (a [data-spot] box per [data-scene] section), so the canvas never needs its own breakpoints.
 // three.js draws it: real shadows, plastic that catches the room. Nothing moves, nothing is drawn.
 // Bundled to public/world.js by scripts/build-world.mjs.
 import {
-  BoxGeometry, CanvasTexture, Color, CylinderGeometry, DataTexture, DirectionalLight, Fog, HemisphereLight, InstancedBufferAttribute,
+  BoxGeometry, CanvasTexture, Color, CylinderGeometry, DirectionalLight, Fog, HemisphereLight, InstancedBufferAttribute,
   InstancedMesh, LinearFilter, LinearMipmapLinearFilter, Mesh, MeshBasicMaterial, MeshStandardMaterial, NeutralToneMapping, PCFShadowMap,
-  PerspectiveCamera, Plane, PlaneGeometry, PMREMGenerator, Raycaster, RepeatWrapping, RGBAFormat, Scene, SRGBColorSpace,
+  PerspectiveCamera, Plane, PlaneGeometry, PMREMGenerator, Raycaster, Scene,
   Vector2, Vector3, WebGLRenderer,
 } from "three";
 import { RoomEnvironment } from "three/addons/environments/RoomEnvironment.js";
@@ -58,20 +58,14 @@ async function start() {
   sun.castShadow = true;
   const coarse = matchMedia("(pointer: coarse)").matches;
   sun.shadow.mapSize.set(coarse ? 1024 : 2048, coarse ? 1024 : 2048);
-  Object.assign(sun.shadow.camera, { left: -36, right: 36, top: 38, bottom: -22, near: 1, far: 150 });
+  Object.assign(sun.shadow.camera, { left: -44, right: 44, top: 44, bottom: -30, near: 1, far: 170 });
   sun.shadow.bias = -0.0004;
   sun.shadow.normalBias = 0.04;
   sun.shadow.radius = 2.5;
   world.add(sun, new HemisphereLight(0xffffff, 0x8892a6, 0.9));
 
-  // The plate: studs as a bump and a shade, tiled once per unit (the bricks carry real studs)
-  const plate = new MeshStandardMaterial({ roughness: 0.42, map: studs(false), normalMap: studs(true) });
-  plate.normalScale = new Vector2(1.1, 1.1);
-  for (const map of [plate.map, plate.normalMap]) {
-    map.wrapS = map.wrapT = RepeatWrapping;
-    map.repeat.set(600, 600);
-    map.anisotropy = renderer.capabilities.getMaxAnisotropy();
-  }
+  // The studio floor: smooth, a little sheen, running off into the backdrop's colour
+  const plate = new MeshStandardMaterial({ roughness: 0.9, envMapIntensity: 0 }); // matt: the room's lamps would show as bands on it
   const floor = new Mesh(new PlaneGeometry(600, 600), plate);
   floor.rotation.x = -Math.PI / 2;
   floor.receiveShadow = true;
@@ -380,7 +374,7 @@ diffuseColor.rgb = mix(diffuseColor.rgb, pb.rgb, pb.a * vShow.y);`);
 
   // How far the page has come. The trip to scene k starts three quarters of a screen before its
   // section reaches the top (a whole screen when it comes right under the scene before it, no
-  // paper between) and ends as it gets there, where scrolling stops.
+  // page between) and ends as it gets there, where scrolling stops.
   function progress(height) {
     let p = 0;
     for (let k = 1; k <= last; k++) {
@@ -423,7 +417,7 @@ diffuseColor.rgb = mix(diffuseColor.rgb, pb.rgb, pb.a * vShow.y);`);
     at = time;
     if (canvas.clientWidth !== width || canvas.clientHeight !== height) resize();
     const view = innerHeight;
-    // Under a sheet of paper no scene shows, so nothing is drawn
+    // While a page covers the world no scene shows, so nothing is drawn
     const seen = scenes.some((scene) => { const box = scene.el.getBoundingClientRect(); return box.bottom > 0 && box.top < view; });
     const goal = progress(view);
     let moving = false;
@@ -466,9 +460,9 @@ diffuseColor.rgb = mix(diffuseColor.rgb, pb.rgb, pb.a * vShow.y);`);
     // where they are drawn and in which colours goes with the page: what is on screen is the scene
     // the page shows, never a spot that has already scrolled away.
     const s = Math.max(0, Math.min(1, goal - k));
-    // With paper between two scenes, the old build is already standing in the new scene (in its
-    // spot and its colours) when the paper lifts off it, and is rebuilt there. The switch happens
-    // while the paper hides the world.
+    // With pages between two scenes, the old build is already standing in the new scene (in its
+    // spot and its colours) when that scene comes up, and is rebuilt there. The switch happens
+    // while a page hides the world.
     const apart = b !== a && !b.joined && (s > 0 || a.el.getBoundingClientRect().bottom <= 0);
     const boxB = b.spot.getBoundingClientRect(), boxA = apart ? boxB : a.spot.getBoundingClientRect();
     const ax = boxA.left + boxA.width / 2, ay = boxA.top + boxA.height / 2, bx = boxB.left + boxB.width / 2, by = boxB.top + boxB.height / 2;
@@ -591,29 +585,4 @@ diffuseColor.rgb = mix(diffuseColor.rgb, pb.rgb, pb.a * vShow.y);`);
   ready = true;
   if (!calm && scrollY < 8) began = performance.now();
   ask();
-}
-
-// The plate's studs, one per tile: the bump (a normal map) or the shade around each stud's foot
-function studs(bump) {
-  const size = 64, data = new Uint8Array(size * size * 4);
-  for (let y = 0; y < size; y++) for (let x = 0; x < size; x++) {
-    const dx = (x + 0.5) / size - 0.5, dy = (y + 0.5) / size - 0.5, d = Math.hypot(dx, dy) || 1e-6, i = (y * size + x) * 4;
-    const edge = Math.exp(-(((d - 0.3) / 0.03) ** 2)); // the stud's wall, a ring
-    if (bump) {
-      data[i] = 128 + 120 * edge * dx / d; data[i + 1] = 128 + 120 * edge * dy / d; data[i + 2] = 255;
-    } else {
-      // Lit top, a soft dark foot on the side away from the light
-      const foot = Math.exp(-(((d - 0.36) / 0.05) ** 2)) * (0.55 + 0.45 * (dx - dy) / d / Math.SQRT2);
-      const v = 255 * Math.min(1, (d < 0.3 ? 1 : 0.93) - 0.3 * Math.max(0, foot));
-      data[i] = data[i + 1] = data[i + 2] = v;
-    }
-    data[i + 3] = 255;
-  }
-  const texture = new DataTexture(data, size, size, RGBAFormat);
-  if (!bump) texture.colorSpace = SRGBColorSpace;
-  texture.generateMipmaps = true;
-  texture.minFilter = LinearMipmapLinearFilter;
-  texture.magFilter = LinearFilter;
-  texture.needsUpdate = true;
-  return texture;
 }

@@ -1,6 +1,6 @@
 import Image from "next/image";
 import type { CSSProperties, ReactNode } from "react";
-import { MeokkoMark, Specs } from "../_components/brand";
+import { Bento, MeokkoMark } from "../_components/brand";
 import { kinds, Picture, ScreenLink } from "../_components/media";
 import { community, meokko, ranpick, type Product, type Screen } from "../_data/products";
 
@@ -8,13 +8,13 @@ type Kind = (typeof kinds)[keyof typeof kinds];
 type Card = Screen & { title: string; text: ReactNode };
 
 // A product's real screens as a strip to swipe through, each with what it shows written under it
-// (a tap opens the viewer, public/gallery.js)
+// (a tap opens the viewer, public/gallery.js). They come in one after another as the page arrives.
 function Shots({ title, screens, kind }: { title: string; screens: readonly Card[]; kind: Kind }) {
   const web = kind === kinds.web;
   return (
     <ul className={`shots${web ? " shots--web" : ""}`} data-gallery aria-label={`${title} 화면`}>
-      {screens.map((screen) => (
-        <li key={screen.name}>
+      {screens.map((screen, i) => (
+        <li key={screen.name} data-rise style={{ "--i": i } as CSSProperties}>
           <ScreenLink screen={screen} kind={kind}>
             <Picture screen={screen} kind={kind} sizes={web ? "(max-width:760px) 84vw, 560px" : "(max-width:760px) 58vw, 250px"} />
           </ScreenLink>
@@ -26,16 +26,16 @@ function Shots({ title, screens, kind }: { title: string; screens: readonly Card
   );
 }
 
-// One product. First its scene: what it is beside the thing the bricks build for it (world/main.js
-// builds it in the spot; without the world the spot shows the app's icon). Then a sheet of paper
-// slides over the world: a toy that does what the product does, every real screen, what it is
-// built with.
-function Product({ product, scene, shot, actions, spot, toy, shots, children }: {
-  product: Product; scene: string; shot?: string; actions: ReactNode; spot?: ReactNode; toy?: ReactNode; shots: ReactNode; children?: ReactNode;
+// One product, a screen at a time. Its scene: what it is, and under it the thing the bricks build
+// for it (world/main.js builds it in the spot; without the world the spot shows the app's icon).
+// Then a page of its real screens and a page of what it is built with (tiles that land one by one);
+// a product with a toy has a page for that first.
+function Product({ product, scene, shot, actions, under, toy, ask, shots, children }: {
+  product: Product; scene: string; shot?: string; actions: ReactNode; under?: ReactNode; toy?: ReactNode; ask?: string; shots: ReactNode; children?: ReactNode;
 }) {
   return (
     <section id={product.id} className="app" data-tone={product.tone} aria-labelledby={`${product.id}-title`}>
-      <div className="scene" data-scene={scene} data-shot={shot} data-yaw="-14" data-pitch="10">
+      <div className="scene" data-scene={scene} data-shot={shot} data-yaw="-12" data-pitch="9">
         <div className="scene-frame shell">
           <div className="scene-copy">
             <h2 id={`${product.id}-title`} className="product-name">
@@ -51,39 +51,35 @@ function Product({ product, scene, shot, actions, spot, toy, shots, children }: 
           <div className="spot" data-spot>
             {/* eslint-disable-next-line @next/next/no-img-element -- the still picture: the app's icon */}
             <img className="spot-still" src={product.icon} alt="" width={160} height={160} loading="lazy" />
-            {spot}
           </div>
+          {under}
         </div>
       </div>
-      <div className="sheet">
-        {toy && <div className="shell"><div className="toy-panel">{toy}</div></div>}
+      {toy && (
+        <div className="page page--toy">
+          <div className="shell">
+            <p className="page-kicker" data-rise>{product.name}</p>
+            <h3 className="page-title" data-rise>{ask}</h3>
+            <div data-rise style={{ "--i": 2 } as CSSProperties}>{toy}</div>
+          </div>
+        </div>
+      )}
+      <div className="page page--shots">
         <div className="shell">
-          <h3 className="sheet-title">{product.name}의 실제 화면</h3>
+          <p className="page-kicker" data-rise>{product.name}</p>
+          <h3 className="page-title" data-rise>실제 화면.</h3>
         </div>
         {shots}
+      </div>
+      <div className="page page--tech">
         <div className="shell">
-          <h3 className="sub">만든 기술</h3>
-          <Specs rows={product.specs} />
+          <p className="page-kicker" data-rise>{product.name}</p>
+          <h3 className="page-title" data-rise>만든 기술.</h3>
+          <Bento rows={product.specs} />
           {children}
         </div>
       </div>
     </section>
-  );
-}
-
-// 올인원 커뮤니티: titles in every site's own look, gathered into one clean list in one app.
-// Readable as a list without the script; with it they start scattered and gather when seen.
-function Merge() {
-  return (
-    <div className="toy merge" data-toy="merge">
-      <div className="merge-app">
-        <p className="merge-bar" aria-hidden="true">{community.name}</p>
-        <ol className="posts">
-          {community.posts.map((title, i) => <li key={title} style={{ "--i": i } as CSSProperties}>{title}</li>)}
-        </ol>
-      </div>
-      <button type="button" className="btn btn--light" aria-pressed="false" data-gather hidden>한 앱으로 모으기</button>
-    </div>
   );
 }
 
@@ -126,7 +122,7 @@ export function Ranpick() {
       </>}
       // The draw: the same bricks rebuilt into six new numbers (world/main.js shows the button and
       // says the numbers here). A random draw like the app's number maker; the odds stand under it.
-      spot={
+      under={
         <div className="draw">
           <button type="button" className="btn btn--tone" data-draw hidden>이 블록으로 번호 뽑기</button>
           <p className="sr-only" aria-live="polite" data-tray />
@@ -135,7 +131,7 @@ export function Ranpick() {
       }
       shots={<Shots title={ranpick.name} screens={ranpick.shots} kind={kinds.android} />}
     >
-      <p className="fineprint">{ranpick.note}</p>
+      <p className="fineprint" data-rise>{ranpick.note}</p>
     </Product>
   );
 }
@@ -150,7 +146,6 @@ export function Community() {
         <a className="btn btn--tone" href={community.url}>Google Play</a>
         <a className="btn btn--line" href={community.appStoreUrl}>App Store</a>
       </>}
-      toy={<Merge />}
       shots={<Shots title={community.name} screens={community.shots} kind={kinds.app} />}
     />
   );
@@ -164,6 +159,7 @@ export function Meokko() {
       scene="duck"
       actions={<a className="btn btn--tone" href={meokko.url}>meokko.com 열기</a>}
       toy={<Ask />}
+      ask="꽥꼬한테 물어보세요."
       shots={
         <Shots
           title={meokko.name}

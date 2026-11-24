@@ -143,8 +143,8 @@ export function phone() {
   const lean = [Math.sin(-0.05), 0, 0, Math.cos(-0.05)];
   place(out, body, [0, 0.05, 0], lean);
   const around = [
-    [-14.5, 18.5, 1, 0.34, SUN, 0x1b1a17], [-16.5, 11, 3.5, 0.42, WHITE, INK], [-13.5, 4, 5.5, 0.3, 0x35c98b, 0x06301f],
-    [14.5, 20, 0.5, -0.36, 0x7cc4ff, 0x06243f], [16.5, 12.5, 3, -0.44, NAVY, GOLD], [13.5, 5, 5.5, -0.3, PAPER, INK],
+    [-14.5, 18.5, 1, 0.34, SUN, 0x1b1a17], [-16.5, 11, 3.5, 0.42, BLUE, WHITE], [-13.5, 4, 5.5, 0.3, 0x35c98b, 0x06301f],
+    [14.5, 20, 0.5, -0.36, 0x7cc4ff, 0x06243f], [16.5, 12.5, 3, -0.44, NAVY, GOLD], [13.5, 5, 5.5, -0.3, CORAL, WHITE],
   ];
   around.forEach(([x, y, z, angle, colour, ink], i) => place(out, bubble(colour, ink, x > 0, `s${i}`), [x, y, z], yaw(angle)));
   return finish(out);

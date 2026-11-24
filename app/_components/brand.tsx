@@ -1,3 +1,4 @@
+import type { CSSProperties } from "react";
 import type { Spec } from "../_data/products";
 
 /** 머꼬's question mark (meokko-web packages/ui BrandSymbol) */
@@ -15,6 +16,15 @@ export function Specs({ rows }: { rows: readonly Spec[] }) {
   return (
     <dl className="specs">
       {rows.map(([label, value]) => <div key={label}><dt>{label}</dt><dd>{value}</dd></div>)}
+    </dl>
+  );
+}
+
+/** What something is built with, as tiles: a small label and what it says, large. They land one by one as their page arrives. */
+export function Bento({ rows }: { rows: readonly Spec[] }) {
+  return (
+    <dl className="bento">
+      {rows.map(([label, value], i) => <div key={label} data-rise style={{ "--i": i } as CSSProperties}><dt>{label}</dt><dd>{value}</dd></div>)}
     </dl>
   );
 }

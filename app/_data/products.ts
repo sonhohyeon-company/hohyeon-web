@@ -66,15 +66,6 @@ export const community = {
   summary: "여러 커뮤니티의 글과 댓글을 한 앱에서 읽는 커뮤니티 뷰어",
   platforms: "Android · iOS",
   headline: ["흩어진 커뮤니티들을", "앱 하나로"],
-  /** The gathering toy: titles as the app shows them in its own screenshot (aioc-02: hohyeon.dev dev notes read in the app) */
-  posts: [
-    "JSON에 저장한 한글이 Windows에서 깨진 이유",
-    "30일 뒤 메일을 setTimeout으로 걸었더니 바로 보내진 이유",
-    "테스트가 깨지자 정리 step까지 건너뛰던 이유",
-    "nginx 뒤 Spring 앱의 redirect_uri가 http로 만들어진 이유",
-    "한글로 올린 파일을 받았더니 파일명이 깨진 이유",
-    "매출을 BETWEEN으로 뽑았더니 마지막 날 주문이 없던 이유",
-  ],
   lead: "자주 가는 커뮤니티들의 글과 댓글을 읽기 편한 화면 하나로 모았어요. 가입 없이 바로 쓰고, 다른 곳도 주소만 넣으면 탭으로 붙어요. 앱으로 읽기 어려운 곳은 웹 화면 그대로 열어요.",
   still: 720,
   schema: { type: "SoftwareApplication", category: "SocialNetworkingApplication", os: "Android, iOS" },

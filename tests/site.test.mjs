@@ -50,21 +50,31 @@ test("the first screen says who he is and offers both mails before anything else
   assert.ok(text.includes("아래로 내리면"), "Says what scrolling does");
 });
 
-test("each product is a scene and a sheet: what it is beside its build, then its screens and specs", () => {
+test("each product is a scene, then a page of its screens and a page of what it is built with", () => {
   const builds = { ranpick: "balls", "all-in-one-community": "phone", meokko: "duck" };
-  const toys = { "all-in-one-community": "merge", meokko: "ask" };
   for (const id of products) {
     const section = within(byId(id));
     const scene = section.find((node) => attr(node, "data-scene") === builds[id]);
     assert.ok(scene, `${id}: its own build`);
     assert.ok(within(scene).some(hasClass("headline")), `${id}: a headline in the scene`);
     assert.equal(within(scene).filter((node) => attr(node, "data-spot") !== undefined).length, 1, `${id}: one spot for the build`);
-    const sheet = section.find(hasClass("sheet"));
-    if (toys[id]) assert.ok(within(sheet).some((node) => attr(node, "data-toy") === toys[id]), `${id}: its own toy`);
-    // 2026-11-21: specs are always open ("접는 기능 없어도 돼")
+    // 2026-11-24 ("한 페이지에 하나의 영역만"): one thing per page
+    const pages = section.filter(hasClass("page"));
+    assert.deepEqual(pages.map((page) => attr(page, "class")), [...(id === "meokko" ? ["page page--toy"] : []), "page page--shots", "page page--tech"], `${id}: its pages`);
+    assert.ok(within(pages.at(-2)).some(hasClass("shots")) && !within(pages.at(-2)).some(hasClass("bento")));
+    // What it is built with: tiles that land one by one, each a label and what it says
+    const tiles = within(pages.at(-1)).filter((node) => node.tagName === "div" && hasClass("bento")(node.parentNode));
+    assert.ok(tiles.length >= 3, `${id}: tiles`);
+    for (const [i, tile] of tiles.entries()) {
+      assert.notEqual(attr(tile, "data-rise"), undefined);
+      assert.match(attr(tile, "style"), new RegExp(`--i:\\s*${i}\\b`));
+      assert.ok(textOf(within(tile).find((node) => node.tagName === "dt")).trim() && textOf(within(tile).find((node) => node.tagName === "dd")).trim());
+    }
+    // 2026-11-21: nothing is folded away ("접는 기능 없어도 돼")
     assert.ok(!section.some((node) => node.tagName === "details"), `${id}: nothing folded`);
-    assert.ok(within(sheet).some(hasClass("shots")) && within(sheet).some(hasClass("specs")), `${id}: screens and specs on the sheet`);
   }
+  // 2026-11-24: the gathering toy is gone ("한 앱으로 모으기 … 쓸모없는 화면이야")
+  assert.ok(!nodes.some((node) => attr(node, "data-toy") === "merge") && !html.includes("한 앱으로 모으기"));
   // The odds are never folded away
   const fine = nodes.find(hasClass("fineprint"));
   let parent = fine.parentNode;
@@ -92,14 +102,6 @@ test("the toys work without their script and say what they do", async () => {
   assert.notEqual(attr(draw, "hidden"), undefined, "No dead button without the script");
   assert.equal(attr(nodes.find((node) => attr(node, "data-tray") !== undefined), "aria-live"), "polite");
   assert.ok(textOf(draw.parentNode).includes("8,145,060분의 1"), "The odds stand beside the draw");
-  // 올인원 커뮤니티: real post titles from the app's own screenshot, never a community's name
-  const merge = nodes.find((node) => attr(node, "data-toy") === "merge");
-  const posts = within(merge).filter((node) => node.tagName === "li");
-  assert.equal(posts.length, 6);
-  assert.ok(textOf(merge).includes("setTimeout"));
-  const gather = within(merge).find((node) => node.tagName === "button");
-  assert.equal(attr(gather, "aria-pressed"), "false");
-  assert.notEqual(attr(gather, "hidden"), undefined);
   // 머꼬: the blank is a real field; without the script the answer lists all three
   const ask = nodes.find((node) => attr(node, "data-toy") === "ask");
   const field = within(ask).find((node) => node.tagName === "input");
@@ -143,7 +145,7 @@ test("the toys script routes questions and carries the typed words into the mail
   assert.equal(written2.split("&body=")[1], plain.split("&body=")[1]);
 });
 
-test("the page turns a page at a time: scenes are one screen, sheets scroll inside", async () => {
+test("the page turns a screen at a time: every scene and page is one screen", async () => {
   // 2026-11-24 ("스크롤할 때 한 페이지씩 넘어가는 걸로, 지금은 중간중간 끊겨"): scrolling stops on every
   // scene (CSS snapping for touch and keys); the wheel is turned into page turns by public/toys.js
   const css = await readFile(new URL("../app/globals.css", import.meta.url), "utf8");
@@ -151,13 +153,24 @@ test("the page turns a page at a time: scenes are one screen, sheets scroll insi
   assert.match(css, /:root\.paged \{ scroll-snap-type: y mandatory; \}/);
   assert.doesNotMatch(css.replace(/:root\.paged \{[^}]*\}/, ""), /scroll-snap-type: y/);
   // A scene fills the screen with a phone's toolbars away (lvh); its frame fits with them showing (svh)
-  assert.match(css, /\.scene \{[^}]*min-height: 100lvh;[^}]*scroll-snap-align: start; scroll-snap-stop: always; \}/);
+  // Each fills the screen there is now (dvh: a phone's toolbars showing or away); a scene's frame fits with them showing (svh)
+  assert.match(css, /\.scene, \.page \{[^}]*min-height: 100dvh;[^}]*scroll-snap-align: start; scroll-snap-stop: always; \}/);
   assert.match(css, /\.scene-frame \{[^}]*min-height: 100svh;/);
-  assert.match(css, /\.sheet \{ scroll-snap-align: start; \}/);
+  // Every part of the page is a scene or a page: nothing is left between them
+  const main = nodes.find((node) => node.tagName === "main");
+  const loose = (node) => node.tagName && node.tagName !== "canvas" && !hasClass("scene")(node) && !hasClass("page")(node);
+  for (const child of main.childNodes.filter((node) => node.tagName)) {
+    if (attr(child, "id") === "projects") for (const app of child.childNodes) assert.ok(!app.childNodes.some(loose), "A product is only scenes and pages");
+    else assert.ok(!loose(child), `${child.tagName}.${attr(child, "class")} is a scene or a page`);
+  }
+  // What is on a page comes up as it arrives, only where the script marks arrival and motion is welcome
+  assert.match(css, /@media \(prefers-reduced-motion: no-preference\) \{\s*\.paged \.page \[data-rise\]/);
+  assert.match(css, /\.paged \.page:not\(\.is-in\) \[data-rise\] \{ opacity: 0;/);
   assert.match(css, /\.footer \{ scroll-snap-align: end; \}/, "The end of the page is a place to rest too");
   const source = await (await fetch(`${base}/toys.js`)).text();
   assert.match(source, /classList\.add\("paged"\)/);
-  // A page as [top, height]: three scenes of 900, a sheet of 2000 between, a footer of 100
+  assert.match(source, /classList\.add\("is-in"\)/);
+  // A page as [top, height]: three of 900, one of 2000 between (taller than the screen), a footer of 100
   const pages = [[0, 900], [900, 900], [1800, 2000], [3800, 900], [4700, 100]];
   const places = JSON.parse(JSON.stringify(runInNewContext(`${source}\nrestingPlaces(pages, 900)`, { pages })));
   assert.deepEqual(places, [0, 900, 1800, 2900, 3800, 3900], "Tops, a tall page's bottom edge, and the end of the page");
@@ -278,7 +291,7 @@ test("no record metaphors are left on the page", () => {
   }
 });
 
-test("how he works runs on four tapes, then the toolbox", () => {
+test("how he works runs on four tapes; the toolbox stands beside the career", () => {
   const how = within(byId("how"));
   const tapes = how.filter((node) => node.tagName === "li" && hasClass("tapes")(node.parentNode));
   assert.equal(tapes.length, 4);
@@ -287,7 +300,7 @@ test("how he works runs on four tapes, then the toolbox", () => {
     assert.equal(attr(within(tape).find(hasClass("tape-run")), "aria-hidden"), "true");
     assert.ok(within(tape).some((node) => node.tagName === "h3") && within(tape).some((node) => node.tagName === "p"));
   }
-  assert.ok(how.some(hasClass("specs")), "The toolbox");
+  assert.ok(within(byId("about")).some(hasClass("specs")), "The toolbox");
   // Moving words can be stopped without a script: a native checkbox the tapes listen to
   const pause = how.find((node) => node.tagName === "input" && attr(node, "type") === "checkbox");
   const label = how.find((node) => node.tagName === "label" && attr(node, "for") === attr(pause, "id"));

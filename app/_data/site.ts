@@ -57,7 +57,7 @@ export const toolbox = [
 
 /** What a client can hand over. Each points at the part of this page that proves it. */
 export const services = {
-  title: "이런 일을 맡길 수 있어요",
+  title: "이런 일을 맡길 수 있어요.",
   lead: "외주도 협업도 받아요. 위에서 본 서비스들이 각각의 증거예요.",
   /** Beside the commission button under the list */
   ask: "메일에 만들고 싶은 것만 적어 주세요.",
@@ -70,7 +70,7 @@ export const services = {
 } as const;
 
 export const about = {
-  title: `${person.since}년부터 만들어 왔어요`,
+  title: `${person.since}년부터 만들어 왔어요.`,
   paragraphs: [
     "회사에서는 은행 태블릿 뱅킹, 자동차 금융 플랫폼, Microsoft 365 서비스를 만들었어요. 회사 밖에서는 위의 세 서비스를 직접 만들고 운영해요.",
     "웹과 앱 말고도 임베디드와 이모티콘까지 손대요. 궁금한 게 생기면 일단 만들어 보는 편이에요.",
