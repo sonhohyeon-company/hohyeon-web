@@ -20,14 +20,16 @@ export function Specs({ rows }: { rows: readonly Spec[] }) {
   );
 }
 
-/** What something is built with, as tiles: where it runs, and the names of what it is built with, large. They land one by one as their page arrives. */
+/** What something is built with: under each place it runs, the names of its stack, each a small
+ *  brick of its own. They land one after another as their page arrives. */
 export function Bento({ rows }: { rows: readonly Stack[] }) {
+  let index = 0;
   return (
     <dl className="bento">
-      {rows.map(([label, names], i) => (
-        <div key={label} data-rise style={{ "--i": i } as CSSProperties}>
-          <dt>{label}</dt>
-          <dd>{names.map((name) => <span key={name}>{name}</span>)}</dd>
+      {rows.map(([label, names]) => (
+        <div key={label}>
+          <dt data-rise style={{ "--i": index } as CSSProperties}>{label}</dt>
+          <dd>{names.map((name) => <span key={name} data-rise style={{ "--i": index++ } as CSSProperties}>{name}</span>)}</dd>
         </div>
       ))}
     </dl>

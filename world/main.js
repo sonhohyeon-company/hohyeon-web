@@ -64,7 +64,7 @@ async function start() {
 
   // The studio floor is the page itself: the canvas is clear, so every scene's own backdrop shows
   // through and scrolls with its words. The floor only catches the bricks' shadows.
-  const plate = new ShadowMaterial({ opacity: 0.22 });
+  const plate = new ShadowMaterial({ opacity: 0.15 });
   const floor = new Mesh(new PlaneGeometry(600, 600), plate);
   floor.rotation.x = -Math.PI / 2;
   floor.receiveShadow = true;

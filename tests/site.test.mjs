@@ -68,16 +68,15 @@ test("each product is a scene, then a page of its screens and a page of what it 
     const pages = section.filter(hasClass("page"));
     assert.deepEqual(pages.map((page) => attr(page, "class")), [...(id === "meokko" ? ["page page--toy"] : []), "page page--shots", "page page--tech"], `${id}: its pages`);
     assert.ok(within(pages.at(-2)).some(hasClass("shots")) && !within(pages.at(-2)).some(hasClass("bento")));
-    // What it is built with: tiles that land one by one, each where it runs and the names of the
-    // stack, nothing else ("만든 기술에는 기술 스택만 적어")
-    const tiles = within(pages.at(-1)).filter((node) => node.tagName === "div" && hasClass("bento")(node.parentNode));
-    assert.ok(tiles.length >= 2, `${id}: tiles`);
-    for (const [i, tile] of tiles.entries()) {
-      assert.notEqual(attr(tile, "data-rise"), undefined);
-      assert.match(attr(tile, "style"), new RegExp(`--i:\\s*${i}\\b`));
-      assert.ok(textOf(within(tile).find((node) => node.tagName === "dt")).trim());
+    // What it is built with: under each place it runs, only the names of its stack ("만든 기술에는
+    // 기술 스택만 적어"), each a small brick that lands in turn; no empty tiles ("왜 공백이 이렇게 커")
+    const rows = within(pages.at(-1)).filter((node) => node.tagName === "div" && hasClass("bento")(node.parentNode));
+    const chips = rows.flatMap((row) => within(row).filter((node) => node.tagName === "span"));
+    for (const [i, chip] of chips.entries()) {
+      assert.notEqual(attr(chip, "data-rise"), undefined);
+      assert.match(attr(chip, "style"), new RegExp(`--i:\\s*${i}\\b`), "They land in reading order");
     }
-    const shown = tiles.map((tile) => [textOf(within(tile).find((node) => node.tagName === "dt")), within(within(tile).find((node) => node.tagName === "dd")).filter((node) => node.tagName === "span").map(textOf)]);
+    const shown = rows.map((row) => [textOf(within(row).find((node) => node.tagName === "dt")), within(within(row).find((node) => node.tagName === "dd")).filter((node) => node.tagName === "span").map(textOf)]);
     assert.deepEqual(shown, stacks[id], `${id}: exactly its stack (app/_data/products.ts)`);
     assert.equal(pages.at(-1).childNodes.length, 1);
     assert.ok(!within(pages.at(-1)).some((node) => node.tagName === "p" && !hasClass("page-kicker")(node)), `${id}: nothing but the stack on its page`);
@@ -131,8 +130,8 @@ test("the toys script routes questions and carries the typed words into the mail
   assert.equal(served.status, 200);
   const source = await served.text();
   // Served without whole-line comments (scripts/finalize-static.mjs). 2026-11-24: the draw, the
-  // letter blocks, the rolling full stop and the gathering toy are gone from it, so 24 KB → 5 KB
-  assert.ok(Buffer.byteLength(source) < 5000, "Toys script budget");
+  // letter blocks, the rolling full stop and the gathering toy are gone from it and the drifting strips came, so 24 KB → 6 KB
+  assert.ok(Buffer.byteLength(source) < 6000, "Toys script budget");
   const run = (expression, extra = {}) => runInNewContext(`${source}\n${expression}`, extra);
   // 꽥꼬 picks the 머꼬 for a question, or none; the words come from the page (app/_data/products.ts)
   // Written plainly ("dev=코드,에러;travel=…"): JSON in an attribute costs an escaped quote per word
@@ -166,9 +165,10 @@ test("one thing to a screen, scrolled through as any page", async () => {
   const css = await readFile(new URL("../app/globals.css", import.meta.url), "utf8");
   assert.match(css, /\.scene, \.page \{[^}]*min-height: 100dvh;/);
   assert.match(css, /\.scene-frame \{[^}]*min-height: 100svh;/);
-  assert.doesNotMatch(css, /scroll-snap-type: y|scroll-snap-stop/, "The page scrolls freely");
+  assert.doesNotMatch(css, /scroll-snap/, "The page scrolls freely");
+  assert.doesNotMatch(css, /\.bento > div \{[^}]*(background|justify-content: space-between)/, "No tiles with empty room in them");
   const source = await (await fetch(`${base}/toys.js`)).text();
-  assert.doesNotMatch(source, /"wheel"|preventDefault\(\)[^]*scrollTo\(/, "The wheel is left alone");
+  assert.doesNotMatch(source, /passive: false|scrollTo\(/, "The wheel is left alone");
   // Every part of the page is a scene or a page: nothing is left between them
   const main = nodes.find((node) => node.tagName === "main");
   const loose = (node) => node.tagName && node.tagName !== "canvas" && !hasClass("scene")(node) && !hasClass("page")(node);
@@ -180,6 +180,15 @@ test("one thing to a screen, scrolled through as any page", async () => {
   assert.match(css, /@media \(prefers-reduced-motion: no-preference\) \{\s*\.live \.page \[data-rise\]/);
   assert.match(css, /\.live \.page:not\(\.is-in\) \[data-rise\] \{ opacity: 0;/);
   assert.match(source, /classList\.add\("live"\)[^]*classList\.add\("is-in"\)/);
+  // The real screens drift along by themselves ("실제 화면은 자동으로 움직이게"), never for reduced
+  // motion, and wait while pointed at, touched or focused
+  assert.match(source, /if \(!still\(\) && "IntersectionObserver" in window\) \{\s*for \(const strip of document\.querySelectorAll\("\.shots"\)\)/);
+  // It waits only while handled (pressed, focused by keyboard), not while merely pointed at: with
+  // the pointer resting on the page it never moved ("자동 스크롤 안 되고 있는 거 같은데?")
+  assert.match(source, /addEventListener\("pointerdown", hold\)/);
+  assert.match(source, /"focusin", \(event\) => \{ if \(event\.target\.matches\(":focus-visible"\)\) hold\(\); \}/);
+  assert.doesNotMatch(source, /pointerenter|mouseenter|mouseover/);
+  assert.match(source, /"wheel", \(event\) => \{ if \(Math\.abs\(event\.deltaX\) > Math\.abs\(event\.deltaY\)\)/, "Only a sideways wheel makes it wait");
 });
 
 test("one world behind the page: a canvas, and scenes that say what is built where", async () => {

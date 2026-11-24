@@ -38,6 +38,40 @@ if (typeof document !== "undefined") {
     for (const page of pages) arrive.observe(page);
   }
 
+  // ---------- The real screens drift along by themselves ----------
+  // To the end of the strip and back, while the strip is on screen (2026-11-25: it also waited
+  // while merely pointed at, and after any turn of the wheel, so with the pointer resting on the
+  // page it never moved). It waits only while it is being handled: pressed, touched, holding the
+  // keyboard's focus, and for a few seconds after it is swiped or wheeled sideways. Not for reduced motion.
+  if (!still() && "IntersectionObserver" in window) {
+    for (const strip of document.querySelectorAll(".shots")) {
+      let way = 1, held = false, wait = 0, seen = false, last = 0, at = 0, running = false;
+      const step = (time) => {
+        running = seen && !held;
+        if (!running) return;
+        const room = strip.scrollWidth - strip.clientWidth, dt = Math.min(50, time - last || 16);
+        last = time;
+        if (room > 4 && time > wait) {
+          // Moved by hand since the last step: carry on from there
+          if (Math.abs(strip.scrollLeft - at) > 2) at = strip.scrollLeft;
+          at += way * dt * 0.06;
+          if (at >= room) { at = room; way = -1; wait = time + 1200; } else if (at <= 0) { at = 0; way = 1; wait = time + 1200; }
+          strip.scrollLeft = at;
+        }
+        requestAnimationFrame(step);
+      };
+      const go = () => { if (!running && seen && !held) { running = true; last = 0; at = strip.scrollLeft; requestAnimationFrame(step); } };
+      const hold = () => { held = true; };
+      const release = () => { held = false; wait = performance.now() + 3000; go(); };
+      strip.addEventListener("pointerdown", hold);
+      for (const event of ["pointerup", "pointercancel", "pointerleave"]) strip.addEventListener(event, () => { if (held) release(); });
+      strip.addEventListener("focusin", (event) => { if (event.target.matches(":focus-visible")) hold(); });
+      strip.addEventListener("focusout", () => { if (held) release(); });
+      strip.addEventListener("wheel", (event) => { if (Math.abs(event.deltaX) > Math.abs(event.deltaY)) wait = performance.now() + 3000; }, { passive: true });
+      new IntersectionObserver(([entry]) => { seen = entry.isIntersecting; go(); }, { threshold: 0.2 }).observe(strip);
+    }
+  }
+
   // ---------- 머꼬: 꽥꼬 picks where to go ----------
   const ask = document.querySelector('[data-toy="ask"]');
   if (ask) {
