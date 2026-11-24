@@ -178,6 +178,7 @@ test("the page turns a screen at a time: every scene and page is one screen", as
   assert.equal(push(16, 0, 12, 12), 0, "A tail wobbling at the same small size");
   assert.equal(push(16, 0, 11, 10), 0);
   assert.equal(push(100, 0, 100, 100), 2, "A mouse wheel rolled steadily: every notch the same");
+  assert.equal(push(16, 0, 60, 60), 0, "The same size twice at the pace of frames is one swipe, not two notches");
   assert.equal(push(100, 1, 3, 3), 2, "A wheel that counts in lines");
   assert.equal(push(100, 2, 1, 1), 2, "Or in pages");
   assert.equal(push(16, 0, -20, 14), 2, "Turned the other way");

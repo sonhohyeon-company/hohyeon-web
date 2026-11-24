@@ -50,12 +50,12 @@ function turnPage(pages, screen, y, direction) {
 
 /** Is this wheel event a new push, not more of the swipe before it? 2, surely: after a pause, a
  *  notch of a mouse wheel (it counts in lines or pages, or repeats the size of the one before
- *  exactly), or turned the other way. 1, perhaps: clearly stronger than the one before (a swipe
+ *  exactly and not at the pace of screen frames, as a swipe's events come), or turned the other way. 1, perhaps: clearly stronger than the one before (a swipe
  *  begun again in the last one's tail, or the same swipe still rising). 0: no.
  *  gap: ms since the last event; mode: its deltaMode; size, before: this delta and the last, signed. */
 function newPush(gap, mode, size, before) {
   const now = Math.abs(size), was = Math.abs(before);
-  return gap > 160 || mode !== 0 || (now >= 50 && now === was) || size * before < 0 ? 2 : now > was * 1.4 + 4 ? 1 : 0;
+  return gap > 160 || mode !== 0 || (now >= 50 && now === was && gap > 40) || size * before < 0 ? 2 : now > was * 1.4 + 4 ? 1 : 0;
 }
 
 if (typeof document !== "undefined") {
