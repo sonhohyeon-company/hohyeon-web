@@ -39,7 +39,7 @@ const hasClass = (name) => (node) => (attr(node, "class") || "").split(" ").incl
 const textOf = (node) => within(node).filter((n) => n.nodeName === "#text").map((n) => n.value).join("");
 
 test("the first screen says who he is and offers both mails before anything else", () => {
-  const hero = nodes.find(hasClass("scene--first"));
+  const hero = nodes.find(hasClass("scene"));
   assert.equal(hero?.tagName, "section");
   const text = within(hero).filter((node) => node.nodeName === "#text").map((node) => node.value).join("");
   for (const words of ["손호현", "웹", "안드로이드", "iOS", "2015"]) assert.ok(text.includes(words), `Hero says ${words}`);
@@ -113,8 +113,9 @@ test("the toys script routes questions and carries the typed words into the mail
   assert.equal(served.status, 200);
   const source = await served.text();
   // Served without whole-line comments (scripts/finalize-static.mjs). 2026-11-24: the draw, the
-  // letter blocks and the rolling full stop moved into the world, so 24 KB → 6 KB
-  assert.ok(Buffer.byteLength(source) < 6000, "Toys script budget");
+  // letter blocks and the rolling full stop moved into the world, so 24 KB → 6 KB; 8 KB the same
+  // day with the wheel turning a page at a time
+  assert.ok(Buffer.byteLength(source) < 8000, "Toys script budget");
   const run = (expression, extra = {}) => runInNewContext(`${source}\n${expression}`, extra);
   // 꽥꼬 picks the 머꼬 for a question, or none; the words come from the page (app/_data/products.ts)
   // Written plainly ("dev=코드,에러;travel=…"): JSON in an attribute costs an escaped quote per word
@@ -140,6 +141,41 @@ test("the toys script routes questions and carries the typed words into the mail
   const written2 = mail(" 예약 앱 & 결제 ");
   assert.ok(written2.startsWith(`mailto:${email}?subject=${encodeURIComponent("[의뢰] ")}${encodeURIComponent("예약 앱 & 결제")}&body=`), "Encoded, so & in the words cannot start a new field");
   assert.equal(written2.split("&body=")[1], plain.split("&body=")[1]);
+});
+
+test("the page turns a page at a time: scenes are one screen, sheets scroll inside", async () => {
+  // 2026-11-24 ("스크롤할 때 한 페이지씩 넘어가는 걸로, 지금은 중간중간 끊겨"): scrolling stops on every
+  // scene (CSS snapping for touch and keys); the wheel is turned into page turns by public/toys.js
+  const css = await readFile(new URL("../app/globals.css", import.meta.url), "utf8");
+  assert.match(css, /:root:has\(\.home\) \{ scroll-snap-type: y mandatory; \}/);
+  assert.match(css, /\.scene \{[^}]*min-height: 100svh;[^}]*scroll-snap-align: start; scroll-snap-stop: always; \}/);
+  assert.match(css, /\.sheet \{ scroll-snap-align: start; \}/);
+  assert.match(css, /\.footer \{ scroll-snap-align: end; \}/, "The end of the page is a place to rest too");
+  const source = await (await fetch(`${base}/toys.js`)).text();
+  // A page as [top, height]: three scenes of 900, a sheet of 2000 between, a footer of 100
+  const pages = [[0, 900], [900, 900], [1800, 2000], [3800, 900], [4700, 100]];
+  const places = JSON.parse(JSON.stringify(runInNewContext(`${source}\nrestingPlaces(pages, 900)`, { pages })));
+  assert.deepEqual(places, [0, 900, 1800, 2900, 3800, 3900], "Tops, a tall page's bottom edge, and the end of the page");
+  const turn = (y, direction, screen = 900) => runInNewContext(`${source}\nturnPage(pages, screen, y, direction)`, { pages, screen, y, direction });
+  assert.equal(turn(0, 1), 900, "A scene to the next scene");
+  assert.equal(turn(900, 1), 1800, "A scene to the top of its sheet");
+  assert.equal(turn(1800, 1), null, "Inside a sheet the wheel just scrolls");
+  assert.equal(turn(2500, 1), null);
+  assert.equal(turn(2500, -1), null);
+  assert.equal(turn(2900, 1), 3800, "From a sheet's bottom edge to the next scene");
+  assert.equal(turn(2900, -1), null, "Back up into the sheet is plain scrolling");
+  assert.equal(turn(1800, -1), 900, "From a sheet's top edge back to its scene");
+  assert.equal(turn(3800, -1), 2900, "Up from a scene lands on the bottom of the sheet above");
+  assert.equal(turn(900, -1), 0);
+  assert.equal(turn(0, -1), 0, "Nothing above the first page");
+  assert.equal(turn(3800, 1), 3900, "The last scene to the end of the page");
+  assert.equal(turn(3900, 1), 3900, "Nothing below the end");
+  assert.equal(turn(3900, -1), 3800);
+  // Caught between two pages (a resize, a restored position): the next place that way
+  assert.equal(turn(400, 1), 900);
+  assert.equal(turn(400, -1), 0);
+  // A scene taller than a short screen scrolls inside like a sheet
+  assert.equal(turn(0, 1, 600), null);
 });
 
 test("one world behind the page: a canvas, and scenes that say what is built where", async () => {

@@ -111,18 +111,22 @@ main:focus { outline: none; }
 .home { overflow-x: clip; }
 
 /* The world: one canvas fixed behind the page (world/main.js draws the bricks on it). A scene is a
-   window onto it: a screen-high frame that stays put for a moment while the bricks get built, its
-   words on the plate and a spot that says where the build stands. Until the world is drawn (or if it
+   window onto it: a screen-high frame, its words on the plate and a spot that says where the build
+   stands. Until the world is drawn (or if it
    never is) a scene is a flat field in the same colours with a still picture in its spot. */
 .world { position: fixed; z-index: 0; top: 0; left: 0; width: 100%; height: 100lvh; pointer-events: none; }
-.scene { position: relative; z-index: 1; min-height: 140svh; color: var(--on-2); }
-/* A link to a scene lands with its frame filling the screen (under the bar, not below it) */
-.scene, .app { scroll-margin-top: calc((var(--masthead) + 8px) * -1); }
+/* The page turns a page at a time (2026-11-24: "한 페이지씩 넘어가는 걸로, 지금은 중간중간 끊겨"):
+   every scene is one screen and scrolling stops on it; a sheet of paper is a page too, taller than
+   the screen, so inside it scrolling is free and it stops again at its top and bottom edges. */
+:root:has(.home) { scroll-snap-type: y mandatory; }
+.scene { position: relative; z-index: 1; min-height: 100svh; color: var(--on-2); scroll-snap-align: start; scroll-snap-stop: always; }
+.sheet { scroll-snap-align: start; }
+.footer { scroll-snap-align: end; }
+/* A page lands filling the screen (under the bar, not below it) */
+.scene, .app, .sheet { scroll-margin-top: calc((var(--masthead) + 8px) * -1); }
 .scene::before { content: ""; position: absolute; z-index: -1; inset: 0; background: linear-gradient(var(--sky), var(--plate) 58%); transition: opacity 0.5s; }
 .has-world .scene::before { opacity: 0; }
-/* The first scene has nothing before it to be built from */
-.scene--first { min-height: 100svh; }
-.scene-frame { position: sticky; top: 0; display: grid; min-height: 100svh; padding-block: calc(var(--masthead) + 1svh) clamp(20px, 4svh, 48px); }
+.scene-frame { display: grid; min-height: 100svh; padding-block: calc(var(--masthead) + 1svh) clamp(20px, 4svh, 48px); }
 .scene h2, .scene .headline, .scene .text-link { color: var(--on); }
 .scene :focus-visible { outline-color: var(--on); }
 .spot { position: relative; display: grid; place-items: center; min-width: 0; min-height: 0; }

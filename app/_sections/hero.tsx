@@ -6,7 +6,7 @@ import { commissionMail, hero, hiringMail } from "../_data/site";
 // is and both mails in front of it. Scrolling takes the wall apart to build the next scene.
 export function Hero() {
   return (
-    <section className="scene scene--wall scene--first" data-scene="wall" data-yaw="7" data-pitch="8" aria-labelledby="hero-title">
+    <section className="scene scene--wall" data-scene="wall" data-yaw="7" data-pitch="8" aria-labelledby="hero-title">
       <div className="scene-frame">
         <div className="spot" data-spot>
           <Blocks as="h1" id="hero-title" label="I build things." lines={["I", "build", "things."]} tones="knyrknryknry" />

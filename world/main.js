@@ -16,7 +16,7 @@ import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
 import { balls, draw, duck, phone, wall, yours } from "./shapes.js";
 
 const N = 1900; // bricks in the box: the largest build (twelve typed letters) and a few to spare
-const FOV = 30, PIXELS = 1.8e6, ATLAS = 2048, CELL = 192; // PIXELS: more than this is drawn smaller and stretched (integrated graphics keep 60 frames)
+const FOV = 30, PIXELS = 1.8e6, ATLAS = 2048, CELL = 192, TRIP = 1300; // TRIP: the least a whole rebuild takes, ms // PIXELS: more than this is drawn smaller and stretched (integrated graphics keep 60 frames)
 const root = document.documentElement;
 const calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
 const canvas = document.querySelector("canvas[data-world]");
@@ -380,7 +380,7 @@ diffuseColor.rgb = mix(diffuseColor.rgb, pb.rgb, pb.a * vShow.y);`);
 
   // How far the page has come. The trip to scene k starts three quarters of a screen before its
   // section reaches the top (a whole screen when it comes right under the scene before it, no
-  // paper between) and ends as it gets there, where a link to it lands; then it stays put a while.
+  // paper between) and ends as it gets there, where scrolling stops.
   function progress(height) {
     let p = 0;
     for (let k = 1; k <= last; k++) {
@@ -427,8 +427,14 @@ diffuseColor.rgb = mix(diffuseColor.rgb, pb.rgb, pb.a * vShow.y);`);
     const seen = scenes.some((scene) => { const box = scene.el.getBoundingClientRect(); return box.bottom > 0 && box.top < view; });
     const goal = progress(view);
     let moving = false;
+    // The bricks follow the page, but take their time: a page turns in a moment (scrolling stops on
+    // every scene), and a build worth watching takes over a second, however fast the page got there
     if (Math.abs(goal - P) < 0.0004 || !seen || !clock || calm) P = goal;
-    else { P += (goal - P) * (1 - Math.exp(-dt / 110)); moving = true; }
+    else {
+      const gap = Math.max(-1, Math.min(1, goal - P)), pace = dt / TRIP;
+      P = goal - gap + Math.max(-pace, Math.min(pace, gap * (1 - Math.exp(-dt / 110))));
+      moving = true;
+    }
     clock = time;
     if (!seen) return;
 

@@ -24,8 +24,60 @@ function mailFor(href, text) {
   return what ? href.replace(/subject=[^&]*/, (subject) => subject + encodeURIComponent(what)) : href;
 }
 
+/** Where the page may rest, from each page's top and height (document offsets, in order): its top,
+ *  and for a page taller than the screen also where its bottom meets the screen's (in between it
+ *  scrolls freely); never past the end of the last page. Sorted, without repeats. */
+function restingPlaces(pages, screen) {
+  const places = new Set(), [top, height] = pages[pages.length - 1], end = Math.max(0, top + height - screen);
+  for (const [top, height] of pages) {
+    places.add(Math.min(end, Math.round(top)));
+    if (height > screen + 1) places.add(Math.min(end, Math.round(top + height - screen)));
+  }
+  return [...places].sort((a, b) => a - b);
+}
+
+/** Where a turn of the wheel takes the page from scroll offset y (direction 1 down, -1 up): null
+ *  inside a tall page with room left that way (plain scrolling), else the next resting place that
+ *  way, or y itself when there is none. */
+function turnPage(pages, screen, y, direction) {
+  for (const [top, height] of pages) {
+    if (top <= y + 1 && top + height >= y + screen - 1 && (direction > 0 ? top + height - (y + screen) : y - top) > 2) return null;
+  }
+  const places = restingPlaces(pages, screen);
+  const next = direction > 0 ? places.find((place) => place > y + 2) : places.reverse().find((place) => place < y - 2);
+  return next === undefined ? y : next;
+}
+
 if (typeof document !== "undefined") {
   const still = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+  // ---------- A page at a time ----------
+  // The page already stops on every scene by itself (CSS scroll snapping: touch, keys). A wheel
+  // needs help: one notch moves 100px and Chrome snaps it straight back. So on a scene, or at the
+  // edge of a sheet, one turn of the wheel (or one swipe on a trackpad) turns one page; inside a
+  // sheet the wheel scrolls as always. A turn needs a fresh gesture: the tail of the last one is ignored.
+  const pages = [...document.querySelectorAll(".scene, .sheet, .footer")];
+  if (pages.length) {
+    let turning = false, tail = false, last = 0, timer;
+    const done = () => { turning = false; clearTimeout(timer); };
+    addEventListener("scrollend", done);
+    addEventListener("wheel", (event) => {
+      if (event.ctrlKey || Math.abs(event.deltaX) > Math.abs(event.deltaY) || !event.deltaY || document.querySelector("dialog[open]")) return;
+      const fresh = event.timeStamp - last > 160;
+      last = event.timeStamp;
+      // The rest of the swipe that turned the page does nothing more (it would drift on into a sheet)
+      if (fresh) tail = false;
+      else if (tail) { event.preventDefault(); return; }
+      const boxes = pages.map((page) => { const box = page.getBoundingClientRect(); return [box.top + scrollY, box.height]; });
+      const to = turnPage(boxes, innerHeight, scrollY, Math.sign(event.deltaY));
+      if (to === null && !turning) return;
+      event.preventDefault();
+      if (to === null || turning || !fresh || Math.abs(to - scrollY) < 2) return;
+      turning = tail = true;
+      timer = setTimeout(done, 1200); // where there is no scrollend event
+      scrollTo({ top: to, behavior: still() ? "instant" : "smooth" });
+    }, { passive: false });
+  }
 
   // ---------- 올인원 커뮤니티: titles gather into one app ----------
   const merge = document.querySelector('[data-toy="merge"]');
