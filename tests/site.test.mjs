@@ -62,21 +62,27 @@ test("each product is a scene, then a page of its screens and a page of what it 
     const pages = section.filter(hasClass("page"));
     assert.deepEqual(pages.map((page) => attr(page, "class")), [...(id === "meokko" ? ["page page--toy"] : []), "page page--shots", "page page--tech"], `${id}: its pages`);
     assert.ok(within(pages.at(-2)).some(hasClass("shots")) && !within(pages.at(-2)).some(hasClass("bento")));
-    // What it is built with: tiles that land one by one, each a label and what it says
+    // What it is built with: tiles that land one by one, each where it runs and the names of the
+    // stack, nothing else ("만든 기술에는 기술 스택만 적어")
     const tiles = within(pages.at(-1)).filter((node) => node.tagName === "div" && hasClass("bento")(node.parentNode));
-    assert.ok(tiles.length >= 3, `${id}: tiles`);
+    assert.ok(tiles.length >= 2, `${id}: tiles`);
     for (const [i, tile] of tiles.entries()) {
       assert.notEqual(attr(tile, "data-rise"), undefined);
       assert.match(attr(tile, "style"), new RegExp(`--i:\\s*${i}\\b`));
-      assert.ok(textOf(within(tile).find((node) => node.tagName === "dt")).trim() && textOf(within(tile).find((node) => node.tagName === "dd")).trim());
+      assert.ok(textOf(within(tile).find((node) => node.tagName === "dt")).trim());
+      const names = within(within(tile).find((node) => node.tagName === "dd")).filter((node) => node.tagName === "span").map(textOf);
+      assert.ok(names.length >= 1 && names.every((name) => name.length <= 18 && !/[.,요]$/.test(name)), `${id}: names only, no sentences (${names.join(" / ")})`);
     }
+    assert.equal(pages.at(-1).childNodes.length, 1);
+    assert.ok(!within(pages.at(-1)).some((node) => node.tagName === "p" && !hasClass("page-kicker")(node)), `${id}: nothing but the stack on its page`);
     // 2026-11-21: nothing is folded away ("접는 기능 없어도 돼")
     assert.ok(!section.some((node) => node.tagName === "details"), `${id}: nothing folded`);
   }
   // 2026-11-24: the gathering toy is gone ("한 앱으로 모으기 … 쓸모없는 화면이야")
   assert.ok(!nodes.some((node) => attr(node, "data-toy") === "merge") && !html.includes("한 앱으로 모으기"));
-  // The odds are never folded away
-  const fine = nodes.find(hasClass("fineprint"));
+  // The odds, and that 랜픽 predicts nothing, stand under the draw and are never folded away
+  const fine = nodes.find(hasClass("odds"));
+  assert.ok(textOf(fine).includes("8,145,060분의 1") && textOf(fine).includes("당첨을 예측하지 않아요"));
   let parent = fine.parentNode;
   while (parent) { assert.notEqual(parent.tagName, "details", "The lottery odds stay visible"); parent = parent.parentNode; }
 });
@@ -115,9 +121,8 @@ test("the toys script routes questions and carries the typed words into the mail
   assert.equal(served.status, 200);
   const source = await served.text();
   // Served without whole-line comments (scripts/finalize-static.mjs). 2026-11-24: the draw, the
-  // letter blocks and the rolling full stop moved into the world, so 24 KB → 6 KB; 8 KB the same
-  // day with the wheel turning a page at a time
-  assert.ok(Buffer.byteLength(source) < 8000, "Toys script budget");
+  // letter blocks, the rolling full stop and the gathering toy are gone from it, so 24 KB → 5 KB
+  assert.ok(Buffer.byteLength(source) < 5000, "Toys script budget");
   const run = (expression, extra = {}) => runInNewContext(`${source}\n${expression}`, extra);
   // 꽥꼬 picks the 머꼬 for a question, or none; the words come from the page (app/_data/products.ts)
   // Written plainly ("dev=코드,에러;travel=…"): JSON in an attribute costs an escaped quote per word
@@ -145,17 +150,15 @@ test("the toys script routes questions and carries the typed words into the mail
   assert.equal(written2.split("&body=")[1], plain.split("&body=")[1]);
 });
 
-test("the page turns a screen at a time: every scene and page is one screen", async () => {
-  // 2026-11-24 ("스크롤할 때 한 페이지씩 넘어가는 걸로, 지금은 중간중간 끊겨"): scrolling stops on every
-  // scene (CSS snapping for touch and keys); the wheel is turned into page turns by public/toys.js
+test("one thing to a screen, scrolled through as any page", async () => {
+  // 2026-11-24: every scene and page is as tall as the screen ("한 페이지에 하나의 영역만"). Stopping
+  // on each was tried the same day and taken out ("한 페이지씩 가는 거 너무 답답해, 자연스럽게 이어지게")
   const css = await readFile(new URL("../app/globals.css", import.meta.url), "utf8");
-  // Snapping waits for the script that turns the wheel into pages: alone, Chrome snaps a notch back
-  assert.match(css, /:root\.paged \{ scroll-snap-type: y mandatory; \}/);
-  assert.doesNotMatch(css.replace(/:root\.paged \{[^}]*\}/, ""), /scroll-snap-type: y/);
-  // A scene fills the screen with a phone's toolbars away (lvh); its frame fits with them showing (svh)
-  // Each fills the screen there is now (dvh: a phone's toolbars showing or away); a scene's frame fits with them showing (svh)
-  assert.match(css, /\.scene, \.page \{[^}]*min-height: 100dvh;[^}]*scroll-snap-align: start; scroll-snap-stop: always; \}/);
+  assert.match(css, /\.scene, \.page \{[^}]*min-height: 100dvh;/);
   assert.match(css, /\.scene-frame \{[^}]*min-height: 100svh;/);
+  assert.doesNotMatch(css, /scroll-snap-type: y|scroll-snap-stop/, "The page scrolls freely");
+  const source = await (await fetch(`${base}/toys.js`)).text();
+  assert.doesNotMatch(source, /"wheel"|preventDefault\(\)[^]*scrollTo\(/, "The wheel is left alone");
   // Every part of the page is a scene or a page: nothing is left between them
   const main = nodes.find((node) => node.tagName === "main");
   const loose = (node) => node.tagName && node.tagName !== "canvas" && !hasClass("scene")(node) && !hasClass("page")(node);
@@ -163,51 +166,10 @@ test("the page turns a screen at a time: every scene and page is one screen", as
     if (attr(child, "id") === "projects") for (const app of child.childNodes) assert.ok(!app.childNodes.some(loose), "A product is only scenes and pages");
     else assert.ok(!loose(child), `${child.tagName}.${attr(child, "class")} is a scene or a page`);
   }
-  // What is on a page comes up as it arrives, only where the script marks arrival and motion is welcome
-  assert.match(css, /@media \(prefers-reduced-motion: no-preference\) \{\s*\.paged \.page \[data-rise\]/);
-  assert.match(css, /\.paged \.page:not\(\.is-in\) \[data-rise\] \{ opacity: 0;/);
-  assert.match(css, /\.footer \{ scroll-snap-align: end; \}/, "The end of the page is a place to rest too");
-  const source = await (await fetch(`${base}/toys.js`)).text();
-  assert.match(source, /classList\.add\("paged"\)/);
-  assert.match(source, /classList\.add\("is-in"\)/);
-  // What counts as a new push of the wheel: (ms since the last event, deltaMode, this delta, the one before)
-  const push = (gap, mode, size, before) => runInNewContext(`${source}\nnewPush(gap, mode, size, before)`, { gap, mode, size, before });
-  // 2: surely (it turns a page even right after one); 1: perhaps (not within a moment of a turn); 0: no
-  assert.equal(push(500, 0, 4, 0), 2, "After a pause");
-  assert.equal(push(16, 0, 30, 34), 0, "A swipe fading");
-  assert.equal(push(16, 0, 12, 12), 0, "A tail wobbling at the same small size");
-  assert.equal(push(16, 0, 11, 10), 0);
-  assert.equal(push(100, 0, 100, 100), 2, "A mouse wheel rolled steadily: every notch the same");
-  assert.equal(push(16, 0, 60, 60), 0, "The same size twice at the pace of frames is one swipe, not two notches");
-  assert.equal(push(100, 1, 3, 3), 2, "A wheel that counts in lines");
-  assert.equal(push(100, 2, 1, 1), 2, "Or in pages");
-  assert.equal(push(16, 0, -20, 14), 2, "Turned the other way");
-  assert.equal(push(16, 0, 40, 9), 1, "A second swipe beginning in the first one's tail, or the same one still rising");
-  assert.match(source, /moving \|\| \(push < 2 && event\.timeStamp < held\)/, "Only a perhaps waits out the moment after a turn");
-  // A page as [top, height]: three of 900, one of 2000 between (taller than the screen), a footer of 100
-  const pages = [[0, 900], [900, 900], [1800, 2000], [3800, 900], [4700, 100]];
-  const places = JSON.parse(JSON.stringify(runInNewContext(`${source}\nrestingPlaces(pages, 900)`, { pages })));
-  assert.deepEqual(places, [0, 900, 1800, 2900, 3800, 3900], "Tops, a tall page's bottom edge, and the end of the page");
-  const turn = (y, direction, screen = 900) => runInNewContext(`${source}\nturnPage(pages, screen, y, direction)`, { pages, screen, y, direction });
-  assert.equal(turn(0, 1), 900, "A scene to the next scene");
-  assert.equal(turn(900, 1), 1800, "A scene to the top of its sheet");
-  assert.equal(turn(1800, 1), null, "Inside a sheet the wheel just scrolls");
-  assert.equal(turn(2500, 1), null);
-  assert.equal(turn(2500, -1), null);
-  assert.equal(turn(2900, 1), 3800, "From a sheet's bottom edge to the next scene");
-  assert.equal(turn(2900, -1), null, "Back up into the sheet is plain scrolling");
-  assert.equal(turn(1800, -1), 900, "From a sheet's top edge back to its scene");
-  assert.equal(turn(3800, -1), 2900, "Up from a scene lands on the bottom of the sheet above");
-  assert.equal(turn(900, -1), 0);
-  assert.equal(turn(0, -1), 0, "Nothing above the first page");
-  assert.equal(turn(3800, 1), 3900, "The last scene to the end of the page");
-  assert.equal(turn(3900, 1), 3900, "Nothing below the end");
-  assert.equal(turn(3900, -1), 3800);
-  // Caught between two pages (a resize, a restored position): the next place that way
-  assert.equal(turn(400, 1), 900);
-  assert.equal(turn(400, -1), 0);
-  // A scene taller than a short screen scrolls inside like a sheet
-  assert.equal(turn(0, 1, 600), null);
+  // What is on a page comes up as it arrives, only where the script marks arrivals and motion is welcome
+  assert.match(css, /@media \(prefers-reduced-motion: no-preference\) \{\s*\.live \.page \[data-rise\]/);
+  assert.match(css, /\.live \.page:not\(\.is-in\) \[data-rise\] \{ opacity: 0;/);
+  assert.match(source, /classList\.add\("live"\)[^]*classList\.add\("is-in"\)/);
 });
 
 test("one world behind the page: a canvas, and scenes that say what is built where", async () => {
@@ -235,7 +197,6 @@ test("one world behind the page: a canvas, and scenes that say what is built whe
   assert.ok(within(byId("work")).some((node) => node.tagName === "a" && (attr(node, "href") || "").includes(encodeURIComponent("[의뢰] "))));
   const css = await readFile(new URL("../app/globals.css", import.meta.url), "utf8");
   assert.match(css, /\.has-world \.spot-still, \.has-world \.blocks \{ opacity: 0;/, "The still pictures hide only once the world is drawn");
-  assert.match(css, /\.has-world \.scene::before \{ opacity: 0; \}/, "A scene is a flat field until then");
   // Scenes take the same room with or without the world, so nothing moves when it arrives
   assert.doesNotMatch(css, /\.has-world[^{]*\{[^}]*(height|padding|margin|display: (block|grid|flex))/);
 });

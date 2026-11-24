@@ -28,14 +28,11 @@
   /* The block colours */
   --navy: #041e3f; --gold: #f5c344; --red: #e0352a; --sun: #ffd23f; --blue: #2a5cf0;
 }
-/* A product's own paper lies under its scene too (under the canvas: it shows only until the world is drawn, and tells a contrast checker what the words stand on) */
+/* A product's own paper lies under its scene too, under the canvas: the canvas is clear, so this is the backdrop its bricks stand against, and it scrolls with the scene's words */
 .app { background: var(--paper); }
-/* The studio a scene's bricks stand in: its backdrop and its floor (world/main.js reads these) */
-.home { --sky: #f5f5f7; --plate: #cfcfd6; }
 /* A product shown in black: its scene and its pages */
 [data-tone="ranpick"], [data-tone="meokko"] {
   --paper: #000; --tile: #1d1d1f; --ink: #f5f5f7; --body: #d2d2d7; --soft: #a1a1a6; --line: #424245; --focus: #2997ff; --link: #2997ff;
-  --sky: #000; --plate: #101012;
 }
 
 * { box-sizing: border-box; }
@@ -103,25 +100,20 @@ main:focus { outline: none; }
 
 .home { overflow-x: clip; }
 
-/* A screen at a time (2026-11-24: "한 페이지씩 넘어가는 걸로", "한 페이지에 하나의 영역만"): every scene and
-   every page is one screen with one thing on it, and scrolling stops on each. One taller than the
-   screen (a small phone) scrolls freely inside and stops again at its top and bottom edges. */
-/* Only once public/toys.js is turning pages for the wheel (.paged): alone, Chrome snaps a wheel notch straight back */
-:root.paged { scroll-snap-type: y mandatory; }
-/* Each fills the screen there is now (dvh: with a phone's toolbars showing or slid away), and what
-   is in it fits the screen with them showing (svh) */
-.scene, .page { position: relative; z-index: 1; min-height: 100dvh; color: var(--body); scroll-snap-align: start; scroll-snap-stop: always; }
-.footer { scroll-snap-align: end; }
-/* It lands filling the screen (under the bar, not below it) */
+/* One thing to a screen (2026-11-24: "한 페이지에 하나의 영역만"): every scene and every page is as
+   tall as the screen, so one of them fills it at a time, and the page scrolls through them as any
+   page does (stopping on each was tried the same day and felt cramped: "한 페이지씩 가는 거 너무 답답해,
+   자연스럽게 스크롤하면서 이어지게"). It fills the screen there is now (dvh: with a phone's toolbars
+   showing or slid away); what is in it fits the screen with them showing (svh). */
+.scene, .page { position: relative; z-index: 1; min-height: 100dvh; color: var(--body); }
+/* A link to one lands with it filling the screen (under the bar, not below it) */
 .scene, .page, .app { scroll-margin-top: calc((var(--masthead) + 8px) * -1); }
 
 /* The world: one canvas fixed behind the page (world/main.js draws the bricks on it). A scene is a
    window onto it: a screen-high frame, its words at the top and a spot under them that says where
-   the build stands. Until the world is drawn (or if it never is) a scene is a flat field in the same
-   colours with a still picture in its spot. */
+   the build stands. The canvas is clear: a scene's backdrop is the page's own. Until the world is
+   drawn (or if it never is) the spot shows a still picture. */
 .world { position: fixed; z-index: 0; top: 0; left: 0; width: 100%; height: 100lvh; pointer-events: none; }
-.scene::before { content: ""; position: absolute; z-index: -1; inset: 0; background: var(--sky); transition: opacity 0.5s; }
-.has-world .scene::before { opacity: 0; }
 .scene-frame { display: grid; grid-template-rows: auto minmax(0, 1fr) auto; gap: clamp(8px, 2svh, 24px); min-height: 100svh; padding-block: calc(var(--masthead) + clamp(20px, 5svh, 56px)) clamp(20px, 4svh, 44px); text-align: center; }
 .spot { position: relative; display: grid; place-items: center; min-width: 0; min-height: 0; }
 /* The still pictures wait a moment for the world, and go when it is drawn */
@@ -169,7 +161,7 @@ main:focus { outline: none; }
 /* The draw sits under the balls it rebuilds */
 .draw { display: grid; justify-items: center; gap: 8px; }
 .draw [hidden] { display: none; }
-.odds { color: var(--soft); font-size: 13px; }
+.odds { max-width: 44em; color: var(--soft); font-size: 12.5px; line-height: 1.5; }
 
 /* A page: one screen, one thing, on the product's own paper. What is on it comes up into place as
    the page arrives (public/toys.js marks it .is-in; without the script everything is simply there). */
@@ -180,13 +172,13 @@ main:focus { outline: none; }
 .section-lead { max-width: 34em; margin: 14px auto 0; color: var(--soft); font-size: clamp(17px, 1.6vw, 21px); line-height: 1.4; text-align: center; }
 .sub { margin: 26px 0 6px; color: var(--ink); font-size: 14px; font-weight: 600; }
 @media (prefers-reduced-motion: no-preference) {
-  .paged .page [data-rise] { transition: opacity 0.7s ease, translate 0.9s cubic-bezier(0.2, 0.8, 0.2, 1), scale 0.9s cubic-bezier(0.2, 0.8, 0.2, 1); transition-delay: calc(var(--i, 0) * 70ms + 80ms); }
-  .paged .page:not(.is-in) [data-rise] { opacity: 0; translate: 0 36px; }
+  .live .page [data-rise] { transition: opacity 0.7s ease, translate 0.9s cubic-bezier(0.2, 0.8, 0.2, 1), scale 0.9s cubic-bezier(0.2, 0.8, 0.2, 1); transition-delay: calc(var(--i, 0) * 70ms + 80ms); }
+  .live .page:not(.is-in) [data-rise] { opacity: 0; translate: 0 36px; }
   /* Tiles land like bricks: from above, a little small and askew */
-  .paged .page:not(.is-in) .bento [data-rise], .paged .page:not(.is-in) .services [data-rise] { translate: 0 -44px; scale: 0.94; rotate: -1.5deg; }
-  .paged .page .bento [data-rise], .paged .page .services [data-rise] { transition: opacity 0.5s ease, translate 0.8s cubic-bezier(0.3, 1.35, 0.5, 1), scale 0.8s cubic-bezier(0.3, 1.35, 0.5, 1), rotate 0.8s cubic-bezier(0.3, 1.35, 0.5, 1); transition-delay: calc(var(--i, 0) * 90ms + 180ms); }
+  .live .page:not(.is-in) .bento [data-rise], .live .page:not(.is-in) .services [data-rise] { translate: 0 -44px; scale: 0.94; rotate: -1.5deg; }
+  .live .page .bento [data-rise], .live .page .services [data-rise] { transition: opacity 0.5s ease, translate 0.8s cubic-bezier(0.3, 1.35, 0.5, 1), scale 0.8s cubic-bezier(0.3, 1.35, 0.5, 1), rotate 0.8s cubic-bezier(0.3, 1.35, 0.5, 1); transition-delay: calc(var(--i, 0) * 90ms + 180ms); }
   /* Screens come in from the side they are swiped from */
-  .paged .page:not(.is-in) .shots [data-rise] { translate: 90px 0; scale: 0.96; }
+  .live .page:not(.is-in) .shots [data-rise] { translate: 90px 0; scale: 0.96; }
 }
 
 /* The real screens: a strip to swipe through, what each shows written under it */
@@ -212,8 +204,8 @@ main:focus { outline: none; }
 .bento > div:nth-child(4n + 2), .bento > div:nth-child(4n + 3) { grid-column: span 7; }
 .bento > div:last-child:nth-child(odd) { grid-column: 1 / -1; }
 .bento dt { color: var(--soft); font-size: 14px; font-weight: 600; }
-.bento dd { color: var(--ink); font-size: clamp(19px, 2vw, 28px); font-weight: 600; letter-spacing: -0.025em; line-height: 1.25; text-wrap: pretty; }
-.fineprint { max-width: 44em; margin: clamp(14px, 3svh, 28px) auto 0; color: var(--soft); font-size: 12.5px; line-height: 1.5; text-align: center; }
+.bento dd { display: flex; flex-wrap: wrap; gap: 0.2em 0.9em; color: var(--ink); font-size: clamp(21px, 2.3vw, 32px); font-weight: 600; letter-spacing: -0.03em; line-height: 1.2; }
+.bento dd span { white-space: nowrap; }
 .specs > div { display: grid; grid-template-columns: 6em minmax(0, 1fr); gap: 14px; padding: 9px 0; border-top: 1px solid var(--line); }
 .specs dt { color: var(--soft); font-size: 14px; }
 .specs dd { color: var(--ink); font-size: 15px; line-height: 1.4; }
@@ -398,7 +390,7 @@ main:focus { outline: none; }
 }
 @media (prefers-reduced-motion: reduce) {
   html { scroll-behavior: auto; }
-  .btn, .scene::before { transition: none; }
+  .btn { transition: none; }
   .hub:hover .hub-mark::after, .is-answering .ask-duck, .tape-run span { animation: none; }
   .how-head label, .tapes-pause { display: none; }
 }

@@ -15,6 +15,8 @@ export type Screen = {
 export type Shot = Screen & { title: string; text: string };
 
 export type Spec = readonly [label: string, value: string];
+/** What it is built with, by where it runs: names only */
+export type Stack = readonly [label: string, names: readonly string[]];
 
 export const ranpick = {
   id: "ranpick",
@@ -52,6 +54,11 @@ export const ranpick = {
     ["Android", "Kotlin, Jetpack Compose, Navigation 3, Hilt, Room, Ktor, Baseline Profile"],
     ["iOS", "Swift 6, SwiftUI, Firebase"],
   ] satisfies Spec[],
+  stack: [
+    ["웹", ["Next.js 16", "React 19", "MariaDB"]],
+    ["Android", ["Kotlin", "Jetpack Compose", "Navigation 3", "Hilt", "Room", "Ktor", "Baseline Profile"]],
+    ["iOS", ["Swift 6", "SwiftUI", "Firebase"]],
+  ] satisfies Stack[],
 } as const;
 
 export const community = {
@@ -86,6 +93,10 @@ export const community = {
     ["읽는 방식", "서버를 거치지 않고 기기에서 바로 페이지를 읽어요. 기본 목록은 robots.txt가 막지 않는 곳만, 확인 화면은 우회하지 않아요"],
     ["화면", "폴드·태블릿 두 칸, 다크 모드, 본문 글자 크기 네 단계, 한국어·영어"],
   ] satisfies Spec[],
+  stack: [
+    ["Android", ["Kotlin", "Jetpack Compose", "Jsoup", "Room", "Coil", "Media3", "Hilt"]],
+    ["iOS", ["Swift 6", "SwiftUI", "SwiftData", "SwiftSoup"]],
+  ] satisfies Stack[],
 } as const;
 
 // 실제 사이트 1440×900 화면, 2026-11-04
@@ -137,6 +148,11 @@ export const meokko = {
     ["웹", "Next.js 16 App Router, TypeScript strict, Tailwind CSS v4"],
     ["데이터", "MariaDB, Drizzle ORM. 영화는 KOBIS·KMDb, 여행은 TourAPI 데이터를 매일 받아 반영"],
   ] satisfies Spec[],
+  stack: [
+    ["웹", ["Next.js 16", "TypeScript", "Tailwind CSS v4"]],
+    ["데이터", ["MariaDB", "Drizzle ORM"]],
+    ["구성", ["Turborepo"]],
+  ] satisfies Stack[],
 } as const;
 
 export const products = [ranpick, community, meokko] as const;

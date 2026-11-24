@@ -1,5 +1,5 @@
 import type { CSSProperties } from "react";
-import type { Spec } from "../_data/products";
+import type { Spec, Stack } from "../_data/products";
 
 /** 머꼬's question mark (meokko-web packages/ui BrandSymbol) */
 export function MeokkoMark({ className }: { className?: string }) {
@@ -20,11 +20,16 @@ export function Specs({ rows }: { rows: readonly Spec[] }) {
   );
 }
 
-/** What something is built with, as tiles: a small label and what it says, large. They land one by one as their page arrives. */
-export function Bento({ rows }: { rows: readonly Spec[] }) {
+/** What something is built with, as tiles: where it runs, and the names of what it is built with, large. They land one by one as their page arrives. */
+export function Bento({ rows }: { rows: readonly Stack[] }) {
   return (
     <dl className="bento">
-      {rows.map(([label, value], i) => <div key={label} data-rise style={{ "--i": i } as CSSProperties}><dt>{label}</dt><dd>{value}</dd></div>)}
+      {rows.map(([label, names], i) => (
+        <div key={label} data-rise style={{ "--i": i } as CSSProperties}>
+          <dt>{label}</dt>
+          <dd>{names.map((name) => <span key={name}>{name}</span>)}</dd>
+        </div>
+      ))}
     </dl>
   );
 }

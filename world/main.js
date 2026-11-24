@@ -1,12 +1,12 @@
-// The world behind the home page: one set of toy bricks on a studio floor, built into a different
+// The world behind the home page: one set of toy bricks on a clear canvas, built into a different
 // thing for every scene. Scrolling carries the bricks from one build to the next (they leave from the
 // top, fly over, and land from the ground up); the page's own layout says where each build stands
 // (a [data-spot] box per [data-scene] section), so the canvas never needs its own breakpoints.
 // three.js draws it: real shadows, plastic that catches the room. Nothing moves, nothing is drawn.
 // Bundled to public/world.js by scripts/build-world.mjs.
 import {
-  BoxGeometry, CanvasTexture, Color, CylinderGeometry, DirectionalLight, Fog, HemisphereLight, InstancedBufferAttribute,
-  InstancedMesh, LinearFilter, LinearMipmapLinearFilter, Mesh, MeshBasicMaterial, MeshStandardMaterial, NeutralToneMapping, PCFShadowMap,
+  BoxGeometry, CanvasTexture, Color, CylinderGeometry, DirectionalLight, HemisphereLight, InstancedBufferAttribute,
+  InstancedMesh, LinearFilter, LinearMipmapLinearFilter, Mesh, MeshBasicMaterial, MeshStandardMaterial, NeutralToneMapping, PCFShadowMap, ShadowMaterial,
   PerspectiveCamera, Plane, PlaneGeometry, PMREMGenerator, Raycaster, Scene,
   Vector2, Vector3, WebGLRenderer,
 } from "three";
@@ -30,7 +30,7 @@ function breathe() { return new Promise((resolve) => setTimeout(resolve)); }
 async function start() {
   // No graphics card behind WebGL (software drawing): the still pictures serve better than a
   // world at a few frames a second, so this throws and the page keeps them
-  const renderer = new WebGLRenderer({ canvas, antialias: true, powerPreference: "high-performance", failIfMajorPerformanceCaveat: true });
+  const renderer = new WebGLRenderer({ canvas, antialias: true, alpha: true, powerPreference: "high-performance", failIfMajorPerformanceCaveat: true });
   if (!renderer.capabilities.isWebGL2) throw new Error("WebGL2");
   await breathe();
   renderer.shadowMap.enabled = true;
@@ -39,8 +39,6 @@ async function start() {
   renderer.toneMappingExposure = 1.08;
 
   const world = new Scene();
-  world.background = new Color();
-  world.fog = new Fog(0, 1, 2);
   // The room the plastic reflects (made on the graphics card, so made again if its memory is lost)
   const furnish = () => {
     const room = new PMREMGenerator(renderer);
@@ -64,8 +62,9 @@ async function start() {
   sun.shadow.radius = 2.5;
   world.add(sun, new HemisphereLight(0xffffff, 0x8892a6, 0.9));
 
-  // The studio floor: smooth, a little sheen, running off into the backdrop's colour
-  const plate = new MeshStandardMaterial({ roughness: 0.9, envMapIntensity: 0 }); // matt: the room's lamps would show as bands on it
+  // The studio floor is the page itself: the canvas is clear, so every scene's own backdrop shows
+  // through and scrolls with its words. The floor only catches the bricks' shadows.
+  const plate = new ShadowMaterial({ opacity: 0.22 });
   const floor = new Mesh(new PlaneGeometry(600, 600), plate);
   floor.rotation.x = -Math.PI / 2;
   floor.receiveShadow = true;
@@ -192,11 +191,10 @@ diffuseColor.rgb = mix(diffuseColor.rgb, pb.rgb, pb.a * vShow.y);`);
   const field = document.querySelector("[data-build]");
   const typed = () => field ? field.value : "";
   const scenes = sections.map((el) => {
-    const style = getComputedStyle(el), shape = build[el.dataset.scene]();
+    const shape = build[el.dataset.scene]();
     return {
       el, spot: el.querySelector("[data-spot]"), shape, size: [...shape.size], map: null, pose: null,
       yaw: Number(el.dataset.yaw || 8) * Math.PI / 180, pitch: Number(el.dataset.pitch || 9) * Math.PI / 180,
-      sky: new Color(style.getPropertyValue("--sky").trim()), plate: new Color(style.getPropertyValue("--plate").trim()),
     };
   });
   const last = scenes.length - 1;
@@ -374,13 +372,14 @@ diffuseColor.rgb = mix(diffuseColor.rgb, pb.rgb, pb.a * vShow.y);`);
 
   // How far the page has come. The trip to scene k starts three quarters of a screen before its
   // section reaches the top (a whole screen when it comes right under the scene before it, no
-  // page between) and ends as it gets there, where scrolling stops.
+  // page between) and is over a little before it gets there, so the build stands finished while
+  // its scene fills the screen.
   function progress(height) {
     let p = 0;
     for (let k = 1; k <= last; k++) {
       const top = scenes[k].el.getBoundingClientRect().top;
       scenes[k].joined = Math.abs(scenes[k - 1].el.getBoundingClientRect().bottom - top) < 2;
-      const m = scenes[k].joined ? 1 - top / height : 1 - top / (0.75 * height);
+      const m = scenes[k].joined ? (height - top) / (0.88 * height) : (0.75 * height - top) / (0.63 * height);
       if (m <= 0) break;
       p = k - 1 + Math.min(1, m);
     }
@@ -421,8 +420,8 @@ diffuseColor.rgb = mix(diffuseColor.rgb, pb.rgb, pb.a * vShow.y);`);
     const seen = scenes.some((scene) => { const box = scene.el.getBoundingClientRect(); return box.bottom > 0 && box.top < view; });
     const goal = progress(view);
     let moving = false;
-    // The bricks follow the page, but take their time: a page turns in a moment (scrolling stops on
-    // every scene), and a build worth watching takes over a second, however fast the page got there
+    // The bricks follow the page, but take their time: a build worth watching takes over a second,
+    // however fast the page got there (a flick, a link)
     if (Math.abs(goal - P) < 0.0004 || !seen || !clock || calm) P = goal;
     else {
       const gap = Math.max(-1, Math.min(1, goal - P)), pace = dt / TRIP;
@@ -457,18 +456,18 @@ diffuseColor.rgb = mix(diffuseColor.rgb, pb.rgb, pb.a * vShow.y);`);
     // The camera: each scene's own angle and spot, blended on the way between two
     const a = scenes[k], b = scenes[Math.min(k + 1, last)], g = t * t * (3 - 2 * t);
     // Where the page itself is on this trip. The bricks lag behind it (they take their time), but
-    // where they are drawn and in which colours goes with the page: what is on screen is the scene
-    // the page shows, never a spot that has already scrolled away.
+    // where they are drawn goes with the page: in the scene the page shows, never in a spot that
+    // has already scrolled away.
     const s = Math.max(0, Math.min(1, goal - k));
     // With pages between two scenes, the old build is already standing in the new scene (in its
-    // spot and its colours) when that scene comes up, and is rebuilt there. The switch happens
+    // spot) when that scene comes up, and is rebuilt there. The switch happens
     // while a page hides the world.
     const apart = b !== a && !b.joined && (s > 0 || a.el.getBoundingClientRect().bottom <= 0);
     const boxB = b.spot.getBoundingClientRect(), boxA = apart ? boxB : a.spot.getBoundingClientRect();
     const ax = boxA.left + boxA.width / 2, ay = boxA.top + boxA.height / 2, bx = boxB.left + boxB.width / 2, by = boxB.top + boxB.height / 2;
     // The build stays in its own spot for the first third of the page's way, then crosses over,
     // shrinking or growing to fit the spot it is going to (so it never lies across the words there)
-    const v = Math.max(0, (s - 0.3) / 0.7), across = v * v * (3 - 2 * v), shade = apart ? 1 : s * s * (3 - 2 * s);
+    const v = Math.max(0, (s - 0.3) / 0.7), across = v * v * (3 - 2 * v);
     const old = Math.log(fit(a, boxA)) * (1 - across) + Math.log(fit(a, boxB)) * across;
     const unit = Math.exp(old * (1 - g) + Math.log(fit(b, boxB)) * g);
     look.x += (look.tx - look.x) * (1 - Math.exp(-dt / 180));
@@ -483,11 +482,6 @@ diffuseColor.rgb = mix(diffuseColor.rgb, pb.rgb, pb.a * vShow.y);`);
     camera.near = Math.max(1, far * 0.2);
     camera.far = far * 8;
     camera.setViewOffset(width, height, width / 2 - (ax + (bx - ax) * across), height / 2 - (ay + (by - ay) * across), width, height);
-    world.background.copy(a.sky).lerp(b.sky, shade);
-    world.fog.color.copy(world.background);
-    world.fog.near = far * 1.05;
-    world.fog.far = far * 3.4;
-    plate.color.copy(a.plate).lerp(b.plate, shade);
     renderer.render(world, camera);
     // Only now that a frame is drawn do the still pictures go (the first time, and after a lost context came back)
     if (!root.classList.contains("has-world")) { root.classList.add("has-world"); root.classList.remove("no-world"); }

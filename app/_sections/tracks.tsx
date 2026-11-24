@@ -30,8 +30,8 @@ function Shots({ title, screens, kind }: { title: string; screens: readonly Card
 // for it (world/main.js builds it in the spot; without the world the spot shows the app's icon).
 // Then a page of its real screens and a page of what it is built with (tiles that land one by one);
 // a product with a toy has a page for that first.
-function Product({ product, scene, shot, actions, under, toy, ask, shots, children }: {
-  product: Product; scene: string; shot?: string; actions: ReactNode; under?: ReactNode; toy?: ReactNode; ask?: string; shots: ReactNode; children?: ReactNode;
+function Product({ product, scene, shot, actions, under, toy, ask, shots }: {
+  product: Product; scene: string; shot?: string; actions: ReactNode; under?: ReactNode; toy?: ReactNode; ask?: string; shots: ReactNode;
 }) {
   return (
     <section id={product.id} className="app" data-tone={product.tone} aria-labelledby={`${product.id}-title`}>
@@ -75,8 +75,7 @@ function Product({ product, scene, shot, actions, under, toy, ask, shots, childr
         <div className="shell">
           <p className="page-kicker" data-rise>{product.name}</p>
           <h3 className="page-title" data-rise>만든 기술.</h3>
-          <Bento rows={product.specs} />
-          {children}
+          <Bento rows={product.stack} />
         </div>
       </div>
     </section>
@@ -121,18 +120,17 @@ export function Ranpick() {
         <a className="btn btn--line" href={ranpick.appStoreUrl}>App Store</a>
       </>}
       // The draw: the same bricks rebuilt into six new numbers (world/main.js shows the button and
-      // says the numbers here). A random draw like the app's number maker; the odds stand under it.
+      // says the numbers here). A random draw like the app's number maker; under it, the odds and that
+      // 랜픽 predicts nothing.
       under={
         <div className="draw">
           <button type="button" className="btn btn--tone" data-draw hidden>이 블록으로 번호 뽑기</button>
           <p className="sr-only" aria-live="polite" data-tray />
-          <p className="odds">어떤 조합이 나와도 1등 확률은 8,145,060분의 1이에요.</p>
+          <p className="odds">{ranpick.note}</p>
         </div>
       }
       shots={<Shots title={ranpick.name} screens={ranpick.shots} kind={kinds.android} />}
-    >
-      <p className="fineprint" data-rise>{ranpick.note}</p>
-    </Product>
+    />
   );
 }
 
