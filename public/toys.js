@@ -48,6 +48,15 @@ function turnPage(pages, screen, y, direction) {
   return next === undefined ? y : next;
 }
 
+/** Is this wheel event a new push, not more of the swipe before it? After a pause; or a notch of
+ *  a mouse wheel (it counts in lines or pages, or repeats the size of the one before exactly); or a
+ *  swipe begun again: turned the other way, or clearly stronger than the fading one before it.
+ *  gap: ms since the last event; mode: its deltaMode; size, before: this delta and the last, signed. */
+function newPush(gap, mode, size, before) {
+  const now = Math.abs(size), was = Math.abs(before);
+  return gap > 160 || mode !== 0 || (now >= 50 && now === was) || size * before < 0 || now > was * 1.4 + 4;
+}
+
 if (typeof document !== "undefined") {
   const still = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
 
@@ -55,22 +64,23 @@ if (typeof document !== "undefined") {
   // The page already stops on every scene by itself (CSS scroll snapping: touch, keys). A wheel
   // needs help: one notch moves 100px and Chrome snaps it straight back. So one turn of the wheel
   // (or one swipe on a trackpad) turns one page; inside a
-  // page taller than the screen the wheel scrolls as always. A turn needs a new push: the rest of
-  // the swipe that turned the last page is ignored. A new push is a wheel event after a pause, or a
-  // notch of a mouse wheel (it counts in lines or pages, or repeats the size of the one before
-  // exactly; a swipe's sizes rise and fade). The page snaps only once this is listening, so without
-  // it the wheel scrolls plainly.
+  // page taller than the screen the wheel scrolls as always. A turn needs a new push (newPush): the
+  // rest of the swipe that turned the last page is ignored, and so is everything for a moment after
+  // a turn (a swipe is still rising then). The page snaps only once this is listening, so without it
+  // the wheel scrolls plainly.
   const pages = [...document.querySelectorAll(".scene, .page, .footer")];
   if (pages.length) {
-    let turning = false, tail = false, last = 0, before = 0, timer;
+    let moving = false, tail = false, last = 0, before = 0, held = 0, timer;
     document.documentElement.classList.add("paged");
-    const done = () => { turning = false; clearTimeout(timer); };
+    const done = () => { moving = false; clearTimeout(timer); };
     addEventListener("scrollend", done);
     addEventListener("wheel", (event) => {
       if (event.ctrlKey || Math.abs(event.deltaX) > Math.abs(event.deltaY) || !event.deltaY || document.querySelector("dialog[open]")) return;
-      const size = Math.abs(event.deltaY), push = event.timeStamp - last > 160 || event.deltaMode !== 0 || (size >= 50 && size === before);
+      const push = newPush(event.timeStamp - last, event.deltaMode, event.deltaY, before);
+      // Turning: the page is on its way, or only just set off (the same swipe is still rising)
+      const turning = moving || event.timeStamp < held;
       last = event.timeStamp;
-      before = size;
+      before = event.deltaY;
       // The rest of the swipe that turned the page does nothing more (it would drift on into a taller page)
       if (push && !turning) tail = false;
       else if (tail) { event.preventDefault(); return; }
@@ -79,7 +89,8 @@ if (typeof document !== "undefined") {
       if (to === null && !turning) return;
       event.preventDefault();
       if (to === null || turning || !push || Math.abs(to - scrollY) < 2) return;
-      turning = tail = true;
+      moving = tail = true;
+      held = event.timeStamp + 400;
       timer = setTimeout(done, 1200); // where there is no scrollend event
       scrollTo({ top: to, behavior: still() ? "instant" : "smooth" });
     }, { passive: false });

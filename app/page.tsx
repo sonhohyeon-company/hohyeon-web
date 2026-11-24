@@ -8,10 +8,10 @@ import { Masthead } from "./_sections/masthead";
 import { Community, Meokko, Ranpick } from "./_sections/tracks";
 import { Work } from "./_sections/work";
 
-// The home page opens on the blue plate (legal pages keep light/dark). One fixed canvas behind it
+// The home page keeps one light look (legal pages follow light/dark). One fixed canvas behind it
 // holds the world (world/main.js); scenes are windows onto it, and every other page covers it. A
 // screen at a time: each scene and each page is one screen with one thing on it.
-export const viewport: Viewport = { themeColor: "#4069f3", colorScheme: "light" };
+export const viewport: Viewport = { themeColor: "#161617", colorScheme: "light" }; // the bar across the top
 
 export default function Home() {
   return (

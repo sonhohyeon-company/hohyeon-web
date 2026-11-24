@@ -27,10 +27,10 @@ export default async function OpenGraphImage() {
   return new ImageResponse(
     <div style={{
       display: "flex", flexDirection: "column", justifyContent: "space-between",
-      width: "100%", height: "100%", padding: "48px 64px 52px", background: "linear-gradient(#4069f3, #2a5cf0 42%)", color: "#fff", fontFamily: "Pretendard", fontWeight: 700,
+      width: "100%", height: "100%", padding: "48px 64px 52px", background: "#f5f5f7", color: "#1d1d1f", fontFamily: "Pretendard", fontWeight: 700,
     }}>
       <div style={{ display: "flex", alignItems: "center", gap: 14, fontSize: 30 }}>
-        <div style={{ display: "flex", alignItems: "center", justifyContent: "center", width: 48, height: 48, borderRadius: 12, background: "#fff", color: "#141414", fontSize: 34, paddingBottom: 4 }}>h</div>
+        <div style={{ display: "flex", alignItems: "center", justifyContent: "center", width: 48, height: 48, borderRadius: 12, background: "#1d1d1f", color: "#f5f5f7", fontSize: 34, paddingBottom: 4 }}>h</div>
         <span>hohyeon.dev</span>
         <span style={{ marginLeft: "auto", fontSize: 26 }}>손호현 · 웹·앱 개발자</span>
       </div>

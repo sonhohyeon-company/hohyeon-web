@@ -28,6 +28,8 @@
   /* The block colours */
   --navy: #041e3f; --gold: #f5c344; --red: #e0352a; --sun: #ffd23f; --blue: #2a5cf0;
 }
+/* A product's own paper lies under its scene too (under the canvas: it shows only until the world is drawn, and tells a contrast checker what the words stand on) */
+.app { background: var(--paper); }
 /* The studio a scene's bricks stand in: its backdrop and its floor (world/main.js reads these) */
 .home { --sky: #f5f5f7; --plate: #cfcfd6; }
 /* A product shown in black: its scene and its pages */
@@ -196,7 +198,8 @@ main:focus { outline: none; }
 }
 .shots li { flex: none; width: min-content; scroll-snap-align: start; }
 .shots img { width: auto; max-width: none; height: min(52svh, 520px); border-radius: clamp(16px, 2.4svh, 26px); background: var(--tile); box-shadow: 0 0 0 1px var(--line); transition: scale 0.3s; }
-.shots--web img { height: min(42svh, 400px); border-radius: 14px; }
+/* A site's capture (8 to 5) never wider than the screen between its gutters */
+.shots--web img { width: min(calc(100vw - var(--gutter) * 2 - 20px), 67svh, 640px); height: auto; border-radius: 14px; }
 @media (hover: hover) { .shot:hover img { scale: 1.015; } }
 .shots h4 { margin-top: 16px; font-size: 19px; font-weight: 600; letter-spacing: -0.02em; }
 .shots p { margin-top: 4px; color: var(--soft); font-size: 15px; line-height: 1.4; }
