@@ -48,13 +48,14 @@ function turnPage(pages, screen, y, direction) {
   return next === undefined ? y : next;
 }
 
-/** Is this wheel event a new push, not more of the swipe before it? After a pause; or a notch of
- *  a mouse wheel (it counts in lines or pages, or repeats the size of the one before exactly); or a
- *  swipe begun again: turned the other way, or clearly stronger than the fading one before it.
+/** Is this wheel event a new push, not more of the swipe before it? 2, surely: after a pause, a
+ *  notch of a mouse wheel (it counts in lines or pages, or repeats the size of the one before
+ *  exactly), or turned the other way. 1, perhaps: clearly stronger than the one before (a swipe
+ *  begun again in the last one's tail, or the same swipe still rising). 0: no.
  *  gap: ms since the last event; mode: its deltaMode; size, before: this delta and the last, signed. */
 function newPush(gap, mode, size, before) {
   const now = Math.abs(size), was = Math.abs(before);
-  return gap > 160 || mode !== 0 || (now >= 50 && now === was) || size * before < 0 || now > was * 1.4 + 4;
+  return gap > 160 || mode !== 0 || (now >= 50 && now === was) || size * before < 0 ? 2 : now > was * 1.4 + 4 ? 1 : 0;
 }
 
 if (typeof document !== "undefined") {
@@ -65,9 +66,9 @@ if (typeof document !== "undefined") {
   // needs help: one notch moves 100px and Chrome snaps it straight back. So one turn of the wheel
   // (or one swipe on a trackpad) turns one page; inside a
   // page taller than the screen the wheel scrolls as always. A turn needs a new push (newPush): the
-  // rest of the swipe that turned the last page is ignored, and so is everything for a moment after
-  // a turn (a swipe is still rising then). The page snaps only once this is listening, so without it
-  // the wheel scrolls plainly.
+  // rest of the swipe that turned the last page is ignored, and for a moment after a turn so is a
+  // push that is only stronger (the same swipe is still rising then). The page snaps only once this
+  // is listening, so without it the wheel scrolls plainly.
   const pages = [...document.querySelectorAll(".scene, .page, .footer")];
   if (pages.length) {
     let moving = false, tail = false, last = 0, before = 0, held = 0, timer;
@@ -77,8 +78,8 @@ if (typeof document !== "undefined") {
     addEventListener("wheel", (event) => {
       if (event.ctrlKey || Math.abs(event.deltaX) > Math.abs(event.deltaY) || !event.deltaY || document.querySelector("dialog[open]")) return;
       const push = newPush(event.timeStamp - last, event.deltaMode, event.deltaY, before);
-      // Turning: the page is on its way, or only just set off (the same swipe is still rising)
-      const turning = moving || event.timeStamp < held;
+      // Turning: the page is on its way, or only just set off and this may be the same swipe still rising
+      const turning = moving || (push < 2 && event.timeStamp < held);
       last = event.timeStamp;
       before = event.deltaY;
       // The rest of the swipe that turned the page does nothing more (it would drift on into a taller page)

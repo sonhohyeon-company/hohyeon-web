@@ -172,15 +172,17 @@ test("the page turns a screen at a time: every scene and page is one screen", as
   assert.match(source, /classList\.add\("is-in"\)/);
   // What counts as a new push of the wheel: (ms since the last event, deltaMode, this delta, the one before)
   const push = (gap, mode, size, before) => runInNewContext(`${source}\nnewPush(gap, mode, size, before)`, { gap, mode, size, before });
-  assert.equal(push(500, 0, 4, 0), true, "After a pause");
-  assert.equal(push(16, 0, 30, 34), false, "A swipe fading");
-  assert.equal(push(16, 0, 12, 12), false, "A tail wobbling at the same small size");
-  assert.equal(push(16, 0, 11, 10), false);
-  assert.equal(push(100, 0, 100, 100), true, "A mouse wheel rolled steadily: every notch the same");
-  assert.equal(push(100, 1, 3, 3), true, "A wheel that counts in lines");
-  assert.equal(push(100, 2, 1, 1), true, "Or in pages");
-  assert.equal(push(16, 0, 40, 9), true, "A second swipe beginning in the first one's tail");
-  assert.equal(push(16, 0, -20, 14), true, "Turned the other way");
+  // 2: surely (it turns a page even right after one); 1: perhaps (not within a moment of a turn); 0: no
+  assert.equal(push(500, 0, 4, 0), 2, "After a pause");
+  assert.equal(push(16, 0, 30, 34), 0, "A swipe fading");
+  assert.equal(push(16, 0, 12, 12), 0, "A tail wobbling at the same small size");
+  assert.equal(push(16, 0, 11, 10), 0);
+  assert.equal(push(100, 0, 100, 100), 2, "A mouse wheel rolled steadily: every notch the same");
+  assert.equal(push(100, 1, 3, 3), 2, "A wheel that counts in lines");
+  assert.equal(push(100, 2, 1, 1), 2, "Or in pages");
+  assert.equal(push(16, 0, -20, 14), 2, "Turned the other way");
+  assert.equal(push(16, 0, 40, 9), 1, "A second swipe beginning in the first one's tail, or the same one still rising");
+  assert.match(source, /moving \|\| \(push < 2 && event\.timeStamp < held\)/, "Only a perhaps waits out the moment after a turn");
   // A page as [top, height]: three of 900, one of 2000 between (taller than the screen), a footer of 100
   const pages = [[0, 900], [900, 900], [1800, 2000], [3800, 900], [4700, 100]];
   const places = JSON.parse(JSON.stringify(runInNewContext(`${source}\nrestingPlaces(pages, 900)`, { pages })));
