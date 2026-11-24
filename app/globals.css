@@ -116,6 +116,8 @@ main:focus { outline: none; }
    never is) a scene is a flat field in the same colours with a still picture in its spot. */
 .world { position: fixed; z-index: 0; top: 0; left: 0; width: 100%; height: 100lvh; pointer-events: none; }
 .scene { position: relative; z-index: 1; min-height: 140svh; color: var(--on-2); }
+/* A link to a scene lands with its frame filling the screen (under the bar, not below it) */
+.scene, .app { scroll-margin-top: calc((var(--masthead) + 8px) * -1); }
 .scene::before { content: ""; position: absolute; z-index: -1; inset: 0; background: linear-gradient(var(--sky), var(--plate) 58%); transition: opacity 0.5s; }
 .has-world .scene::before { opacity: 0; }
 /* The first scene has nothing before it to be built from */
@@ -345,6 +347,7 @@ main:focus { outline: none; }
 
 /* The last scene: the wall spells what the visitor types, and the mail takes it along */
 .build-label { display: block; color: #fff; font-size: clamp(22px, 2.5vw, 34px); font-weight: 800; letter-spacing: -0.045em; line-height: 1.3; }
+.build-label[hidden], .build-field[hidden] { display: none; }
 .build-row { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 14px; }
 .build-field {
   flex: 1 1 11em; min-width: 0; min-height: 52px; padding: 0 20px; border: 0; border-radius: 16px; outline: none;

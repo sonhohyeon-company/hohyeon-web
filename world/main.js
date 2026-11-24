@@ -374,14 +374,14 @@ diffuseColor.rgb = mix(diffuseColor.rgb, pb.rgb, pb.a * vShow.y);`);
   }
 
   // How far the page has come. The trip to scene k starts three quarters of a screen before its
-  // section reaches the top and ends a little after (it stays put for a moment); a scene right
-  // under the one before it (no paper between) is built over exactly the screen that brings it up.
+  // section reaches the top (a whole screen when it comes right under the scene before it, no
+  // paper between) and ends as it gets there, where a link to it lands; then it stays put a while.
   function progress(height) {
     let p = 0;
     for (let k = 1; k <= last; k++) {
       const top = scenes[k].el.getBoundingClientRect().top;
       scenes[k].joined = Math.abs(scenes[k - 1].el.getBoundingClientRect().bottom - top) < 2;
-      const m = scenes[k].joined ? 1 - top / height : (0.75 * height - top) / (0.9 * height);
+      const m = scenes[k].joined ? 1 - top / height : 1 - top / (0.75 * height);
       if (m <= 0) break;
       p = k - 1 + Math.min(1, m);
     }
@@ -389,6 +389,7 @@ diffuseColor.rgb = mix(diffuseColor.rgb, pb.rgb, pb.a * vShow.y);`);
   }
 
   let width = 0, height = 0, wanted = false, at = 0, P = 0, clock = 0;
+  let lost = false; // the graphics context is gone: nothing can be drawn, so the still pictures are back
   let ready = false; // the shaders are compiled (a frame before that would compile them on the spot, blocking)
   let began = 0; // the opening: the first wall rains down from the box
   let rebuilt = null; // a build being rebuilt in place: { k, trip, at }
@@ -412,7 +413,7 @@ diffuseColor.rgb = mix(diffuseColor.rgb, pb.rgb, pb.a * vShow.y);`);
 
   function frame(time) {
     wanted = false;
-    if (!ready) return;
+    if (!ready || lost) return;
     const dt = Math.min(64, time - at || 16);
     at = time;
     if (canvas.clientWidth !== width || canvas.clientHeight !== height) resize();
@@ -421,7 +422,7 @@ diffuseColor.rgb = mix(diffuseColor.rgb, pb.rgb, pb.a * vShow.y);`);
     const seen = scenes.some((scene) => { const box = scene.el.getBoundingClientRect(); return box.bottom > 0 && box.top < view; });
     const goal = progress(view);
     let moving = false;
-    if (Math.abs(goal - P) < 0.0004 || !seen || !clock) P = goal;
+    if (Math.abs(goal - P) < 0.0004 || !seen || !clock || calm) P = goal;
     else { P += (goal - P) * (1 - Math.exp(-dt / 110)); moving = true; }
     clock = time;
     if (!seen) return;
@@ -550,11 +551,18 @@ diffuseColor.rgb = mix(diffuseColor.rgb, pb.rgb, pb.a * vShow.y);`);
   addEventListener("resize", ask);
   new ResizeObserver(ask).observe(document.body);
   canvas.addEventListener("webglcontextlost", (event) => {
-    event.preventDefault();
+    event.preventDefault(); // so it can come back
+    lost = true;
     root.classList.remove("has-world");
     root.classList.add("no-world");
   });
-  canvas.addEventListener("webglcontextrestored", () => { shown = null; ask(); });
+  // Back: the next frame draws, and only then do the still pictures go again
+  canvas.addEventListener("webglcontextrestored", () => {
+    lost = false;
+    shown = null;
+    root.classList.remove("no-world");
+    ask();
+  });
 
   intro = link(boxed, scenes[0].pose);
   resize();

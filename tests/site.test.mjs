@@ -179,7 +179,7 @@ test("the world script is one module with three.js inside, loaded after the page
   // world/main.js and the parts of three.js r180 it uses: about 523 KB, 135 KB gzip. It is not
   // needed for the first paint: a module script at the end of the body.
   assert.ok(Buffer.byteLength(source) < 560000, "World script budget");
-  assert.match(source, /Copyright 2010-20\d\d Three\.js Authors/, "three.js's licence notice travels with it");
+  assert.match(source, /Copyright © 2010-20\d\d three\.js authors[^]*Permission is hereby granted, free of charge[^]*THE SOFTWARE IS PROVIDED "AS IS"/, "three.js's whole licence travels with it");
 });
 
 test("the builds: the same box of bricks is enough for every scene", async () => {
@@ -210,6 +210,11 @@ test("the builds: the same box of bricks is enough for every scene", async () =>
   const typed = new Set(shapes.typed.bricks.filter((brick) => brick.cell).map((brick) => brick.cell.slice(1)));
   assert.ok(typed.has("타") && !typed.has("파") && !typed.has("하"), "Twelve letters at most");
   assert.ok(Math.abs(shapes.typed.size[1] - 20) < 0.01, "Two storeys of six under I and build");
+  // A full stop the visitor types is a letter block in its own place; only the last one is the ball
+  const version = yours("v1.2");
+  assert.equal(version.bricks.filter((brick) => brick.id.startsWith("dot")).length, 18);
+  assert.equal(new Set(version.bricks.filter((brick) => brick.cell === "L.").map((brick) => brick.id.split("/")[0])).size, 1);
+  assert.equal(new Set(version.bricks.map((brick) => brick.id)).size, version.bricks.length);
   const top = (shape) => new Set(shape.bricks.filter((brick) => /^l[01]c/.test(brick.id)).map((brick) => `${brick.id}:${brick.c}`));
   assert.deepEqual(top(shapes.typed), top(shapes.yours));
   assert.equal(top(shapes.yours).size, 6 * 98);
@@ -332,6 +337,11 @@ test("contact answers the first screen: I build yours., with a blank for the vis
   assert.ok(textOf(label).trim(), "The blank has a name");
   const send = within(contact).find((node) => attr(node, "data-build-mail") !== undefined);
   assert.ok(attr(send, "href").includes(`subject=${encodeURIComponent("[의뢰] ")}&body=`));
+  // Without the script nothing typed could be sent, so there is no blank: only the plain mail
+  assert.notEqual(attr(field, "hidden"), undefined);
+  assert.notEqual(attr(label, "hidden"), undefined);
+  assert.equal(textOf(send), "프로젝트 의뢰하기");
+  assert.ok(attr(send, "data-build-mail").trim(), "The button's name once the blank works");
   assert.ok(within(contact).some((node) => attr(node, "data-copy") !== undefined), "Copy the address");
   assert.ok(!within(byId("work")).some(hasClass("brief")), "The brief lives with the mail");
 });

@@ -71,28 +71,26 @@ export function wall(lines, tones = "knyrknryknry") {
   const out = [], S = CUBE, step = S + 0.4;
   let under = null;
   const rows = lines.map((line) => [...line]);
+  // Only the full stop that ends the last line is the ball; any other is a letter like the rest
+  const stop = rows[rows.length - 1][rows[rows.length - 1].length - 1] === "." && rows[rows.length - 1].pop();
   // Colours go in reading order, so the lines above keep theirs whatever is typed under them
   const first = [];
-  rows.reduce((count, letters, line) => (first[line] = count) + letters.filter((letter) => letter !== ".").length, 0);
+  rows.reduce((count, letters, line) => (first[line] = count) + letters.length, 0);
   rows.reverse().forEach((letters, row) => {
     let index = first[rows.length - 1 - row];
-    const cubes = letters.filter((letter) => letter !== ".");
     // Centred, then half a block aside when its joints would line up with the storey below
-    let x = -(cubes.length - 1) / 2 * step;
-    if (under !== null && (cubes.length - under) % 2 === 0) x -= step / 2;
-    under = cubes.length;
+    let x = -(letters.length - 1) / 2 * step;
+    if (under !== null && (letters.length - under) % 2 === 0) x -= step / 2;
+    under = letters.length;
     const y = row * S + S / 2;
     letters.forEach((letter, column) => {
-      if (letter === ".") {
-        place(out, ball(1.5, CORAL, null, 0, "dot"), [x - step + S / 2 + 1.9, 1.5 + row * S, 0.5]);
-        return;
-      }
       const i = index++, [body, ink] = TONES[tones[i % tones.length]];
       const blank = letter === " ";
       // Named from the top, so the lines above stay themselves when a storey is added under them
       place(out, cube(blank ? WHITE : body, blank ? null : `L${letter}`, ink, `l${rows.length - 1 - row}c${column}`), [x, y, 0], yaw(((i * 37) % 7 - 3) * 0.014));
       x += step;
     });
+    if (stop && !row) place(out, ball(1.5, CORAL, null, 0, "dot"), [x - step + S / 2 + 1.9, 1.5, 0.5]);
   });
   return finish(out);
 }

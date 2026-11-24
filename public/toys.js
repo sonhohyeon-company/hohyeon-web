@@ -90,5 +90,9 @@ if (typeof document !== "undefined") {
     what.addEventListener("input", write);
     what.addEventListener("keydown", (event) => { if (event.key === "Enter" && !event.isComposing) mail.click(); });
     write(); // a value the browser kept across a reload
+    // Now that what is typed will be sent, show the blank and say so on the button
+    what.hidden = false;
+    for (const label of what.labels) label.hidden = false;
+    mail.textContent = mail.dataset.buildMail;
   }
 }

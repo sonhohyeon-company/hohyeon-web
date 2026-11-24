@@ -3,7 +3,8 @@ import { commissionMail, contact, footer, hiringMail, mailto, person, site } fro
 
 // The last scene answers the first: the same bricks spell "I build yours.", and the last storey
 // becomes whatever the visitor types (world/main.js). The button takes those words to the mail's
-// subject (public/toys.js); without scripts it is the plain commission mail.
+// subject (public/toys.js shows the blank once it can do that, and renames the button); without
+// scripts there is no blank to type into, only the plain commission mail.
 export function Contact() {
   return (
     <section id="contact" className="scene scene--wall" data-scene="yours" data-yaw="-7" data-pitch="8" aria-labelledby="contact-title">
@@ -13,10 +14,10 @@ export function Contact() {
         </div>
         <div className="wall-copy shell">
           <div>
-            <label className="build-label" htmlFor="build-what">{contact.ask}</label>
+            <label className="build-label" htmlFor="build-what" hidden>{contact.ask}</label>
             <p className="build-row">
-              <input id="build-what" className="build-field" type="text" maxLength={12} placeholder={contact.example} autoComplete="off" enterKeyHint="done" data-build />
-              <a className="btn btn--tone" href={commissionMail} data-build-mail>{contact.send}</a>
+              <input id="build-what" className="build-field" type="text" maxLength={12} placeholder={contact.example} autoComplete="off" enterKeyHint="done" data-build hidden />
+              <a className="btn btn--tone" href={commissionMail} data-build-mail={contact.send}>프로젝트 의뢰하기</a>
             </p>
             <p className="contact-lead">{contact.lead}</p>
           </div>
