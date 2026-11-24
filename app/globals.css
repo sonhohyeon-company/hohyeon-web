@@ -376,7 +376,7 @@ main:focus { outline: none; }
   .btn { min-height: 40px; font-size: 16px; }
   .cue { margin-top: 8px; }
   .shots { margin-top: 12px; }
-  .shots img { height: 44svh; }
+  .shots:not(.shots--web) img { height: 44svh; }
   .shots--web img { width: min(calc(100vw - var(--gutter) * 2 - 20px), 60svh); }
   .shots h4 { margin-top: 10px; font-size: 17px; }
   .bento { gap: 14px; margin-top: 16px; }

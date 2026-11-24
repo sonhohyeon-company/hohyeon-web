@@ -42,16 +42,20 @@ if (typeof document !== "undefined") {
   // To the end of the strip and back, while the strip is on screen (2026-11-25: it also waited
   // while merely pointed at, and after any turn of the wheel, so with the pointer resting on the
   // page it never moved). It waits only while it is being handled: pressed, touched, holding the
-  // keyboard's focus, and for a few seconds after it is swiped or wheeled sideways. Not for reduced motion.
-  if (!still() && "IntersectionObserver" in window) {
+  // keyboard's focus, and for a few seconds after it is swiped or wheeled sideways. Not for reduced
+  // motion (even when that is switched on while the page is open), and not when the strip already fits.
+  if ("IntersectionObserver" in window && "ResizeObserver" in window) {
+    const calm = matchMedia("(prefers-reduced-motion: reduce)");
     for (const strip of document.querySelectorAll(".shots")) {
-      let way = 1, held = false, wait = 0, seen = false, last = 0, at = 0, running = false;
+      // pressed, focused: held by the pointer, by the keyboard (each ends on its own)
+      let way = 1, pressed = false, focused = false, wait = 0, seen = false, last = 0, at = 0, room = 0, running = false;
+      const may = () => seen && !pressed && !focused && !calm.matches && room > 4;
       const step = (time) => {
-        running = seen && !held;
-        if (!running) return;
-        const room = strip.scrollWidth - strip.clientWidth, dt = Math.min(50, time - last || 16);
+        running = may();
+        if (!running) return; // go() starts it again when that changes
+        const dt = Math.min(50, time - last || 16);
         last = time;
-        if (room > 4 && time > wait) {
+        if (time > wait) {
           // Moved by hand since the last step: carry on from there
           if (Math.abs(strip.scrollLeft - at) > 2) at = strip.scrollLeft;
           at += way * dt * 0.06;
@@ -60,15 +64,17 @@ if (typeof document !== "undefined") {
         }
         requestAnimationFrame(step);
       };
-      const go = () => { if (!running && seen && !held) { running = true; last = 0; at = strip.scrollLeft; requestAnimationFrame(step); } };
-      const hold = () => { held = true; };
-      const release = () => { held = false; wait = performance.now() + 3000; go(); };
-      strip.addEventListener("pointerdown", hold);
-      for (const event of ["pointerup", "pointercancel", "pointerleave"]) strip.addEventListener(event, () => { if (held) release(); });
-      strip.addEventListener("focusin", (event) => { if (event.target.matches(":focus-visible")) hold(); });
-      strip.addEventListener("focusout", () => { if (held) release(); });
+      const go = () => { if (!running && may()) { running = true; last = 0; at = strip.scrollLeft; requestAnimationFrame(step); } };
+      const rest = () => { wait = performance.now() + 3000; go(); };
+      strip.addEventListener("pointerdown", () => { pressed = true; });
+      for (const event of ["pointerup", "pointercancel", "pointerleave"]) strip.addEventListener(event, () => { if (pressed) { pressed = false; rest(); } });
+      strip.addEventListener("focusin", (event) => { if (event.target.matches(":focus-visible")) focused = true; });
+      strip.addEventListener("focusout", () => { if (focused) { focused = false; rest(); } });
       strip.addEventListener("wheel", (event) => { if (Math.abs(event.deltaX) > Math.abs(event.deltaY)) wait = performance.now() + 3000; }, { passive: true });
       new IntersectionObserver(([entry]) => { seen = entry.isIntersecting; go(); }, { threshold: 0.2 }).observe(strip);
+      // How far it can go changes only with the strip's size; a strip that fits does not run at all
+      new ResizeObserver(() => { room = strip.scrollWidth - strip.clientWidth; go(); }).observe(strip);
+      calm.addEventListener("change", go);
     }
   }
 

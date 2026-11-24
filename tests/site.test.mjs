@@ -166,6 +166,8 @@ test("one thing to a screen, scrolled through as any page", async () => {
   assert.match(css, /\.scene, \.page \{[^}]*min-height: 100dvh;/);
   assert.match(css, /\.scene-frame \{[^}]*min-height: 100svh;/);
   assert.doesNotMatch(css, /scroll-snap/, "The page scrolls freely");
+  // On a short screen only app screens take their height from the screen: a site's capture keeps its own shape
+  assert.match(css, /\.shots:not\(\.shots--web\) img \{ height: 44svh; \}/);
   assert.doesNotMatch(css, /\.bento > div \{[^}]*(background|justify-content: space-between)/, "No tiles with empty room in them");
   const source = await (await fetch(`${base}/toys.js`)).text();
   assert.doesNotMatch(source, /passive: false|scrollTo\(/, "The wheel is left alone");
@@ -182,11 +184,18 @@ test("one thing to a screen, scrolled through as any page", async () => {
   assert.match(source, /classList\.add\("live"\)[^]*classList\.add\("is-in"\)/);
   // The real screens drift along by themselves ("실제 화면은 자동으로 움직이게"), never for reduced
   // motion, and wait while pointed at, touched or focused
-  assert.match(source, /if \(!still\(\) && "IntersectionObserver" in window\) \{\s*for \(const strip of document\.querySelectorAll\("\.shots"\)\)/);
+  assert.match(source, /for \(const strip of document\.querySelectorAll\("\.shots"\)\)/);
+  // It runs only on screen, unhandled, with motion welcome (asked every frame, so switching reduced
+  // motion on stops it) and with somewhere to go
+  assert.match(source, /const may = \(\) => seen && !pressed && !focused && !calm\.matches && room > 4;/);
+  assert.match(source, /calm\.addEventListener\("change", go\)/);
   // It waits only while handled (pressed, focused by keyboard), not while merely pointed at: with
   // the pointer resting on the page it never moved ("자동 스크롤 안 되고 있는 거 같은데?")
-  assert.match(source, /addEventListener\("pointerdown", hold\)/);
-  assert.match(source, /"focusin", \(event\) => \{ if \(event\.target\.matches\(":focus-visible"\)\) hold\(\); \}/);
+  assert.match(source, /addEventListener\("pointerdown", \(\) => \{ pressed = true; \}\)/);
+  assert.match(source, /"focusin", \(event\) => \{ if \(event\.target\.matches\(":focus-visible"\)\) focused = true; \}/);
+  // The pointer leaving does not end a keyboard hold: each ends on its own
+  assert.match(source, /if \(pressed\) \{ pressed = false; rest\(\); \}/);
+  assert.match(source, /if \(focused\) \{ focused = false; rest\(\); \}/);
   assert.doesNotMatch(source, /pointerenter|mouseenter|mouseover/);
   assert.match(source, /"wheel", \(event\) => \{ if \(Math\.abs\(event\.deltaX\) > Math\.abs\(event\.deltaY\)\)/, "Only a sideways wheel makes it wait");
 });
