@@ -41,10 +41,15 @@ async function start() {
   const world = new Scene();
   world.background = new Color();
   world.fog = new Fog(0, 1, 2);
-  const room = new PMREMGenerator(renderer);
-  world.environment = room.fromScene(new RoomEnvironment(), 0.04).texture;
+  // The room the plastic reflects (made on the graphics card, so made again if its memory is lost)
+  const furnish = () => {
+    const room = new PMREMGenerator(renderer);
+    if (world.environment) world.environment.dispose();
+    world.environment = room.fromScene(new RoomEnvironment(), 0.04).texture;
+    room.dispose();
+  };
+  furnish();
   world.environmentIntensity = 0.55;
-  room.dispose();
   const camera = new PerspectiveCamera(FOV, 1, 1, 900);
   await breathe();
 
@@ -469,14 +474,17 @@ diffuseColor.rgb = mix(diffuseColor.rgb, pb.rgb, pb.a * vShow.y);`);
     camera.lookAt(aim);
     camera.near = Math.max(1, far * 0.2);
     camera.far = far * 8;
-    camera.setViewOffset(width, height, width / 2 - (ax + (bx - ax) * g), height / 2 - (ay + (by - ay) * g), width, height);
+    // The build stays in its own spot until most of its bricks are in the air, then the cloud crosses over
+    const v = Math.max(0, (t - 0.3) / 0.7), across = v * v * (3 - 2 * v);
+    camera.setViewOffset(width, height, width / 2 - (ax + (bx - ax) * across), height / 2 - (ay + (by - ay) * across), width, height);
     world.background.copy(a.sky).lerp(b.sky, apart ? 1 : g);
     world.fog.color.copy(world.background);
     world.fog.near = far * 1.05;
     world.fog.far = far * 3.4;
     plate.color.copy(a.plate).lerp(b.plate, apart ? 1 : g);
     renderer.render(world, camera);
-    if (!root.classList.contains("has-world")) root.classList.add("has-world");
+    // Only now that a frame is drawn do the still pictures go (the first time, and after a lost context came back)
+    if (!root.classList.contains("has-world")) { root.classList.add("has-world"); root.classList.remove("no-world"); }
     if (moving) ask();
   }
 
@@ -560,7 +568,7 @@ diffuseColor.rgb = mix(diffuseColor.rgb, pb.rgb, pb.a * vShow.y);`);
   canvas.addEventListener("webglcontextrestored", () => {
     lost = false;
     shown = null;
-    root.classList.remove("no-world");
+    furnish();
     ask();
   });
 
