@@ -56,6 +56,8 @@ if (typeof document !== "undefined") {
         const dt = Math.min(50, time - last || 16);
         last = time;
         if (time > wait) {
+          // How far it can go, as it is now (the screens' entrance shifts them, which lengthens the strip for a moment)
+          room = strip.scrollWidth - strip.clientWidth;
           // Moved by hand since the last step: carry on from there
           if (Math.abs(strip.scrollLeft - at) > 2) at = strip.scrollLeft;
           at += way * dt * 0.06;
@@ -72,9 +74,10 @@ if (typeof document !== "undefined") {
       strip.addEventListener("focusout", () => { if (focused) { focused = false; rest(); } });
       strip.addEventListener("wheel", (event) => { if (Math.abs(event.deltaX) > Math.abs(event.deltaY)) wait = performance.now() + 3000; }, { passive: true });
       new IntersectionObserver(([entry]) => { seen = entry.isIntersecting; go(); }, { threshold: 0.2 }).observe(strip);
-      // How far it can go changes only with the strip's size; a strip that fits does not run at all
+      // A strip that fits does not run at all; when its size changes it is asked again
       new ResizeObserver(() => { room = strip.scrollWidth - strip.clientWidth; go(); }).observe(strip);
-      calm.addEventListener("change", go);
+      if (calm.addEventListener) calm.addEventListener("change", go);
+      else calm.addListener(go); // Safari 13
     }
   }
 

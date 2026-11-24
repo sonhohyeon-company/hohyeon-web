@@ -188,7 +188,10 @@ test("one thing to a screen, scrolled through as any page", async () => {
   // It runs only on screen, unhandled, with motion welcome (asked every frame, so switching reduced
   // motion on stops it) and with somewhere to go
   assert.match(source, /const may = \(\) => seen && !pressed && !focused && !calm\.matches && room > 4;/);
-  assert.match(source, /calm\.addEventListener\("change", go\)/);
+  assert.match(source, /if \(calm\.addEventListener\) calm\.addEventListener\("change", go\);\s*else calm\.addListener\(go\);/);
+  // Where the strip ends is measured as it runs: before its screens arrive they are shifted aside,
+  // and an end measured then would never be reached
+  assert.match(source, /if \(time > wait\) \{\s*room = strip\.scrollWidth - strip\.clientWidth;/);
   // It waits only while handled (pressed, focused by keyboard), not while merely pointed at: with
   // the pointer resting on the page it never moved ("자동 스크롤 안 되고 있는 거 같은데?")
   assert.match(source, /addEventListener\("pointerdown", \(\) => \{ pressed = true; \}\)/);
