@@ -5,10 +5,11 @@ import { About, How } from "./_sections/about";
 import { Contact, Footer } from "./_sections/contact";
 import { Hero } from "./_sections/hero";
 import { Masthead } from "./_sections/masthead";
-import { Community, Meokko, Projects, Ranpick } from "./_sections/tracks";
+import { Community, Meokko, Ranpick } from "./_sections/tracks";
 import { Work } from "./_sections/work";
 
-// The home page opens on the blue plate (legal pages keep light/dark).
+// The home page opens on the blue plate (legal pages keep light/dark). One fixed canvas behind it
+// holds the world (world/main.js); scenes are windows onto it, sheets of paper slide over it.
 export const viewport: Viewport = { themeColor: "#4069f3", colorScheme: "light" };
 
 export default function Home() {
@@ -18,14 +19,18 @@ export default function Home() {
       <a className="skip-link" href="#main">본문으로 건너뛰기</a>
       <Masthead />
       <main id="main" className="home" tabIndex={-1}>
+        <canvas className="world" data-world aria-hidden="true" />
         <Hero />
-        <Projects />
-        <Ranpick />
-        <Community />
-        <Meokko />
-        <How />
-        <Work />
-        <About />
+        <div id="projects">
+          <Ranpick />
+          <Community />
+          <Meokko />
+        </div>
+        <div className="sheet sheet--after">
+          <How />
+          <Work />
+          <About />
+        </div>
         <Contact />
       </main>
       <Footer />

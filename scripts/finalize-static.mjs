@@ -88,9 +88,10 @@ for (const filename of files) {
     script.parentNode = body;
     body.childNodes.push(script);
   }
-  // The stage (the letter blocks as real blocks, public/stage.js) only where a page has one.
-  if (collect(body, (node) => node.attrs?.some((attr) => attr.name === "data-stage")).length) {
-    const script = parseFragment('<script src="/stage.js" defer data-static-script="stage"></script>').childNodes[0];
+  // The world (the bricks, bundled from world/ with three.js) only where a page has its canvas.
+  // A module: it loads without blocking and runs after the page is parsed.
+  if (collect(body, (node) => node.attrs?.some((attr) => attr.name === "data-world")).length) {
+    const script = parseFragment('<script src="/world.js" type="module" data-static-script="world"></script>').childNodes[0];
     script.parentNode = body;
     body.childNodes.push(script);
   }
@@ -150,16 +151,10 @@ files = retained;
 
 // Ship the native scripts without their whole-line comments (the source in public/ keeps them; a
 // line starting with // is never inside a string in these files).
-for (const name of ["gallery.js", "toys.js", "stage.js"]) {
+for (const name of ["gallery.js", "toys.js"]) {
   const file = path.join(output, name);
   const code = await readFile(file, "utf8");
   await writeFile(file, code.split("\n").filter((line) => !/^\s*\/\//.test(line)).join("\n"));
-}
-// The stage also ships without its indentation (its only multi-line strings are shaders, where
-// leading space means nothing).
-{
-  const file = path.join(output, "stage.js");
-  await writeFile(file, (await readFile(file, "utf8")).split("\n").map((line) => line.trimStart()).join("\n"));
 }
 
 // Compress at build time. Nginx serves the existing gzip bytes without spending

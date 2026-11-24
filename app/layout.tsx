@@ -58,12 +58,12 @@ export default function RootLayout({
     <html lang="ko" className={textFont.variable}>
       <body>
         {children}
-        {/* In development, wait for hydration before enhancing the galleries (public/gallery.js) and
-            waking the toys (public/toys.js). The static exporter replaces these with the same two
-            deferred native scripts. */}
+        {/* In development, wait for hydration before enhancing the galleries (public/gallery.js),
+            waking the toys (public/toys.js) and starting the world (public/world.js, bundled from
+            world/). The static exporter replaces these with the same native scripts. */}
         <Script src="/gallery.js" strategy="afterInteractive" />
         <Script src="/toys.js" strategy="afterInteractive" />
-        <Script src="/stage.js" strategy="afterInteractive" />
+        <Script src="/world.js" type="module" strategy="afterInteractive" />
       </body>
     </html>
   );

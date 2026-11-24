@@ -12,8 +12,7 @@ export const kinds = {
 } as const;
 type Kind = (typeof kinds)[keyof typeof kinds];
 
-/** block: how deep the capture stands as a slab on a stage, in widths (public/stage.js) */
-export function Picture({ screen, kind, sizes, eager, block }: { screen: Screen; kind: Kind; sizes: string; eager?: boolean; block?: string }) {
+export function Picture({ screen, kind, sizes, eager }: { screen: Screen; kind: Kind; sizes: string; eager?: boolean }) {
   // Every capture is already WebP, so a plain srcset says it all (no <picture>/<source> wrapper)
   return (
     // eslint-disable-next-line @next/next/no-img-element -- prebuilt WebP sizes, no runtime optimizer
@@ -26,7 +25,6 @@ export function Picture({ screen, kind, sizes, eager, block }: { screen: Screen;
       height={kind.height}
       loading={eager ? "eager" : "lazy"}
       decoding="async"
-      data-block={block}
     />
   );
 }

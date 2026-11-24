@@ -3,133 +3,71 @@ import type { CSSProperties, ReactNode } from "react";
 import { MeokkoMark, Specs } from "../_components/brand";
 import { kinds, Picture, ScreenLink } from "../_components/media";
 import { community, meokko, ranpick, type Product, type Screen } from "../_data/products";
-import { projects } from "../_data/site";
 
 type Kind = (typeof kinds)[keyof typeof kinds];
-type Item = { title: string; text: string; link?: { href: string; label: string } };
+type Card = Screen & { title: string; text: ReactNode };
 
-// Every screen of a product standing on a plate in its colour, as thick slabs (public/stage.js draws
-// them with light and shadow and a tap opens the viewer; without it they are flat captures in the
-// same places). A row on wide screens; on a phone a wall, the first screens at the bottom.
-function Shelf({ title, screens, kind }: { title: string; screens: readonly Screen[]; kind: Kind }) {
+// A product's real screens as a strip to swipe through, each with what it shows written under it
+// (a tap opens the viewer, public/gallery.js)
+function Shots({ title, screens, kind }: { title: string; screens: readonly Card[]; kind: Kind }) {
   const web = kind === kinds.web;
-  // The slot a screen fills (globals.css .shelf-row li): a quarter (web: half) of a phone; wider, its
-  // share of the row (the screen less its gutters and the gaps between the screens), up to its cap
-  const n = screens.length;
-  const sizes = `(max-width:760px) ${web ? 46 : 22}vw,min(${web ? 340 : 172}px,calc((100vw - 80px - clamp(8px,1.2vw,16px) * ${n - 1}) / ${n}))`;
   return (
-    <div className={`shelf${web ? " shelf--web" : ""}`} style={{ "--n": screens.length } as CSSProperties} data-gallery role="region" aria-label={`${title} 화면`}>
-      <canvas className="stage" data-stage aria-hidden="true" />
-      <ul className="shelf-row shell">
-        {screens.map((screen) => (
-          <li key={screen.name}>
-            <ScreenLink screen={screen} kind={kind}>
-              <Picture screen={screen} kind={kind} sizes={sizes} block="0.12" />
-            </ScreenLink>
-          </li>
-        ))}
-      </ul>
-    </div>
+    <ul className={`shots${web ? " shots--web" : ""}`} data-gallery aria-label={`${title} 화면`}>
+      {screens.map((screen) => (
+        <li key={screen.name}>
+          <ScreenLink screen={screen} kind={kind}>
+            <Picture screen={screen} kind={kind} sizes={web ? "(max-width:760px) 84vw, 560px" : "(max-width:760px) 58vw, 250px"} />
+          </ScreenLink>
+          <h4>{screen.title}</h4>
+          <p>{screen.text}</p>
+        </li>
+      ))}
+    </ul>
   );
 }
 
-// The same plate as the first screen, now holding the three apps' real icons as thick tiles
-// (public/stage.js draws them standing on the plate; without it they are flat icons). Each goes
-// to its app.
-export function Projects() {
-  return (
-    <section id="projects" className="home-screen" aria-labelledby="projects-title">
-      <canvas className="stage" data-stage aria-hidden="true" />
-      <div className="shell">
-      <h2 id="projects-title" className="section-title">{projects.title}</h2>
-      <ul className="app-icons">
-        {[ranpick, community, meokko].map((product, i) => (
-          <li key={product.id} style={{ "--i": i } as CSSProperties}>
-            <a className="app-icon" href={`#${product.id}`}>
-              {/* eslint-disable-next-line @next/next/no-img-element -- the app's own icon */}
-              <img src={product.icon} alt="" width={120} height={120} data-block="0.4" />
-              <span>{product.name}</span>
-            </a>
-          </li>
-        ))}
-      </ul>
-      </div>
-    </section>
-  );
-}
-
-// One product: first its app opens (a stage pinned while scrolling: the product colour grows out of
-// its icon to fill the screen and the name rises; CSS scroll timelines only, a still band elsewhere),
-// then the field in that colour: what it is beside a toy that does what the product does
-// (public/toys.js; without it the toy shows a still, useful state), every screen standing on a plate
-// and what it does beside what it is built with.
-function Product({ product, toy, actions, shelf, items, children }: {
-  product: Product; toy: ReactNode; actions: ReactNode; shelf: ReactNode; items: readonly Item[]; children?: ReactNode;
+// One product. First its scene: what it is beside the thing the bricks build for it (world/main.js
+// builds it in the spot; without the world the spot shows the app's icon). Then a sheet of paper
+// slides over the world: a toy that does what the product does, every real screen, what it is
+// built with.
+function Product({ product, scene, shot, actions, spot, toy, shots, children }: {
+  product: Product; scene: string; shot?: string; actions: ReactNode; spot?: ReactNode; toy?: ReactNode; shots: ReactNode; children?: ReactNode;
 }) {
   return (
     <section id={product.id} className="app" data-tone={product.tone} aria-labelledby={`${product.id}-title`}>
-      <div className="launch" aria-hidden="true">
-        <div className="launch-stage">
-          <span className="launch-fill" />
-          {/* eslint-disable-next-line @next/next/no-img-element -- the icon it opens from */}
-          <img className="launch-icon" src={product.icon} alt="" width={96} height={96} />
-          <p className="launch-name">{product.name}<small>{product.platforms}</small></p>
+      <div className="scene" data-scene={scene} data-shot={shot} data-yaw="-14" data-pitch="10">
+        <div className="scene-frame shell">
+          <div className="scene-copy">
+            <h2 id={`${product.id}-title`} className="product-name">
+              {/* eslint-disable-next-line @next/next/no-img-element -- the product's own icon */}
+              <img src={product.icon} alt="" width={40} height={40} />
+              {product.name}
+              <span className="product-on">{product.platforms}</span>
+            </h2>
+            <p className="headline">{product.headline[0]}<br />{product.headline[1]}</p>
+            <p className="lead">{product.lead}</p>
+            <div className="actions">{actions}</div>
+          </div>
+          <div className="spot" data-spot>
+            {/* eslint-disable-next-line @next/next/no-img-element -- the still picture: the app's icon */}
+            <img className="spot-still" src={product.icon} alt="" width={160} height={160} loading="lazy" />
+            {spot}
+          </div>
         </div>
       </div>
-      <div className="field">
-      <div className="field-top shell">
-        <div className="field-copy">
-          <h2 id={`${product.id}-title`} className="product-name">
-            {/* eslint-disable-next-line @next/next/no-img-element -- the product's own icon */}
-            <img src={product.icon} alt="" width={40} height={40} />
-            {product.name}
-            <span className="product-on">{product.platforms}</span>
-          </h2>
-          <p className="headline">{product.headline[0]}<br />{product.headline[1]}</p>
+      <div className="sheet">
+        {toy && <div className="shell"><div className="toy-panel">{toy}</div></div>}
+        <div className="shell">
+          <h3 className="sheet-title">{product.name}의 실제 화면</h3>
         </div>
-        <div className="field-toy">{toy}</div>
-        <div className="field-foot">
-          <p className="lead">{product.lead}</p>
-          <div className="actions">{actions}</div>
+        {shots}
+        <div className="shell">
+          <h3 className="sub">만든 기술</h3>
+          <Specs rows={product.specs} />
           {children}
         </div>
       </div>
-      <div className="proof">
-        {shelf}
-        <div className="more shell">
-            <div>
-              <h3 className="sub">할 수 있는 것</h3>
-              <ul className="features">
-                {items.map((item) => (
-                  <li key={item.title}>
-                    <h4>{item.title}</h4>
-                    <p>{item.text}{item.link && <> <a className="text-link" href={item.link.href}>{item.link.label}</a></>}</p>
-                  </li>
-                ))}
-              </ul>
-            </div>
-            <div>
-              <h3 className="sub">만든 기술</h3>
-              <Specs rows={product.specs} />
-            </div>
-        </div>
-      </div>
-      </div>
     </section>
-  );
-}
-
-// 랜픽's draw: an air-mixed lottery machine drawn by the script (drum, suction tube, rail); the
-// numbers drawn are announced. A random draw like the app's number maker; the odds stand under it.
-// Without the script only the odds show.
-function Lotto() {
-  return (
-    <div className="toy lotto" data-toy="lotto">
-      <canvas className="drum" width={480} height={494} aria-hidden="true" />
-      <button type="button" className="btn btn--tone" data-draw hidden>번호 뽑기</button>
-      <p className="tray sr-only" aria-live="polite" data-tray />
-      <p className="toy-note">어떤 조합이 나와도 1등 확률은 8,145,060분의 1이에요.</p>
-    </div>
   );
 }
 
@@ -180,14 +118,22 @@ export function Ranpick() {
   return (
     <Product
       product={ranpick}
-      toy={<Lotto />}
+      scene="balls"
       actions={<>
-        <a className="btn btn--tone" href={ranpick.url}>ranpick.com 열기</a>
-        <a className="btn btn--line" href={ranpick.playUrl}>Google Play에서 받기</a>
-        <a className="btn btn--line" href={ranpick.appStoreUrl}>App Store에서 받기</a>
+        <a className="btn btn--tone" href={ranpick.url}>ranpick.com</a>
+        <a className="btn btn--line" href={ranpick.playUrl}>Google Play</a>
+        <a className="btn btn--line" href={ranpick.appStoreUrl}>App Store</a>
       </>}
-      shelf={<Shelf title={ranpick.name} screens={ranpick.shots} kind={kinds.android} />}
-      items={ranpick.shots}
+      // The draw: the same bricks rebuilt into six new numbers (world/main.js shows the button and
+      // says the numbers here). A random draw like the app's number maker; the odds stand under it.
+      spot={
+        <div className="draw">
+          <button type="button" className="btn btn--tone" data-draw hidden>이 블록으로 번호 뽑기</button>
+          <p className="sr-only" aria-live="polite" data-tray />
+          <p className="odds">어떤 조합이 나와도 1등 확률은 8,145,060분의 1이에요.</p>
+        </div>
+      }
+      shots={<Shots title={ranpick.name} screens={ranpick.shots} kind={kinds.android} />}
     >
       <p className="fineprint">{ranpick.note}</p>
     </Product>
@@ -198,29 +144,35 @@ export function Community() {
   return (
     <Product
       product={community}
-      toy={<Merge />}
+      scene="phone"
+      shot={`/images/${community.shots[0].name}-720.webp`}
       actions={<>
-        <a className="btn btn--tone" href={community.url}>Google Play에서 받기</a>
-        <a className="btn btn--line" href={community.appStoreUrl}>App Store에서 받기</a>
+        <a className="btn btn--tone" href={community.url}>Google Play</a>
+        <a className="btn btn--line" href={community.appStoreUrl}>App Store</a>
       </>}
-      shelf={<Shelf title={community.name} screens={community.shots} kind={kinds.app} />}
-      items={community.shots}
+      toy={<Merge />}
+      shots={<Shots title={community.name} screens={community.shots} kind={kinds.app} />}
     />
   );
 }
 
 export function Meokko() {
+  const home: Card = { ...meokko.home, title: meokko.name, text: <>빈칸에 궁금한 걸 적는 첫 화면. <a className="text-link" href={meokko.url}>meokko.com</a></> };
   return (
     <Product
       product={meokko}
-      toy={<Ask />}
+      scene="duck"
       actions={<a className="btn btn--tone" href={meokko.url}>meokko.com 열기</a>}
-      shelf={<Shelf title={meokko.name} screens={[meokko.home, ...meokko.series.map((space) => space.screen)]} kind={kinds.web} />}
-      items={meokko.series.map((space) => ({
-        title: space.name,
-        text: space.lead,
-        link: { href: `https://${space.host}`, label: space.host },
-      }))}
+      toy={<Ask />}
+      shots={
+        <Shots
+          title={meokko.name}
+          kind={kinds.web}
+          screens={[home, ...meokko.series.map((space) => ({
+            ...space.screen, title: space.name, text: <>{space.lead} <a className="text-link" href={`https://${space.host}`}>{space.host}</a></>,
+          }))]}
+        />
+      }
     />
   );
 }

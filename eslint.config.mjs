@@ -7,5 +7,5 @@ export default defineConfig([
   ...nextTypescript,
   // Exported pages use native navigation; there is deliberately no client router.
   { rules: { "@next/next/no-html-link-for-pages": "off" } },
-  globalIgnores([".next/**", "out/**", "next-env.d.ts"]),
+  globalIgnores([".next/**", "out/**", "next-env.d.ts", "public/world.js"]),
 ]);

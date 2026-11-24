@@ -36,27 +36,34 @@ test("the compiled design contract is the first body child", async () => {
 });
 
 const hasClass = (name) => (node) => (attr(node, "class") || "").split(" ").includes(name);
+const textOf = (node) => within(node).filter((n) => n.nodeName === "#text").map((n) => n.value).join("");
 
 test("the first screen says who he is and offers both mails before anything else", () => {
-  const hero = nodes.find(hasClass("hero"));
+  const hero = nodes.find(hasClass("scene--first"));
   assert.equal(hero?.tagName, "section");
   const text = within(hero).filter((node) => node.nodeName === "#text").map((node) => node.value).join("");
   for (const words of ["손호현", "웹", "안드로이드", "iOS", "2015"]) assert.ok(text.includes(words), `Hero says ${words}`);
   const hrefs = within(hero).filter((node) => node.tagName === "a").map((node) => attr(node, "href"));
   assert.ok(hrefs.some((href) => href.includes(`subject=${encodeURIComponent("[의뢰] ")}`)), "Commission mail on the first screen");
   assert.ok(hrefs.some((href) => href.includes(`subject=${encodeURIComponent("[채용 제안] ")}`)), "Hiring mail on the first screen");
+  // The whole idea hangs on scrolling, so the first screen says so
+  assert.ok(text.includes("아래로 내리면"), "Says what scrolling does");
 });
 
-test("each product is a field in its own colour: its toy, its screens, its features and specs", () => {
-  const toys = { ranpick: "lotto", "all-in-one-community": "merge", meokko: "ask" };
+test("each product is a scene and a sheet: what it is beside its build, then its screens and specs", () => {
+  const builds = { ranpick: "balls", "all-in-one-community": "phone", meokko: "duck" };
+  const toys = { "all-in-one-community": "merge", meokko: "ask" };
   for (const id of products) {
     const section = within(byId(id));
-    assert.ok(section.some(hasClass("headline")), `${id}: a headline`);
-    assert.ok(section.some((node) => attr(node, "data-toy") === toys[id]), `${id}: its own toy`);
-    // 2026-11-21: features and specs are always open ("접는 기능 없어도 돼")
+    const scene = section.find((node) => attr(node, "data-scene") === builds[id]);
+    assert.ok(scene, `${id}: its own build`);
+    assert.ok(within(scene).some(hasClass("headline")), `${id}: a headline in the scene`);
+    assert.equal(within(scene).filter((node) => attr(node, "data-spot") !== undefined).length, 1, `${id}: one spot for the build`);
+    const sheet = section.find(hasClass("sheet"));
+    if (toys[id]) assert.ok(within(sheet).some((node) => attr(node, "data-toy") === toys[id]), `${id}: its own toy`);
+    // 2026-11-21: specs are always open ("접는 기능 없어도 돼")
     assert.ok(!section.some((node) => node.tagName === "details"), `${id}: nothing folded`);
-    const more = section.find(hasClass("more"));
-    assert.ok(within(more).some(hasClass("features")) && within(more).some(hasClass("specs")), `${id}: features and specs shown`);
+    assert.ok(within(sheet).some(hasClass("shots")) && within(sheet).some(hasClass("specs")), `${id}: screens and specs on the sheet`);
   }
   // The odds are never folded away
   const fine = nodes.find(hasClass("fineprint"));
@@ -64,33 +71,27 @@ test("each product is a field in its own colour: its toy, its screens, its featu
   while (parent) { assert.notEqual(parent.tagName, "details", "The lottery odds stay visible"); parent = parent.parentNode; }
 });
 
-const textOf = (node) => within(node).filter((n) => n.nodeName === "#text").map((n) => n.value).join("");
-
 test("the first screen spells I build things. in blocks that stay one readable heading", () => {
   const h1 = nodes.find((node) => node.tagName === "h1");
   assert.equal(attr(h1, "aria-label"), "I build things.");
-  assert.equal(attr(nodes.find((node) => attr(node, "data-toy") === "blocks"), "aria-hidden"), undefined);
+  assert.equal(attr(h1, "aria-hidden"), undefined);
   const blocks = within(h1).filter(hasClass("block"));
   assert.equal(blocks.map(textOf).join(""), "Ibuildthings.", "One block per letter");
   for (const block of blocks) assert.equal(attr(block, "aria-hidden"), "true");
-  // A keyboard reaches the same tumble through a real button, shown once the script can run it
-  const hint = nodes.find((node) => attr(node, "data-blocks-hint") !== undefined);
-  assert.equal(hint.tagName, "button");
-  assert.equal(attr(hint, "type"), "button");
-  assert.notEqual(attr(hint, "hidden"), undefined);
+  // One storey per line: I / build / things.
+  assert.equal(within(h1).filter(hasClass("blocks-line")).length, 3);
 });
 
 test("the toys work without their script and say what they do", async () => {
   // A toy's control stays hidden until its script runs, whatever display its own class sets
   const css = await readFile(new URL("../app/globals.css", import.meta.url), "utf8");
-  assert.match(css, /\[data-toy\] \[hidden\], \[data-blocks-hint\]\[hidden\] \{ display: none; \}/);
-  // 랜픽: the drum is decoration; the drawn numbers are announced; the button appears with the script
-  const lotto = nodes.find((node) => attr(node, "data-toy") === "lotto");
-  assert.equal(attr(within(lotto).find((node) => node.tagName === "canvas"), "aria-hidden"), "true");
-  const draw = within(lotto).find((node) => node.tagName === "button");
+  assert.match(css, /\[data-toy\] \[hidden\] \{ display: none; \}/);
+  // 랜픽: the draw's button appears with the world; the drawn numbers are announced; the odds stand by
+  const draw = nodes.find((node) => attr(node, "data-draw") !== undefined);
+  assert.equal(draw.tagName, "button");
   assert.notEqual(attr(draw, "hidden"), undefined, "No dead button without the script");
-  assert.equal(attr(within(lotto).find(hasClass("tray")), "aria-live"), "polite");
-  assert.ok(textOf(lotto).includes("8,145,060분의 1"), "The odds stand beside the draw");
+  assert.equal(attr(nodes.find((node) => attr(node, "data-tray") !== undefined), "aria-live"), "polite");
+  assert.ok(textOf(draw.parentNode).includes("8,145,060분의 1"), "The odds stand beside the draw");
   // 올인원 커뮤니티: real post titles from the app's own screenshot, never a community's name
   const merge = nodes.find((node) => attr(node, "data-toy") === "merge");
   const posts = within(merge).filter((node) => node.tagName === "li");
@@ -107,32 +108,19 @@ test("the toys work without their script and say what they do", async () => {
   assert.deepEqual(within(answer).filter((node) => node.tagName === "a").map((node) => attr(node, "href")), ["https://dev.meokko.com", "https://travel.meokko.com", "https://movie.meokko.com"]);
 });
 
-test("the toys script draws fair numbers in lottery colours and routes questions", async () => {
+test("the toys script routes questions and carries the typed words into the mail", async () => {
   const served = await fetch(`${base}/toys.js`);
   assert.equal(served.status, 200);
   const source = await served.text();
-  // Served without whole-line comments (scripts/finalize-static.mjs). 14 KB → 16 KB (2026-11-21) → 22 KB
-  // (2026-11-22, the drum became a whole machine: suction tube, rail, sorting) → 24 KB (2026-11-23, the
-  // rolling full stop); about 7.5 KB gzip
-  assert.ok(Buffer.byteLength(source) < 24000, "Toys script budget");
+  // Served without whole-line comments (scripts/finalize-static.mjs). 2026-11-24: the draw, the
+  // letter blocks and the rolling full stop moved into the world, so 24 KB → 6 KB
+  assert.ok(Buffer.byteLength(source) < 6000, "Toys script budget");
   const run = (expression, extra = {}) => runInNewContext(`${source}\n${expression}`, extra);
-  // Six different numbers from 1 to 45, sorted, whatever the random source returns
-  for (const random of [() => 0, () => 0.999999, Math.random]) {
-    const numbers = run("drawNumbers(random)", { random });
-    assert.equal(numbers.length, 6);
-    assert.equal(new Set(numbers).size, 6);
-    assert.ok(numbers.every((n) => Number.isInteger(n) && n >= 1 && n <= 45));
-    assert.deepEqual([...numbers], [...numbers].sort((a, b) => a - b));
-  }
-  // The colours of real lottery balls
-  assert.deepEqual([1, 10, 11, 20, 21, 30, 31, 40, 41, 45].map((n) => run(`ballColor(${n})`)), ["yellow", "yellow", "blue", "blue", "red", "red", "grey", "grey", "green", "green"]);
   // 꽥꼬 picks the 머꼬 for a question, or none; the words come from the page (app/_data/products.ts)
   // Written plainly ("dev=코드,에러;travel=…"): JSON in an attribute costs an escaped quote per word
   const written = attr(nodes.find((node) => attr(node, "data-toy") === "ask"), "data-routes");
   assert.ok(!written.includes('"'));
   const routes = run("parseRoutes(written)", { written });
-  // A page cached from before the plain format still works with this script
-  assert.equal(JSON.stringify(run("parseRoutes(old)", { old: '{"dev":["코드"]}' })), '{"dev":["코드"]}');
   assert.deepEqual(Object.keys(routes), ["dev", "travel", "movie"]);
   const route = (text) => run("routeQuestion(text, routes)", { text, routes });
   assert.equal(route("파이썬 에러가 나요"), "dev");
@@ -144,56 +132,103 @@ test("the toys script draws fair numbers in lottery colours and routes questions
   assert.equal(route(""), null);
   assert.equal(route("ㅁㄴㅇㄹ"), null);
   assert.equal(route("계산이 틀려요 코드 좀"), "dev", "A word inside another word does not send it astray");
+  // What is typed on the last wall goes after the commission mail's "[의뢰] ", the body untouched
+  const plain = attr(nodes.find((node) => attr(node, "data-build-mail") !== undefined), "href");
+  const mail = (text) => run("mailFor(plain, text)", { plain, text });
+  assert.equal(mail(""), plain);
+  assert.equal(mail("   "), plain);
+  const written2 = mail(" 예약 앱 & 결제 ");
+  assert.ok(written2.startsWith(`mailto:${email}?subject=${encodeURIComponent("[의뢰] ")}${encodeURIComponent("예약 앱 & 결제")}&body=`), "Encoded, so & in the words cannot start a new field");
+  assert.equal(written2.split("&body=")[1], plain.split("&body=")[1]);
 });
 
-test("the blocks stand on stages: real blocks drawn over DOM blocks that stay the page", async () => {
-  // 2026-11-23 ("독창성도 화려함이나 세련됨도 없어"): the first screen, the apps' icons and the
-  // contact are stages. The canvas is decoration; every block it draws is a DOM element.
-  for (const [name, count] of [["hero", 13], ["home-screen", 3], ["contact", 11]]) {
-    const section = nodes.find(hasClass(name));
-    const stages = within(section).filter((node) => node.tagName === "canvas" && attr(node, "data-stage") !== undefined);
-    assert.equal(stages.length, 1, `${name}: one stage`);
-    assert.equal(attr(stages[0], "aria-hidden"), "true");
-    assert.equal(stages[0].parentNode, section, `${name}: the stage is the section's own child`);
-    assert.equal(within(section).filter((node) => attr(node, "data-block") !== undefined).length, count, `${name}: its blocks`);
+test("one world behind the page: a canvas, and scenes that say what is built where", async () => {
+  // 2026-11-24 ("조금 창의적인 거 없어? three.js까지 써서 전면 리뉴얼"): one set of bricks is built into
+  // a different thing per scene as the page scrolls. The canvas is decoration; every scene's words,
+  // links and still picture are DOM.
+  const canvases = nodes.filter((node) => node.tagName === "canvas");
+  assert.equal(canvases.length, 1, "One canvas for the whole page");
+  assert.notEqual(attr(canvases[0], "data-world"), undefined);
+  assert.equal(attr(canvases[0], "aria-hidden"), "true");
+  const scenes = nodes.filter((node) => attr(node, "data-scene") !== undefined);
+  assert.deepEqual(scenes.map((node) => attr(node, "data-scene")), ["wall", "balls", "phone", "duck", "yours"]);
+  for (const scene of scenes) {
+    assert.ok(hasClass("scene")(scene));
+    const spots = within(scene).filter((node) => attr(node, "data-spot") !== undefined);
+    assert.equal(spots.length, 1, "One spot per scene");
+    // Without the world the spot shows a still picture: the wall in DOM blocks, or the app's icon
+    assert.ok(within(spots[0]).some((node) => hasClass("blocks")(node) || hasClass("spot-still")(node)), "A still picture in the spot");
   }
-  // The icons are thick tiles, and still links to their apps
-  for (const icon of within(byId("projects")).filter((node) => node.tagName === "img")) {
-    assert.ok(Number(attr(icon, "data-block")) > 0 && icon.parentNode.tagName === "a");
-  }
-  // On a phone the first wall is a three-storey tower: I / build / things.
-  assert.equal(within(byId("hero-title")).filter(hasClass("blocks-line")).length, 3);
+  // The phone shows the app's own first screen
+  const shot = attr(scenes[2], "data-shot");
+  assert.match(shot, /^\/images\/aioc-02-720\.webp$/);
+  assert.equal((await fetch(new URL(shot, base))).status, 200);
   // The list of work ends with the commission mail
   assert.ok(within(byId("work")).some((node) => node.tagName === "a" && (attr(node, "href") || "").includes(encodeURIComponent("[의뢰] "))));
-  const source = await (await fetch(`${base}/stage.js`)).text();
-  new Function(source); // parses
-  assert.ok(!/import\s|require\(|https?:\/\//.test(source), "Hand-written, nothing fetched");
-  // Served without whole-line comments; about 9 KB gzip. Loaded after the page, drawn only while something moves.
-  // 26 KB → 28 KB the same day: setting up off the main thread, one stage at a time, and giving way when the context is lost
-  assert.ok(Buffer.byteLength(source) < 28000, "Stage script budget");
   const css = await readFile(new URL("../app/globals.css", import.meta.url), "utf8");
-  assert.match(css, /\.is-staged \[data-block\] \{ opacity: 0;/, "The DOM blocks hide only once a stage draws them");
+  assert.match(css, /\.has-world \.spot-still, \.has-world \.blocks \{ opacity: 0;/, "The still pictures hide only once the world is drawn");
+  assert.match(css, /\.has-world \.scene::before \{ opacity: 0; \}/, "A scene is a flat field until then");
+  // Scenes take the same room with or without the world, so nothing moves when it arrives
+  assert.doesNotMatch(css, /\.has-world[^{]*\{[^}]*(height|padding|margin|display: (block|grid|flex))/);
+});
+
+test("the world script is one module with three.js inside, loaded after the page", async () => {
+  const served = await fetch(`${base}/world.js`);
+  assert.equal(served.status, 200);
+  const source = await served.text();
+  // world/main.js and the parts of three.js r180 it uses: about 523 KB, 135 KB gzip. It is not
+  // needed for the first paint: a module script at the end of the body.
+  assert.ok(Buffer.byteLength(source) < 560000, "World script budget");
+  assert.match(source, /Copyright 2010-20\d\d Three\.js Authors/, "three.js's licence notice travels with it");
+});
+
+test("the builds: the same box of bricks is enough for every scene", async () => {
+  const { wall, balls, phone, duck, yours, draw } = await import("../world/shapes.js");
+  const main = await readFile(new URL("../world/main.js", import.meta.url), "utf8");
+  const box = Number(main.match(/const N = (\d+);/)[1]);
+  const shapes = { wall: wall(["I", "build", "things."]), balls: balls([1, 12, 23, 34, 45, 7]), phone: phone(), duck: duck(), yours: yours(""), typed: yours("가나다라마바사아자차카타파하") };
+  for (const [name, shape] of Object.entries(shapes)) {
+    assert.ok(shape.bricks.length > 500 && shape.bricks.length <= box, `${name}: ${shape.bricks.length} bricks fit the box of ${box}`);
+    const ids = new Set(shape.bricks.map((brick) => brick.id));
+    assert.equal(ids.size, shape.bricks.length, `${name}: every brick has its own id`);
+    let left = Infinity, right = -Infinity;
+    for (const brick of shape.bricks) {
+      assert.ok(brick.y >= 0.49, `${name}: nothing under the plate`);
+      left = Math.min(left, brick.x); right = Math.max(right, brick.x);
+      if (brick.cell) assert.ok(brick.r.every((v) => v >= 0 && v <= 1) && (brick.ink === -1 || brick.ink >= 0), `${name}: a print is a part of its picture`);
+    }
+    assert.ok(Math.abs(left + right) < 1e-9, `${name}: centred`);
+  }
+  // The first wall prints one picture per letter, the full stop none
+  const letters = new Set(shapes.wall.bricks.filter((brick) => brick.cell).map((brick) => brick.cell));
+  assert.deepEqual([...letters].sort(), [..."Ibuildthngs"].map((letter) => `L${letter}`).sort());
+  // The phone's screen is the capture, its own colours
+  assert.ok(shapes.phone.bricks.some((brick) => brick.cell === "shot" && brick.ink === -1));
+  // The last wall: "yours" until something is typed; at most twelve letters, six to a storey;
+  // "I" and "build" stay the same bricks whatever is typed under them
+  assert.deepEqual(new Set(shapes.yours.bricks.filter((brick) => brick.cell).map((brick) => brick.cell)), new Set([..."Ibuildyors"].map((letter) => `L${letter}`)));
+  const typed = new Set(shapes.typed.bricks.filter((brick) => brick.cell).map((brick) => brick.cell.slice(1)));
+  assert.ok(typed.has("타") && !typed.has("파") && !typed.has("하"), "Twelve letters at most");
+  assert.ok(Math.abs(shapes.typed.size[1] - 20) < 0.01, "Two storeys of six under I and build");
+  const top = (shape) => new Set(shape.bricks.filter((brick) => /^l[01]c/.test(brick.id)).map((brick) => `${brick.id}:${brick.c}`));
+  assert.deepEqual(top(shapes.typed), top(shapes.yours));
+  assert.equal(top(shapes.yours).size, 6 * 98);
+  // Six different numbers from 1 to 45, sorted, whatever the random source returns
+  for (const random of [() => 0, () => 0.999999, Math.random]) {
+    const numbers = draw(random);
+    assert.equal(numbers.length, 6);
+    assert.equal(new Set(numbers).size, 6);
+    assert.ok(numbers.every((n) => Number.isInteger(n) && n >= 1 && n <= 45));
+    assert.deepEqual([...numbers], [...numbers].sort((a, b) => a - b));
+  }
+  // Balls in the colours of real lottery balls, by tens
+  const colours = [1, 10, 11, 20, 21, 30, 31, 40, 41, 45].map((n) => balls([n, n, n, n, n, n]).bricks[0].c);
+  assert.deepEqual(colours.map((c, i) => colours.indexOf(c) === (i - i % 2)), Array(10).fill(true));
 });
 
 test("no record metaphors are left on the page", () => {
   for (const word of ["Side A", "Side B", "Liner notes", "Tracklist", "Credits", "Now playing", "듣기", "thanks for listening", "data-deck", "data-track"]) {
     assert.ok(!html.includes(word), `Still says ${word}`);
-  }
-});
-
-test("the blocks become apps: a home screen of real icons, each app opening into its field", () => {
-  const home = byId("projects");
-  const icons = within(home).filter((node) => node.tagName === "a" && hasClass("app-icon")(node));
-  assert.deepEqual(icons.map((node) => attr(node, "href")), products.map((id) => `#${id}`));
-  for (const icon of icons) {
-    assert.match(attr(within(icon).find((node) => node.tagName === "img"), "src"), /^\/images\/[a-z-]+-icon\.(svg|webp)$/);
-    assert.ok(textOf(icon).trim(), "Each icon is named under it");
-  }
-  // The opening stage is decoration; the product's own heading stays the section's name
-  for (const id of products) {
-    const stage = within(byId(id)).find(hasClass("launch"));
-    assert.equal(attr(stage, "aria-hidden"), "true", `${id}: the opening is decoration`);
-    assert.ok(within(stage).some((node) => node.tagName === "img"), `${id}: it opens from its icon`);
   }
 });
 
@@ -251,39 +286,6 @@ test("clients see what they can commission, each with proof on this page", () =>
   assert.deepEqual(within(nav).filter((node) => node.tagName === "a").map((node) => attr(node, "href")), ["#projects", "#how", "#work", "#about"]);
 });
 
-test("the full stop rolls from I build things. down into Let's build.", async () => {
-  const source = await (await fetch(`${base}/toys.js`)).text();
-  // Page positions: the first screen's dot, the contact's dot, the side lane it rides in, the
-  // screen line it rides at, and the last reachable scroll offset
-  const path = (scroll, { start = [960, 400], end = [840, 9000], lane = 1390, line = 500, last = 9500 } = {}) =>
-    JSON.parse(JSON.stringify(runInNewContext(`${source}\nrollPath(scroll, line, start, end, lane, last)`, { scroll, line, start, end, lane, last })));
-  assert.deepEqual(path(0), { x: 960, y: 400, home: "start" }, "At the top it is the first screen's full stop");
-  assert.deepEqual(path(9500), { x: 840, y: 9000, home: "end" }, "At the bottom it rests in Let's build.");
-  assert.deepEqual(path(8500), { x: 840, y: 9000, home: "end" }, "It lands as the contact's dot reaches its line, then stays");
-  const middle = path(4000);
-  assert.equal(middle.home, "");
-  assert.ok(Math.abs(middle.x - 1390) < 12 && Math.abs(middle.y - 4500) < 1, "In between it rides the side lane at its line");
-  let previous = -Infinity;
-  for (let scroll = 0; scroll <= 9500; scroll += 50) {
-    const { y } = path(scroll);
-    assert.ok(y >= previous - 1e-9 && y >= 400 && y <= 9000, "Only ever rolls downward, between the two dots");
-    previous = y;
-  }
-  // Short window: the first dot starts below the line (even below the screen); it waits there,
-  // then rides at the line, on screen
-  const low = { start: [960, 1200] };
-  assert.equal(path(600, low).home, "start");
-  assert.ok(Math.abs(path(2000, low).y - 2500) < 1, "Rides at the line once the dot reaches it");
-  // Tall window: at the last scroll the contact's dot is still below the line; it lands anyway
-  assert.deepEqual(path(8200, { last: 8200 }), { x: 840, y: 9000, home: "end" }, "Lands by the bottom of the page");
-  assert.deepEqual(path(8199.4, { last: 8200 }), { x: 840, y: 9000, home: "end" }, "Even when zoom stops the scroll a fraction short");
-});
-
-test("the page carries no 3D engine", async () => {
-  for (const gone of ["data-scene", "scene.js", "scene-3d.js", "Three.js"]) assert.ok(!html.includes(gone), `Still mentions ${gone}`);
-  assert.equal((await fetch(`${base}/scene-3d.js`)).status, 404);
-});
-
 test("each product is a section with its own heading and real destinations", () => {
   const destinations = {
     ranpick: ["https://ranpick.com", "https://play.google.com/store/apps/details?id=com.ranpicklotto&hl=ko", "https://apps.apple.com/kr/app/id6833778720"],
@@ -316,14 +318,20 @@ test("Instagram identity is linked and the career timeline is visible", () => {
   assert.equal(career.filter((node) => node.tagName === "h4").length, 5);
 });
 
-test("contact answers the first screen: Let's build. in blocks, then the mail", () => {
+test("contact answers the first screen: I build yours., with a blank for the visitor's own words", () => {
   const contact = byId("contact");
   const title = byId(attr(contact, "aria-labelledby"));
   assert.equal(title.tagName, "h2");
-  assert.equal(attr(title, "aria-label"), "Let's build.");
-  assert.equal(within(title).filter(hasClass("block")).map(textOf).join(""), "Let'sbuild.");
-  const text = textOf(contact);
-  for (const words of ["만들고 싶은 것", "원하는 일정", "참고할 서비스나 자료"]) assert.ok(text.includes(words), words);
+  assert.equal(attr(title, "aria-label"), "I build yours.");
+  assert.equal(within(title).filter(hasClass("block")).map(textOf).join(""), "Ibuildyours.");
+  // The blank is a real, labelled field; the button beside it is the commission mail even untouched
+  const field = within(contact).find((node) => attr(node, "data-build") !== undefined);
+  assert.equal(field.tagName, "input");
+  assert.equal(attr(field, "maxlength"), "12");
+  const label = within(contact).find((node) => node.tagName === "label" && attr(node, "for") === attr(field, "id"));
+  assert.ok(textOf(label).trim(), "The blank has a name");
+  const send = within(contact).find((node) => attr(node, "data-build-mail") !== undefined);
+  assert.ok(attr(send, "href").includes(`subject=${encodeURIComponent("[의뢰] ")}&body=`));
   assert.ok(within(contact).some((node) => attr(node, "data-copy") !== undefined), "Copy the address");
   assert.ok(!within(byId("work")).some(hasClass("brief")), "The brief lives with the mail");
 });
@@ -410,46 +418,46 @@ test("gallery enhancement waits for dev hydration and appears once in the static
   const layout = await readFile(new URL("../app/layout.tsx", import.meta.url), "utf8");
   assert.match(layout, /<Script\s+src="\/gallery\.js"\s+strategy="afterInteractive"/);
   assert.match(layout, /<Script\s+src="\/toys\.js"\s+strategy="afterInteractive"/);
-  assert.match(layout, /<Script\s+src="\/stage\.js"\s+strategy="afterInteractive"/);
+  assert.match(layout, /<Script\s+src="\/world\.js"\s+type="module"\s+strategy="afterInteractive"/);
   const scripts = nodes.filter((node) => node.tagName === "script");
-  assert.deepEqual(scripts.map((node) => attr(node, "type") || attr(node, "src")), ["application/ld+json", "/gallery.js", "/toys.js", "/stage.js"]);
-  for (const script of scripts.slice(1)) assert.notEqual(attr(script, "defer"), undefined);
+  assert.deepEqual(scripts.map((node) => attr(node, "type") || attr(node, "src")), ["application/ld+json", "/gallery.js", "/toys.js", "module"]);
+  for (const script of scripts.slice(1, 3)) assert.notEqual(attr(script, "defer"), undefined);
+  // A module never blocks the page: it runs after the document is parsed
+  assert.equal(attr(scripts[3], "src"), "/world.js");
   assert.ok(!html.includes("self.__next_f"), "No framework hydration in production");
   // 2026-11-04 개편(제품 패널·화면 목록과 캡션·만드는 방식·이력·연락)으로 64 KB에서 80 KB로. 턴테이블 개편 뒤 약 67 KB, gzip 약 16 KB.
   // 2026-11-21 블록이 앱이 된다(홈 화면·앱 열림·위젯·알림·메일 창)와 화면 줄의 정확한 이미지 크기 힌트로 84 KB로(gzip 약 20 KB).
   // 같은 날 three.js(gzip 146 KB)를 뺐으므로 페이지 전체는 훨씬 가벼움. 늘어난 바이트는 대부분 한글 대체 텍스트(글자당 3바이트)
   // 2026-11-23 무대(첫 화면·앱 아이콘·연락)와 상단 띠 색 변수로 86 KB로(gzip 약 21 KB)
-  assert.ok(Buffer.byteLength(html) < 86000, "Homepage HTML including CSS exceeds its 86 KB budget");
+  // 2026-11-24 블록 세상(three.js, 따로 실려 옴)으로 전면 개편: 화면 줄과 기능 목록이 하나가 되어 약 72 KB(gzip 약 19 KB)
+  assert.ok(Buffer.byteLength(html) < 78000, "Homepage HTML including CSS exceeds its 78 KB budget");
 });
 
-test("each product's screens stand on a plate in its colour and are also described in text", async () => {
-  // 2026-11-24 ("전부 10점 만점으로"): the drifting row became a stage like the first screen. Every
-  // screen is a slab (a real link with a real image), once; the features describe them in text.
+test("each product's real screens are a strip, each described in text under it", async () => {
+  // 2026-11-24: the screens are a strip to swipe through on the paper sheet (the bricks are the
+  // show now); what each shows is written under it, so the separate feature list is gone.
   const counts = { ranpick: 8, "all-in-one-community": 7, meokko: 4 };
   for (const [id, count] of Object.entries(counts)) {
     const section = within(byId(id));
-    const shelf = section.find(hasClass("shelf"));
-    assert.notEqual(attr(shelf, "data-gallery"), undefined, `${id}: its screens open in the viewer`);
-    const stages = within(shelf).filter((node) => node.tagName === "canvas" && attr(node, "data-stage") !== undefined);
-    assert.ok(stages.length === 1 && stages[0].parentNode === shelf && attr(stages[0], "aria-hidden") === "true", `${id}: one stage, decoration`);
-    const slabs = within(shelf).filter((node) => node.tagName === "img");
-    assert.equal(slabs.length, count, `${id}: every screen once`);
-    for (const slab of slabs) {
-      assert.ok(Number(attr(slab, "data-block")) > 0 && attr(slab, "alt") && attr(slab, "loading") === "lazy");
-      assert.equal(slab.parentNode.tagName, "a", "A slab is a link to its full capture");
+    const strip = section.find(hasClass("shots"));
+    assert.equal(strip.tagName, "ul");
+    assert.notEqual(attr(strip, "data-gallery"), undefined, `${id}: its screens open in the viewer`);
+    assert.ok(attr(strip, "aria-label"), `${id}: the strip is named`);
+    const items = strip.childNodes.filter((node) => node.tagName === "li");
+    assert.equal(items.length, count, `${id}: every screen once`);
+    for (const item of items) {
+      const image = within(item).find((node) => node.tagName === "img");
+      assert.ok(attr(image, "alt") && attr(image, "loading") === "lazy");
+      assert.equal(image.parentNode.tagName, "a", "A screen is a link to its full capture");
+      assert.ok(textOf(within(item).find((node) => node.tagName === "h4")).trim() && textOf(within(item).find((node) => node.tagName === "p")).trim(), "Named and described");
     }
-    assert.match(attr(shelf, "style"), new RegExp(`--n:\\s*${count}`), `${id}: the row knows how many screens it holds`);
-    const features = section.filter((node) => node.tagName === "li" && node.parentNode && attr(node.parentNode, "class") === "features");
-    if (id !== "meokko") assert.equal(features.length, count, `${id}: every screen is also described in text`);
   }
+  // 머꼬's three services are linked from under their screens
+  const hosts = within(within(byId("meokko")).find(hasClass("shots"))).filter((node) => node.tagName === "a" && hasClass("text-link")(node)).map((node) => attr(node, "href"));
+  assert.deepEqual(hosts, ["https://meokko.com", "https://dev.meokko.com", "https://travel.meokko.com", "https://movie.meokko.com"]);
   const css = await readFile(new URL("../app/globals.css", import.meta.url), "utf8");
   assert.doesNotMatch(css, /content-visibility\s*:/, "A skipped section is rebuilt each time it comes back");
-  assert.doesNotMatch(css, /\.reel/, "Nothing is left of the drifting rows");
-  // The lottery machine keeps its place before it wakes, so nothing below it moves (2026-11-24:
-  // "일 맡기기" from the top stopped 430 px short of the contact)
-  assert.match(css, /@media \(scripting: enabled\) \{\s*\.lotto:not\(\.is-live\) \.drum \{ display: block; visibility: hidden; \}/);
-  // On a phone the wall's first row is at the bottom, so a short last row never hangs in the air
-  assert.match(css, /\.shelf-row \{[^}]*flex-wrap: wrap-reverse/);
+  assert.doesNotMatch(css, /\.reel|\.shelf|\.stage\b/, "Nothing is left of the rows and stages before");
 });
 
 test("gallery script opens each screen once in the viewer, repeats included", async () => {
