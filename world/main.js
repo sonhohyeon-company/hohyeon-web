@@ -16,7 +16,12 @@ import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
 import { balls, draw, duck, phone, wall, yours } from "./shapes.js";
 
 const N = 1900; // bricks in the box: the largest build (twelve typed letters) and a few to spare
-const FOV = 30, PIXELS = 1.8e6, ATLAS = 2048, CELL = 192, TRIP = 1300; // TRIP: the least a whole rebuild takes, ms // PIXELS: more than this is drawn smaller and stretched (integrated graphics keep 60 frames)
+const FOV = 30, PIXELS = 1.8e6, ATLAS = 2048, CELL = 192, TRIP = 1300; // TRIP: the least a whole rebuild takes, ms // PIXELS: more than this (the whole canvas, spare included) is drawn smaller and stretched (integrated graphics keep 60 frames)
+// The canvas scrolls with the page, a screen tall and this much of one to spare above and below it
+// (app/globals.css .world: 150lvh). A phone scrolls the page apart from this script, so a fixed
+// canvas drawn to follow the page always trailed it ("스크롤하면 막 흔들려", 2026-11-27); this one is put
+// where the screen is and drawn for that place, and between draws it goes with the words as they go.
+const SPARE = 0.25;
 const root = document.documentElement;
 const calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
 const canvas = document.querySelector("canvas[data-world]");
@@ -386,20 +391,26 @@ diffuseColor.rgb = mix(diffuseColor.rgb, pb.rgb, pb.a * vShow.y);`);
     return calm ? Math.round(p) : p;
   }
 
-  let width = 0, height = 0, wanted = false, at = 0, P = 0, clock = 0;
+  let width = 0, height = 0, screen = 0, wanted = false, at = 0, P = 0, clock = 0;
+  let anchor = 0; // where the canvas's top is on the page
+  let dirty = true, drawn = -1; // something besides the scroll asked for a frame; the progress last drawn
   let lost = false; // the graphics context is gone: nothing can be drawn, so the still pictures are back
   let ready = false; // the shaders are compiled (a frame before that would compile them on the spot, blocking)
   let began = 0; // the opening: the first wall rains down from the box
   let rebuilt = null; // a build being rebuilt in place: { k, trip, at }
   const look = { x: 0, y: 0, tx: 0, ty: 0 };
   const eye = new Vector3(), aim = new Vector3();
-  const ask = () => { if (!wanted) { wanted = true; requestAnimationFrame(frame); } };
+  // A scroll alone asks for a frame that may find nothing to draw; anything else draws
+  const again = () => { if (!wanted) { wanted = true; requestAnimationFrame(frame); } };
+  const ask = () => { dirty = true; again(); };
 
   function resize() {
-    width = canvas.clientWidth; height = canvas.clientHeight;
+    width = canvas.clientWidth; height = canvas.clientHeight; screen = height / (1 + 2 * SPARE);
     renderer.setPixelRatio(Math.min(devicePixelRatio, 2, Math.sqrt(PIXELS / (width * height))));
     renderer.setSize(width, height, false);
-    camera.aspect = width / height;
+    // The camera sees a screen; the canvas is that view and the spare above and below it
+    camera.aspect = width / screen;
+    dirty = true; // a new size clears the canvas
   }
 
   // How many pixels a unit must be for a scene's build to fill its spot, seen from its own angle
@@ -415,9 +426,9 @@ diffuseColor.rgb = mix(diffuseColor.rgb, pb.rgb, pb.a * vShow.y);`);
     const dt = Math.min(64, time - at || 16);
     at = time;
     if (canvas.clientWidth !== width || canvas.clientHeight !== height) resize();
-    const view = innerHeight;
+    const view = screen; // where trips start: not innerHeight, which a phone's toolbar changes as it slides
     // While a page covers the world no scene shows, so nothing is drawn
-    const seen = scenes.some((scene) => { const box = scene.el.getBoundingClientRect(); return box.bottom > 0 && box.top < view; });
+    const seen = scenes.some((scene) => { const box = scene.el.getBoundingClientRect(); return box.bottom > 0 && box.top < innerHeight; });
     const goal = progress(view);
     let moving = false;
     // The bricks follow the page, but take their time: a build worth watching takes over a second,
@@ -450,6 +461,19 @@ diffuseColor.rgb = mix(diffuseColor.rgb, pb.rgb, pb.a * vShow.y);`);
       else { trip = rebuilt.trip; along = u; moving = true; }
     }
     if (pokes.length) moving = true;
+    look.x += (look.tx - look.x) * (1 - Math.exp(-dt / 180));
+    look.y += (look.ty - look.y) * (1 - Math.exp(-dt / 180));
+    if (Math.abs(look.tx - look.x) + Math.abs(look.ty - look.y) > 0.002) moving = true;
+
+    // The canvas goes where the screen is, the spare above and below it (never past the end of the
+    // page's world). Nothing changing and the screen still well inside it: what is drawn is still
+    // right, and the canvas carries it along with the page.
+    const scrolled = scrollY, spare = screen * SPARE;
+    const place = Math.max(0, Math.min(canvas.parentElement.getBoundingClientRect().bottom + scrolled - height, scrolled - spare));
+    if (!dirty && !moving && P === drawn && Math.abs(place - anchor) < spare / 2) return;
+    if (place !== anchor) { anchor = place; canvas.style.translate = `0 ${anchor}px`; }
+    const shift = canvas.getBoundingClientRect().top; // the canvas on the screen: spots are drawn this much higher on it
+
     if (!trip) trip = still || (still = link(scenes[0].pose, scenes[0].pose)); // a page with one scene
     draw3(trip, along, time);
 
@@ -464,25 +488,24 @@ diffuseColor.rgb = mix(diffuseColor.rgb, pb.rgb, pb.a * vShow.y);`);
     // while a page hides the world.
     const apart = b !== a && !b.joined && (s > 0 || a.el.getBoundingClientRect().bottom <= 0);
     const boxB = b.spot.getBoundingClientRect(), boxA = apart ? boxB : a.spot.getBoundingClientRect();
-    const ax = boxA.left + boxA.width / 2, ay = boxA.top + boxA.height / 2, bx = boxB.left + boxB.width / 2, by = boxB.top + boxB.height / 2;
+    const ax = boxA.left + boxA.width / 2, ay = boxA.top + boxA.height / 2 - shift, bx = boxB.left + boxB.width / 2, by = boxB.top + boxB.height / 2 - shift;
     // The build stays in its own spot for the first third of the page's way, then crosses over,
     // shrinking or growing to fit the spot it is going to (so it never lies across the words there)
     const v = Math.max(0, (s - 0.3) / 0.7), across = v * v * (3 - 2 * v);
     const old = Math.log(fit(a, boxA)) * (1 - across) + Math.log(fit(a, boxB)) * across;
     const unit = Math.exp(old * (1 - g) + Math.log(fit(b, boxB)) * g);
-    look.x += (look.tx - look.x) * (1 - Math.exp(-dt / 180));
-    look.y += (look.ty - look.y) * (1 - Math.exp(-dt / 180));
-    if (Math.abs(look.tx - look.x) + Math.abs(look.ty - look.y) > 0.002) moving = true;
     const yaw = a.yaw + (b.yaw - a.yaw) * g + look.x * 0.09, pitch = a.pitch + (b.pitch - a.pitch) * g + look.y * 0.04;
-    const far = height / (2 * Math.tan(FOV * Math.PI / 360) * unit);
+    const far = screen / (2 * Math.tan(FOV * Math.PI / 360) * unit);
     aim.set(0, (a.size[1] + (b.size[1] - a.size[1]) * g) / 2, 0);
     eye.set(Math.sin(yaw) * Math.cos(pitch), Math.sin(pitch), Math.cos(yaw) * Math.cos(pitch)).multiplyScalar(far).add(aim);
     camera.position.copy(eye);
     camera.lookAt(aim);
     camera.near = Math.max(1, far * 0.2);
     camera.far = far * 8;
-    camera.setViewOffset(width, height, width / 2 - (ax + (bx - ax) * across), height / 2 - (ay + (by - ay) * across), width, height);
+    camera.setViewOffset(width, screen, width / 2 - (ax + (bx - ax) * across), screen / 2 - (ay + (by - ay) * across), width, height);
     renderer.render(world, camera);
+    dirty = false;
+    drawn = P;
     // Only now that a frame is drawn do the still pictures go (the first time, and after a lost context came back)
     if (!root.classList.contains("has-world")) { root.classList.add("has-world"); root.classList.remove("no-world"); }
     if (moving) ask();
@@ -547,7 +570,7 @@ diffuseColor.rgb = mix(diffuseColor.rgb, pb.rgb, pb.a * vShow.y);`);
     const ray = new Raycaster(), ground = new Plane(new Vector3(0, 0, 1), 0), point = new Vector2(), hit = new Vector3();
     addEventListener("pointerdown", (event) => {
       if (!(event.target instanceof Element) || !event.target.closest("[data-scene]") || event.target.closest("a, button, input, label")) return;
-      point.set(event.clientX / width * 2 - 1, 1 - event.clientY / height * 2);
+      point.set(event.clientX / width * 2 - 1, 1 - (event.clientY - canvas.getBoundingClientRect().top) / height * 2);
       ray.setFromCamera(point, camera);
       if (!ray.ray.intersectPlane(ground, hit) || Math.abs(hit.x) > 40 || hit.y < -4 || hit.y > 40) return;
       pokes.push({ x: hit.x, y: hit.y, z: hit.z, at: performance.now() });
@@ -555,7 +578,7 @@ diffuseColor.rgb = mix(diffuseColor.rgb, pb.rgb, pb.a * vShow.y);`);
     });
   }
 
-  addEventListener("scroll", ask, { passive: true });
+  addEventListener("scroll", again, { passive: true });
   addEventListener("resize", ask);
   new ResizeObserver(ask).observe(document.body);
   canvas.addEventListener("webglcontextlost", (event) => {

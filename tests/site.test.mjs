@@ -163,7 +163,10 @@ test("one thing to a screen, scrolled through as any page", async () => {
   // 2026-11-24: every scene and page is as tall as the screen ("한 페이지에 하나의 영역만"). Stopping
   // on each was tried the same day and taken out ("한 페이지씩 가는 거 너무 답답해, 자연스럽게 이어지게")
   const css = await readFile(new URL("../app/globals.css", import.meta.url), "utf8");
-  assert.match(css, /\.scene, \.page \{[^}]*min-height: 100dvh;/);
+  // 2026-11-27: lvh, not dvh: a phone's toolbar sliding away mid-scroll resized every scene and page
+  // at once (the page grew ~400px under the finger, "스크롤하면 막 흔들려")
+  assert.match(css, /\.scene, \.page \{[^}]*min-height: 100lvh;/);
+  assert.doesNotMatch(css, /\.(scene|page)\b[^{]*\{[^}]*dvh/, "No part of the scrolled page sized by the dynamic viewport");
   assert.match(css, /\.scene-frame \{[^}]*min-height: 100svh;/);
   assert.doesNotMatch(css, /scroll-snap/, "The page scrolls freely");
   // On a short screen only app screens take their height from the screen: a site's capture keeps its own shape
@@ -230,6 +233,15 @@ test("one world behind the page: a canvas, and scenes that say what is built whe
   assert.match(css, /\.has-world \.spot-still, \.has-world \.blocks \{ opacity: 0;/, "The still pictures hide only once the world is drawn");
   // Scenes take the same room with or without the world, so nothing moves when it arrives
   assert.doesNotMatch(css, /\.has-world[^{]*\{[^}]*(height|padding|margin|display: (block|grid|flex))/);
+  // 2026-11-27 ("스크롤하면 막 흔들려"): a fixed canvas drawn to follow the page trails it on a phone, which
+  // scrolls apart from the script. The canvas scrolls with the page: a screen and the spare that
+  // world/main.js draws above and below it, the same in both places
+  const world = css.match(/\.world \{([^}]*)\}/)[1];
+  assert.match(world, /position: absolute;/);
+  const main = await readFile(new URL("../world/main.js", import.meta.url), "utf8");
+  const spare = Number(main.match(/const SPARE = ([\d.]+);/)[1]);
+  assert.equal(Number(world.match(/height: ([\d.]+)lvh;/)[1]), 100 * (1 + 2 * spare));
+  assert.match(main, /addEventListener\("scroll", again,/, "A scroll alone does not redraw what is still right");
 });
 
 test("the world script is one module with three.js inside, loaded after the page", async () => {

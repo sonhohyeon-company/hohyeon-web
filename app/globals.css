@@ -103,17 +103,20 @@ main:focus { outline: none; }
 /* One thing to a screen (2026-11-24: "한 페이지에 하나의 영역만"): every scene and every page is as
    tall as the screen, so one of them fills it at a time, and the page scrolls through them as any
    page does (stopping on each was tried the same day and felt cramped: "한 페이지씩 가는 거 너무 답답해,
-   자연스럽게 스크롤하면서 이어지게"). It fills the screen there is now (dvh: with a phone's toolbars
-   showing or slid away); what is in it fits the screen with them showing (svh). */
-.scene, .page { position: relative; z-index: 1; min-height: 100dvh; color: var(--body); }
+   자연스럽게 스크롤하면서 이어지게"). It fills the screen with a phone's toolbars slid away (lvh, a
+   size that never changes: dvh resized every scene at once as the toolbar slid mid-scroll, and the
+   page jumped under the finger); what is in it fits the screen with them showing (svh). */
+.scene, .page { position: relative; z-index: 1; min-height: 100lvh; color: var(--body); }
 /* A link to one lands with it filling the screen (under the bar, not below it) */
 .scene, .page, .app, #projects { scroll-margin-top: calc((var(--masthead) + 8px) * -1); }
 
-/* The world: one canvas fixed behind the page (world/main.js draws the bricks on it). A scene is a
+/* The world: one canvas behind the page (world/main.js draws the bricks on it). A scene is a
    window onto it: a screen-high frame, its words at the top and a spot under them that says where
    the build stands. The canvas is clear: a scene's backdrop is the page's own. Until the world is
-   drawn (or if it never is) the spot shows a still picture. */
-.world { position: fixed; z-index: 0; top: 0; left: 0; width: 100%; height: 100lvh; pointer-events: none; }
+   drawn (or if it never is) the spot shows a still picture. It is not fixed: it scrolls with the
+   page, and world/main.js moves it to where the screen is when it draws, a screen tall with a
+   quarter of one to spare above and below (SPARE there), so the bricks never trail the words. */
+.world { position: absolute; z-index: 0; top: 0; left: 0; width: 100%; height: 150lvh; pointer-events: none; }
 .scene-frame { display: grid; grid-template-rows: auto minmax(0, 1fr) auto; gap: clamp(8px, 2svh, 24px); min-height: 100svh; padding-block: calc(var(--masthead) + clamp(20px, 5svh, 56px)) clamp(20px, 4svh, 44px); text-align: center; }
 .spot { position: relative; display: grid; place-items: center; min-width: 0; min-height: 0; }
 /* The still pictures wait a moment for the world, and go when it is drawn */
