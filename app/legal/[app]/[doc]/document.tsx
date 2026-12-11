@@ -19,7 +19,7 @@ export type Params = { app: string; doc: string };
 export function resolve(params: Params) {
   const app = params.app as LegalApp;
   const doc = params.doc as LegalDocKind;
-  if (!(app in legalApps) || !(doc in legalDocs)) notFound();
+  if (!Object.hasOwn(legalApps, app) || !legalApps[app].docs.some((kind) => kind === doc)) notFound();
   return { app, doc };
 }
 
@@ -39,7 +39,7 @@ export function legalMetadata(app: LegalApp, doc: LegalDocKind, lang: LegalLang)
 export async function LegalDocument({ app, doc, lang }: { app: LegalApp; doc: LegalDocKind; lang: LegalLang }) {
   const blocks = await loadLegal(app, doc, lang);
   const labels = legalLabels[lang];
-  const other = (Object.keys(legalDocs) as LegalDocKind[]).filter((kind) => kind !== doc);
+  const other = legalApps[app].docs.filter((kind) => kind !== doc);
   return (
     <main className="shell legal" id="main" lang={lang}>
       <header className="legal-header">
@@ -94,13 +94,13 @@ export async function LegalDocument({ app, doc, lang }: { app: LegalApp; doc: Le
         })}
       </article>
       <footer className="legal-footer">
-        <nav aria-label={labels.otherDocs}>
+        {other.length > 0 && <nav aria-label={labels.otherDocs}>
           {other.map((kind) => (
             <a className="text-link" href={legalPath(app, kind, lang, true)} key={kind}>
               {legalDocs[kind][lang]}
             </a>
           ))}
-        </nav>
+        </nav>}
         <p>
           {labels.contact} <a href={`mailto:${site.email}`}>{site.email}</a>
         </p>

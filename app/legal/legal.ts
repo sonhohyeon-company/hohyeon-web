@@ -11,10 +11,19 @@ export type LegalLang = (typeof legalLangs)[number];
 
 export const legalApps = {
   "all-in-one-community": {
+    docs: ["terms", "privacy"],
     name: { ko: "올인원 커뮤니티", en: "All-in-One Community" },
     description: {
       ko: "여러 커뮤니티의 글을 한곳에서 읽는 안드로이드·iOS 앱",
       en: "An Android and iOS app for reading posts from many online communities in one place",
+    },
+  },
+  showpair: {
+    docs: ["privacy"],
+    name: { ko: "작업전후", en: "ShowPair" },
+    description: {
+      ko: "작업 전후 사진으로 현장 보고서를 만드는 앱",
+      en: "An app for creating job reports with before-and-after photos",
     },
   },
 } as const;
@@ -83,6 +92,6 @@ export function legalPath(app: LegalApp, doc: LegalDocKind, lang: LegalLang = "k
 
 export function allLegalPages() {
   return (Object.keys(legalApps) as LegalApp[]).flatMap((app) =>
-    (Object.keys(legalDocs) as LegalDocKind[]).flatMap((doc) => legalLangs.map((lang) => ({ app, doc, lang }))),
+    legalApps[app].docs.flatMap((doc) => legalLangs.map((lang) => ({ app, doc, lang }))),
   );
 }

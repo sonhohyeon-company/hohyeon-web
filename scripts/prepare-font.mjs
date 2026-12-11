@@ -53,7 +53,7 @@ await writeFile(path.join(root, "app/fonts/pretendard-social.woff"), socialFont)
 const legalCharacters = [
   ...new Set(
     (await sourceText(path.join(root, "content"))) +
-      (await sourceText(path.join(root, "app/legal"))),
+      withoutComments(await sourceText(path.join(root, "app/legal"))),
   ),
 ]
   .sort()
