@@ -2,7 +2,7 @@
 
 @ Effective December 12, 2026
 
-ShowPair is a tool that works on your device. There is no account, server, advertising or analytics. The jobs and photos you record are never sent to the developer automatically.
+ShowPair is a tool that works on your device. The app has no accounts or ads. The developer does not operate a server for your job data or use analytics tools to track how you use the app. The jobs and photos you record are never sent to the developer automatically.
 
 ## What is stored
 - Jobs, checklists, notes, photos and your business profile are stored only inside the app on this device. They are protected by the operating system's app sandbox but are not separately encrypted, so please also keep your device locked.
@@ -23,6 +23,8 @@ ShowPair is a tool that works on your device. There is no account, server, adver
 
 ## Purchases
 - Payments and refunds are handled by the App Store or Google Play; payment details such as card numbers are never passed to the developer. This device stores a PRO purchase record (product, store, time checked, and a hash of the reference used to check the purchase) and a record of free exports used (time, format and job ID number).
+
+- On Android, the Google Play Billing Library sends technical diagnostics, such as billing service connection and request results, to Google over HTTPS. This information is used to monitor billing performance and diagnose errors. For information about how Google handles data, see https://policies.google.com/privacy.
 
 ## Permissions
 - The camera and photo library are used only when you add a photo or your company logo.
