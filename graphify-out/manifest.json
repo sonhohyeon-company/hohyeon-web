@@ -96,10 +96,10 @@
     "semantic_hash": ""
   },
   "app/legal/[app]/[doc]/document.tsx": {
-    "mtime": 1793756109.2382991,
-    "seen": 1794219944.971762,
-    "ast_hash": "b699608d474dc01ad146c7b6691a467e",
-    "semantic_hash": "b699608d474dc01ad146c7b6691a467e"
+    "mtime": 1797012603.1906822,
+    "seen": 1797316994.248854,
+    "ast_hash": "0147488a5e959a91ead6da9b804bf34d",
+    "semantic_hash": ""
   },
   "app/legal/[app]/[doc]/en/page.tsx": {
     "mtime": 1791191933.9929605,
@@ -126,9 +126,9 @@
     "semantic_hash": "f7c53faf9d6ac6aef77a6790109af3ed"
   },
   "app/legal/legal.ts": {
-    "mtime": 1794329833.0124972,
-    "seen": 1794329898.136312,
-    "ast_hash": "6346717b719002feb6341ae580c83c62",
+    "mtime": 1797316867.1612291,
+    "seen": 1797316994.248864,
+    "ast_hash": "396e58040eac1781b12d8907c08f35e6",
     "semantic_hash": ""
   },
   "app/llms.txt/route.ts": {
@@ -240,9 +240,9 @@
     "semantic_hash": ""
   },
   "scripts/prepare-font.mjs": {
-    "mtime": 1795264948.8763828,
-    "seen": 1795266498.3737779,
-    "ast_hash": "b450a4f593317d406c5155fdbe53653d",
+    "mtime": 1797012650.1672082,
+    "seen": 1797316994.248896,
+    "ast_hash": "31aaa046a2083d587328d1f8f18336c0",
     "semantic_hash": ""
   },
   "scripts/serve-static.mjs": {
@@ -252,10 +252,10 @@
     "semantic_hash": "c359081321b97d7478ef0de8535cb98e"
   },
   "tests/legal.test.mjs": {
-    "mtime": 1791257350.9617054,
-    "seen": 1794219944.971792,
-    "ast_hash": "1c8fc809bf8a5a29539ee21eaf1fede4",
-    "semantic_hash": "1c8fc809bf8a5a29539ee21eaf1fede4"
+    "mtime": 1797316969.142058,
+    "seen": 1797316994.248899,
+    "ast_hash": "c99d3ff5a6bc74d20684f14decdd727b",
+    "semantic_hash": ""
   },
   "tests/site.test.mjs": {
     "mtime": 1795775339.2338889,
@@ -342,10 +342,10 @@
     "semantic_hash": ""
   },
   "public/app-ads.txt": {
-    "mtime": 1791125556.274965,
-    "seen": 1794219944.971809,
-    "ast_hash": "2942408364baf88b64257baeb9472e90",
-    "semantic_hash": "2942408364baf88b64257baeb9472e90"
+    "mtime": 1796226417.4164674,
+    "seen": 1797316994.248944,
+    "ast_hash": "409ba64a61f450f0809b54d6093dfb8b",
+    "semantic_hash": ""
   },
   "public/fonts/OFL.txt": {
     "mtime": 1790520668.909583,
@@ -663,6 +663,30 @@
     "mtime": 1795529108.372598,
     "seen": 1795529823.776727,
     "ast_hash": "d6406a1da7316e611c13f5986e21716e",
+    "semantic_hash": ""
+  },
+  "content/legal/showpair/en/privacy.txt": {
+    "mtime": 1797072778.7771227,
+    "seen": 1797316994.248926,
+    "ast_hash": "e2c6dbf0f6d8c1ecc95968b77adce6bd",
+    "semantic_hash": ""
+  },
+  "content/legal/showpair/en/terms.txt": {
+    "mtime": 1797316525.6167052,
+    "seen": 1797316994.248928,
+    "ast_hash": "44c056bdaddc1c5f051cb787b0b8f9ca",
+    "semantic_hash": ""
+  },
+  "content/legal/showpair/privacy.txt": {
+    "mtime": 1797072836.664761,
+    "seen": 1797316994.248929,
+    "ast_hash": "9817ce9ecc6dbbdc975a0b3d201eb2b6",
+    "semantic_hash": ""
+  },
+  "content/legal/showpair/terms.txt": {
+    "mtime": 1797316525.615407,
+    "seen": 1797316994.24893,
+    "ast_hash": "fcc3df51ad5f40764ec06aba83f11bcc",
     "semantic_hash": ""
   },
   "package-lock.json": {

@@ -19,7 +19,7 @@ export const legalApps = {
     },
   },
   showpair: {
-    docs: ["privacy"],
+    docs: ["terms", "privacy"],
     name: { ko: "작업전후", en: "ShowPair" },
     description: {
       ko: "작업 전후 사진으로 현장 보고서를 만드는 앱",

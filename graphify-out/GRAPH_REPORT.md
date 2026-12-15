@@ -1,17 +1,17 @@
-# Graph Report - hohyeon-web  (2026-11-27)
+# Graph Report - hohyeon-web  (2026-12-15)
 
 ## Corpus Check
-- 68 files · ~43,615 words
+- 68 files · ~45,749 words
 - Verdict: corpus is large enough that graph structure adds value.
 - Unclassified: 9 file(s) not represented in the graph (top: (none) 4, .css 3, .woff2 1)
 
 ## Summary
-- 675 nodes · 1004 edges · 49 communities (39 shown, 10 thin omitted)
+- 676 nodes · 1005 edges · 49 communities (39 shown, 10 thin omitted)
 - Extraction: 93% EXTRACTED · 7% INFERRED · 0% AMBIGUOUS · INFERRED: 69 edges (avg confidence: 0.88)
 - Token cost: 0 input · 0 output
 
 ## Graph Freshness
-- Built from commit: `60496fa2`
+- Built from commit: `961476ab`
 - Run `git rev-parse HEAD` and compare to check if the graph is stale.
 - Run `graphify update .` after code changes (no API cost).
 
@@ -130,8 +130,8 @@ Cohesion: 0.07
 Nodes (36): dependencies, next@^16.3.6, react@^19.0.0, react-dom@^19.0.0, three@^0.180.0, devDependencies, esbuild@^0.28.2, eslint@^9.39.5 (+28 more)
 
 ### Community 6 - "site.test.mjs"
-Cohesion: 0.09
-Nodes (14): parse5@^8.0.1, parse5, english, korean, pages, text(), attr(), byId() (+6 more)
+Cohesion: 0.08
+Nodes (15): parse5@^8.0.1, parse5, documents, english, korean, pages, text(), attr() (+7 more)
 
 ### Community 7 - "운영 compose 설정"
 Cohesion: 0.09
@@ -267,7 +267,7 @@ Nodes (6): [[, { bytes }]], root, characters, legalCharacters, root, sourceText(
 
 ## Knowledge Gaps
 - **55 isolated node(s):** `compose_file`, `container_name`, `issue_pattern`, `startup_timeout_seconds`, `Home fixed to dark (:root:has(.home)); legal pages follow light/dark with app/legal/legal.css` (+50 more)
-  These have ≤1 connection - possible missing edges or undocumented components. (Counts symbols only; 303 node(s) total have ≤1 connection when file, concept and rationale nodes are included.)
+  These have ≤1 connection - possible missing edges or undocumented components. (Counts symbols only; 304 node(s) total have ≤1 connection when file, concept and rationale nodes are included.)
 - **10 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
 
 ## Suggested Questions

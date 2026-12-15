@@ -1,0 +1,35 @@
+# Terms of Use
+
+@ Effective December 15, 2026
+
+These terms are the conditions for using the ShowPair app ("the app"). For apps obtained from the App Store, Apple's Standard Licensed Application End User License Agreement (EULA) also applies; for apps from Google Play, the Google Play Terms of Service also apply. Please read these terms before buying PRO.
+
+## 1. What the app is
+The app is an on-device tool that turns before-and-after photos into reports and promo images. Job records and photos are never sent to a developer server automatically, and the developer holds none of your data other than what you send by support email.
+
+## 2. Your responsibilities
+- You check the content and accuracy of the photos, customer details and words you record and export.
+- It is up to you to make sure you have the rights you need to take, record and share them, and to get the customer's consent where the law requires it. Ask the customer separately before using site photos for promotion.
+- Use photos, logos, trademarks or other protected material only with the rights holder's permission.
+- You look after your device lock, backup files and passwords, and the files you share.
+
+## 3. Reports and images
+Reports and promo images are records you make in your own name. The app does not certify any work or inspection result. The developer is not a party to any dealings or disputes between you and your customers or third parties.
+
+## 4. Keeping your data
+Your data is stored only on this device and can be lost if the device breaks or is lost, the app is deleted, or the operating system fails, so keep backup files of anything important. The developer keeps no server copy of your job data and so cannot provide a copy for recovery.
+
+## 5. Paid features
+PRO is a one-time purchase through the App Store or Google Play; payment, refunds and restoring purchases follow that store's policies. You can restore the purchase on the same store account.
+
+## 6. Changes to the app
+The developer may change features through updates to improve the app. A change that reduces or removes PRO features you have bought is made only for good reason, and its content and effective date are announced in the app before it takes effect.
+
+## 7. Liability
+The developer's liability for damage caused by a defect in the app is as provided by applicable law. Except in cases of intent or gross negligence, the developer is not liable for how customers or third parties use material you make with the app or for disputes arising from it, nor for damage caused by services the developer does not control, such as the stores, the operating system or your device. These terms do not limit any rights you have as a consumer under applicable law.
+
+## 8. Changes to these terms
+If these terms change, the changes and their effective date are announced in the app before they take effect, with ample notice for changes that are unfavourable to you. Changes that require your consent by law will be made only with that consent.
+
+## 9. Governing law and contact
+These terms are governed by the laws of the Republic of Korea, without affecting any mandatory rights you have under the laws of the country where you live. For questions, use the email in Settings › Support.
