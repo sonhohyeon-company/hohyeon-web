@@ -1,13 +1,21 @@
 # Privacy Policy
 
-@ Effective December 12, 2026
+@ Effective December 16, 2026
 
-ShowPair is a tool that works on your device. The app has no accounts or ads. The developer does not operate a server for your job data or use analytics tools to track how you use the app. The jobs and photos you record are never sent to the developer automatically.
+BeforeLog (formerly ShowPair) is a tool that works on your device. There is no account, server or advertising. The jobs and photos you record are never sent to the developer. Only usage stats and crash reports are sent, as described below.
+
+## Usage stats and crash reports
+- This applies to app versions that include this feature.
+- To fix and improve the app, it sends usage stats and crash reports through Google Firebase (Analytics, Crashlytics): which features were used (for example the record kind, the file format and template exported), why the app stopped (crash traces), and technical details such as the device model, operating system, app version and approximate country, together with a random identifier created for each app installation (not an advertising ID, and not linked to your name or contact details).
+- Photos, notes, job titles, customer names and places, contact details and backup files are never sent. No advertising ID is collected and nothing is used for advertising.
+- Google processes this data; for how Google handles it, see https://policies.google.com/privacy. Stats and crash records are deleted when Firebase's retention period ends.
+- You can turn this off at any time in Settings › Send usage stats & crash reports; nothing is sent from then on.
 
 ## What is stored
 - Jobs, checklists, notes, photos and your business profile are stored only inside the app on this device. They are protected by the operating system's app sandbox but are not separately encrypted, so please also keep your device locked.
 - Internal notes are never included in reports or images.
 - Exported PDFs and JPGs carry no location or camera metadata (EXIF) from the original photos.
+- When you add a photo, only the capture date recorded in it is read, to count the days between the two photos. Location data is not read.
 
 ## Customer details and photos
 - Details you record, such as a customer's name, a location or photos of a site, are collected and managed by you (the business). Make sure you have the rights you need to take, record and share them, and get the customer's consent where the law requires it.
@@ -19,15 +27,16 @@ ShowPair is a tool that works on your device. The app has no accounts or ads. Th
 - Backup files are encrypted with your password (AES-256-GCM, key from Argon2id). The password is not stored anywhere; if you lose it, not even the developer can open the backup.
 
 ## Sharing
-- Files you share or save leave ShowPair's control and follow the policies of the recipient and the app or service involved. Deleting a job or the app does not delete files you have already sent.
+- Files you share or save leave BeforeLog's control and follow the policies of the recipient and the app or service involved. Deleting a job or the app does not delete files you have already sent.
 
 ## Purchases
 - Payments and refunds are handled by the App Store or Google Play; payment details such as card numbers are never passed to the developer. This device stores a PRO purchase record (product, store, time checked, and a hash of the reference used to check the purchase) and a record of free exports used (time, format and job ID number).
-
 - On Android, the Google Play Billing Library sends technical diagnostics, such as billing service connection and request results, to Google over HTTPS. This information is used to monitor billing performance and diagnose errors. For information about how Google handles data, see https://policies.google.com/privacy.
 
 ## Permissions
 - The camera and photo library are used only when you add a photo or your company logo.
+- When App Lock is on, the device's biometrics (Face ID, fingerprint) or device passcode confirm it is you. The device handles the authentication; the app never receives or stores biometric data or the passcode. Records whose photos are hidden ask for the same confirmation each time they are opened.
+- Notifications are used only for the daily reminder, and only if you turn it on. It is a notification set on this device; nothing is sent.
 
 ## Support email
 - If you email support or suggest a form, the developer receives your email address, message and attachments. They are used only to reply and to review the suggestion, and are deleted without delay once the reply is done or a decision is made. To see or delete what you sent, write to the same address. Please do not send real customer details.

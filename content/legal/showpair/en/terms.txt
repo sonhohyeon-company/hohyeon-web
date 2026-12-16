@@ -1,11 +1,11 @@
 # Terms of Use
 
-@ Effective December 15, 2026
+@ Effective December 16, 2026
 
-These terms are the conditions for using the ShowPair app ("the app"). For apps obtained from the App Store, Apple's Standard Licensed Application End User License Agreement (EULA) also applies; for apps from Google Play, the Google Play Terms of Service also apply. Please read these terms before buying PRO.
+These terms are the conditions for using the BeforeLog app (formerly ShowPair; "the app"). For apps obtained from the App Store, Apple's Standard Licensed Application End User License Agreement (EULA) also applies; for apps from Google Play, the Google Play Terms of Service also apply. Please read these terms before buying PRO.
 
 ## 1. What the app is
-The app is an on-device tool that turns before-and-after photos into reports and promo images. Job records and photos are never sent to a developer server automatically, and the developer holds none of your data other than what you send by support email.
+The app is an on-device tool that turns before-and-after photos into reports and promo images. Job records and photos are never sent to a developer server, and the developer holds none of your data other than what you send by support email. Usage stats and crash reports that help improve the app are sent only as the Privacy Policy describes, and you can turn them off in Settings.
 
 ## 2. Your responsibilities
 - You check the content and accuracy of the photos, customer details and words you record and export.
