@@ -1,6 +1,6 @@
 # Privacy Policy
 
-@ Effective December 16, 2026
+@ Effective December 17, 2026
 
 BeforeLog (formerly ShowPair) is a tool that works on your device. There is no account, server or advertising. The jobs and photos you record are never sent to the developer. Only usage stats and crash reports are sent, as described below.
 
@@ -9,7 +9,7 @@ BeforeLog (formerly ShowPair) is a tool that works on your device. There is no a
 - To fix and improve the app, it sends usage stats and crash reports through Google Firebase (Analytics, Crashlytics): which features were used (for example the record kind, the file format and template exported), why the app stopped (crash traces), and technical details such as the device model, operating system, app version and approximate country, together with a random identifier created for each app installation (not an advertising ID, and not linked to your name or contact details).
 - Photos, notes, job titles, customer names and places, contact details and backup files are never sent. No advertising ID is collected and nothing is used for advertising.
 - Google processes this data; for how Google handles it, see https://policies.google.com/privacy. Stats and crash records are deleted when Firebase's retention period ends.
-- You can turn this off at any time in Settings › Send usage stats & crash reports; nothing is sent from then on.
+- This is part of how the app works and cannot be turned off in Settings. Only what is described above is sent. If you do not want this, delete the app: it stops sending from that device.
 
 ## What is stored
 - Jobs, checklists, notes, photos and your business profile are stored only inside the app on this device. They are protected by the operating system's app sandbox but are not separately encrypted, so please also keep your device locked.
